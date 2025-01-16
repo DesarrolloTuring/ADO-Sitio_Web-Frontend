@@ -1,0 +1,28 @@
+steps:
+  # Build the container image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REGISTRY_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA', '.'] 
+  # Push the container image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REGISTRY_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA']
+  # Deploy the container image to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run' 
+      - 'deploy' # Specify the deploy command
+      - '${_SERVICE_NAME}' # Specify the service name
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REGISTRY_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA' # Specify the container image
+      - '--port'
+      - '${_PORT}'  # Specify the port your container listens on
+      - '--platform'
+      - 'managed' # Specify the platform (managed or gke)
+      - '--region'
+      - '${_REGION}' # Specifying the region where the deployment should be located.
+
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REGISTRY_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA' # Specify the container image
+
+options:
+  logging: CLOUD_LOGGING_ONLY # Specify the logging mode
