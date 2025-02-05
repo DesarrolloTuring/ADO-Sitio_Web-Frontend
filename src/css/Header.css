@@ -1,0 +1,105 @@
+/* Bloque principal */
+.header {
+  background-color: rgba(102, 88, 151, 255);
+  color: white;
+  padding: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Elementos del bloque */
+.header__left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.header__home {
+  display: flex;
+  width: 256px;
+  gap: 1rem;
+}
+
+.header__icon {
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+}
+
+/* Contenedor del logo */
+.header__logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; 
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid white;
+}
+
+/* Logo dentro del contenedor */
+.header__logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.header__icon {
+  transition: transform 0.3s ease-in-out;
+}
+
+.header__icon.rotated {
+  transform: rotate(180deg);
+}
+
+.header__logo-container {
+  cursor: pointer;
+}
+/* Wrapper for logo and dropdown */
+.header__logo-wrapper {
+    position: relative;
+}
+
+/* Logo container modifications */
+.header__logo-container {
+    cursor: pointer;
+}
+
+/* Logout menu styles */
+.header__logout-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  background-color: white;
+  border-radius: 4px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all 0.3s ease;
+  z-index: 3;
+}
+
+.header__logout-menu.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transform: translateX(10px);
+}
+
+.header__logout-menu button {
+  display: block;
+  width: 100%;
+  padding: 5px 5px;
+  border: none;
+  background: none;
+  color: #333;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header__logout-menu button:hover {
+  background-color: #f5f5f5;
+}

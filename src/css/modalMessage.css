@@ -1,0 +1,23 @@
+.modalMessage__footer {
+    display: flex;
+    width: 100%;
+    justify-content: space-around;
+    margin-top: 24px;
+}
+.modalMessage__footer button {
+    color: white;
+    border: none;
+    padding: 10px 30px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    width: 40%;
+    max-width: 320px;
+}
+.modal__button1{
+    background-color: #6d28d9;
+}
+.modal__button2{
+    background-color: #003bc4;
+}

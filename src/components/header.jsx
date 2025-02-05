@@ -1,0 +1,77 @@
+import '../css/Header.css';
+import LogoAdo from '../assets/images/logo-ado.png';
+import { useNavigate } from 'react-router-dom';
+import { useSidebar } from './sidebarContext';
+import { useState } from 'react'; 
+
+const Header = () => {
+    const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
+    const [showLogout, setShowLogout] = useState(false);
+    const navigate = useNavigate();
+
+    const handleNavigate = () => {
+        navigate('/home')
+    }
+
+    const wrapSidebar = () => {
+        setIsSidebarOpen(!isSidebarOpen);
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem('authToken');
+        navigate('/');
+    };
+
+    return (
+        <header className="header">
+            <div className="header__left">
+                <div className="header__home">
+                    <div onClick={handleNavigate}>
+                        <svg
+                            className="header__icon"
+                            width="30"
+                            height="30"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                            <polyline points="9 22 9 12 15 12 15 22" />
+                        </svg>
+                    </div>
+                    <div onClick={wrapSidebar}>
+                        <svg
+                            className={`header__icon ${!isSidebarOpen ? 'rotated' : ''}`}
+                            width="30"
+                            height="30"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <polyline points="15 18 9 12 15 6" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div className="header__logo-wrapper">
+                <div 
+                    className="header__logo-container" 
+                    onClick={() => setShowLogout(!showLogout)}
+                >
+                    <img
+                        className="header__logo"
+                        src={LogoAdo}
+                        alt="Logo ADO"
+                    />
+                </div>
+                <div className={`header__logout-menu ${showLogout ? 'show' : ''}`}>
+                    <button onClick={handleLogout}>Cerrar sesión</button>
+                </div>
+            </div>
+        </header>
+    );
+};
+
+export default Header;
