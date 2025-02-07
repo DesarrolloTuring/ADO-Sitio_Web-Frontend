@@ -1,7 +1,5 @@
-import "../css/executeStoredProcedure.css";
-import '../css/generalModulos.css';
-import '../css/modal.css';
 import React, { useState, useCallback } from 'react';
+import { motion, AnimatePresence } from "framer-motion";
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
@@ -9,190 +7,242 @@ import imgProcedures from "../assets/images/storedProcedure.png";
 import { obtenerProductosPorCategoria, obtenerTodosLosProductos, agregarCliente } from "../api/procedures";
 import BaseModal from "../components/modalForm";
 import ModalMessage from "../components/modalMessage";
+import "../css/executeStoredProcedure.css";
+import '../css/generalModulos.css';
+import '../css/modal.css';
 
-const ExecuteStoredProcedure = () => {
-    const navigate = useNavigate();
-    const location = useLocation();
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [isModalMessageOpen, setIsModalMessageOpen] = useState(false);
-    const [selectedProcedure, setSelectedProcedure] = useState(null);
-    const [inputValues, setInputValues] = useState({});
+export default function ExecuteStoredProcedure() {
+    const [process, setProcess] = useState("Proceso 1");
+    const [dimensions, setDimensions] = useState("Lineas financieras");
+    const [extractionType, setExtractionType] = useState("Año y periodo");
+    const [loadType, setLoadType] = useState("Actual");
+    const [year, setYear] = useState("2025");
+    const [period, setPeriod] = useState("Febrero");
+    const [filters, setFilters] = useState(["Ventas", "Costo de operación"]);
+    const [showFilters, setShowFilters] = useState(false);
 
-    // Verificar si estamos en la ruta de resultados
-    const isResultPage = location.pathname.includes('/result');
-
-    const procedures = [
-        {
-            name: 'Productos por Categoría',
-            parameters: [
-                { name: 'categoriaId', placeholder: 'ID de la categoría' }
-            ],
-            function: obtenerProductosPorCategoria
-        },
-        {
-            name: 'Todos los Productos',
-            parameters: [],
-            function: obtenerTodosLosProductos
-        },
-        {
-            name: 'Agregar Cliente',
-            parameters: [
-                { name: 'Nombre', placeholder: 'Nombre del cliente' },
-                { name: 'Email', placeholder: 'Email del cliente' },
-                { name: 'Telefono', placeholder: 'Teléfono del cliente' },
-                { name: 'Direccion', placeholder: 'Dirección del cliente' }
-            ],
-            function: agregarCliente
-        }
+    const periods = [
+        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    const filterOptions = [
+        "Ventas", "Costo de operación", "Costo de mantenimiento", "Gastos generales"
     ];
 
-    const resetState = useCallback(() => {
-        setInputValues({});
-        setSelectedProcedure(null);
-        setIsModalOpen(false);
-    }, []);
-
-    const handleExecute = (procedureName) => {
-        const procedureToExecute = procedures.find(proc => proc.name === procedureName);
-
-        if (!procedureToExecute) {
-            console.error('Procedimiento no encontrado');
-            return;
-        }
-
-        setSelectedProcedure(procedureToExecute);
-        setIsModalMessageOpen(true);
-    };
-
-    const handleInputChange = (paramName, value) => {
-        setInputValues(prev => ({
-            ...prev,
-            [paramName]: value
-        }));
-    };
-
-    const handleModalMessageContinue = async () => {
-        if (!selectedProcedure) return;
-
-        setIsModalMessageOpen(false);
-
-        if (selectedProcedure.parameters.length > 0) {
-            const initialValues = {};
-            selectedProcedure.parameters.forEach(param => {
-                initialValues[param.name] = '';
-            });
-            setInputValues(initialValues);
-            setIsModalOpen(true);
-        } else {
-            try {
-                const data = await selectedProcedure.function();
-                navigate('result', { state: { data } });
-                resetState();
-            } catch (error) {
-                console.error('Error ejecutando procedimiento:', error);
-            }
-        }
-    };
-
-    const executeProcedure = async () => {
-        if (!selectedProcedure) return;
-
-        try {
-            let data;
-
-            switch (selectedProcedure.name) {
-                case 'Productos por Categoría':
-                    data = await selectedProcedure.function(inputValues.categoriaId);
-                    break;
-                case 'Agregar Cliente':
-                    data = await selectedProcedure.function(inputValues);
-                    break;
-                default:
-                    throw new Error('Procedimiento desconocido');
-            }
-
-            navigate('result', { state: { data } });
-            resetState();
-        } catch (error) {
-            console.error('Error ejecutando procedimiento:', error);
-        }
-    };
-
-    const getInputsForModal = () => {
-        if (!selectedProcedure) return [];
-
-        return selectedProcedure.parameters.map(param => ({
-            name: param.name,
-            placeholder: param.placeholder,
-            value: inputValues[param.name] || '',
-            onChange: (e) => handleInputChange(param.name, e.target.value)
-        }));
-    };
-
-    const handleCloseModal = () => {
-        resetState();
-    };
+    // const toggleFilter = (filter) => {
+    //     setFilters(prev =>
+    //         prev.includes(filter) ? prev.filter(f => f !== filter) : [...prev, filter]
+    //     );
+    // };
 
     return (
         <div className="app-container">
             <Header />
-            <div className="main-container">
+            <div className="main-container flex">
                 <Sidebar />
-                {isResultPage ? (
-                    <Outlet />
-                ) : (
-                    <main className="main-content">
-                        <div className="procedures-list">
-                            <table className="procedures-table">
-                                <thead>
-                                    <tr>
-                                        <th>Ejecutar procedimiento</th>
-                                        <th>Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {procedures.map((procedure, index) => (
-                                        <tr key={index}>
-                                            <td>
-                                                <div className="procedures-content">
-                                                    <img src={imgProcedures} className="img-procedure" alt="stored procedure" />
-                                                    <span>{procedure.name}</span>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <button
-                                                    className="procedures-button"
-                                                    onClick={() => handleExecute(procedure.name)}
-                                                >
-                                                    Ejecutar
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                <Card className="p-4 w-full mx-3 my-3 bg-white/60 shadow-sm rounded-md grid grid-cols-3 gap-x-10 text-sm border border-gray-400">
+                    <div className="ml-2 border-r border-gray-300">
+                        <div className='h-1/3'>
+                            <h2 className="title">Selecciona el proceso a ejecutar</h2>
+                            <select
+                                className="select" value={process}
+                                onChange={(e) => setProcess(e.target.value)}
+                            >
+                                <option>Proceso 1</option>
+                                <option>Proceso 2</option>
+                            </select>
+
                         </div>
-                        <ModalMessage
-                            isOpen={isModalMessageOpen}
-                            onClose={() => setIsModalMessageOpen(false)}
-                            textBtn1="Continuar"
-                            textBtn2="Cancelar"
-                            btn1={handleModalMessageContinue}
-                            message={`¿Deseas ejecutar el procedimiento "${selectedProcedure?.name}"?`}
-                        />
-                        <BaseModal
-                            isOpen={isModalOpen}
-                            onClose={handleCloseModal}
-                            title="Se necesitan los siguientes parámetros para ejecutar el procedimiento"
-                            listInputs={getInputsForModal()}
-                            textBtn1="Ejecutar"
-                            functionBtn1={executeProcedure}
-                        />
-                    </main>
-                )}
+                        <div className='h-1/3'>
+                            <h2 className="title">Selecciona el tipo de carga</h2>
+                            {['Actual', 'Presupuesto'].map(type => (
+                                <label key={type} className="block mb-1">
+                                    <input type="radio" name="loadType" value={type} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-1" />
+                                    {type}
+                                </label>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="grid border-r border-gray-300">
+                        {/* Tipo de extracción */}
+                        <div>
+                            <h2 className="title">Selecciona el tipo de extracción</h2>
+                            {['13 meses', '24 meses', 'Año y periodo'].map(type => {
+                                const id = `extraction-${type.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
+
+                                return (
+                                    <div key={type} className="flex items-center mb-1">
+                                        <input
+                                            id={id}
+                                            type="radio"
+                                            name="extractionType"
+                                            value={type}
+                                            checked={extractionType === type}
+                                            onChange={() => setExtractionType(type)}
+                                            className="mr-2"
+                                        />
+                                        <label htmlFor={id} className="cursor-pointer">{type}</label>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Año (Se muestra solo si "Año y periodo" está seleccionado) */}
+                        {extractionType === "Año y periodo" && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.2, ease: "easeInOut" }}
+                            >
+                                <div>
+                                    <h2 className="text-base font-bold mb-1">Año</h2>
+                                    <select
+                                        className="select" value={year}
+                                        onChange={(e) => setYear(e.target.value)}
+                                    >
+                                        {Array.from({ length: 201 }, (_, i) => new Date().getFullYear() - 100 + i).map((y) => (
+                                            <option key={y} value={y}>{y}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </motion.div>
+                        )}
+
+                        {/* Periodo (Se muestra solo si "Año y periodo" está seleccionado) */}
+                        {extractionType === "Año y periodo" && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.2, ease: "easeInOut" }}
+                            >
+                                <div>
+                                    <h2 className="text-base font-bold mb-1">Periodo</h2>
+                                    <div className="grid grid-cols-2 gap-1">
+                                        {periods.map(month => {
+                                            const id = `period-${month.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
+                                            return (
+                                                <div key={month} className="flex items-center">
+                                                    <input
+                                                        id={id}
+                                                        type="radio"
+                                                        name="period"
+                                                        value={month}
+                                                        checked={period === month}
+                                                        onChange={() => setPeriod(month)}
+                                                        className="mr-1"
+                                                    />
+                                                    <label htmlFor={id} className="cursor-pointer">{month}</label>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </motion.div>
+                        )}
+                    </div>
+
+
+                    <div className="grid mr-2">
+                        <div>
+                            <h2 className="title">Filtros</h2>
+                            <button
+                                className="mb-1 px-3 py-1 text-black rounded text-sm border border-gray-500 transition-all duration-100 hover:bg-gray-200 cursor-pointer active:scale-99"
+                                onClick={() => setShowFilters(prev => !prev)}
+                            >
+                                {showFilters ? "➖ Menos filtros" : "➕ Más filtros"}
+                            </button>
+                        </div>
+
+                        {showFilters && (
+                            <>
+                                {/* Dimensiones */}
+                                <motion.div
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                                >
+                                    <h2 className="text-base font-bold mb-1">Dimensiones</h2>
+                                    <select
+                                        className="select" value={dimensions}
+                                        onChange={(e) => setDimensions(e.target.value)}
+                                    >
+                                        <option>Lineas financieras</option>
+                                        <option>Negocio</option>
+                                        <option>Indicador</option>
+                                    </select>
+                                </motion.div>
+
+                                {/* Filtros por Dimensión */}
+                                <motion.div
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    // exit={{ opacity: 0, y: -10 }}
+                                    transition={{ duration: 0.2, ease: "easeInOut", delay: 0 }}
+                                >
+                                    <h3 className="text-base font-bold mb-1">Filtros por dimensión</h3>
+                                    <div className="border border-gray-500 p-2 rounded bg-gray-100 text-sm">
+                                        {/* Seleccionar todos */}
+                                        <div className="flex items-center mb-2">
+                                            <input
+                                                id="select-all"
+                                                type="checkbox"
+                                                checked={filters.length === filterOptions.length}
+                                                onChange={() => {
+                                                    if (filters.length === filterOptions.length) {
+                                                        setFilters([]); // Deselecciona todos
+                                                    } else {
+                                                        setFilters([...filterOptions]); // Selecciona todos
+                                                    }
+                                                }}
+                                                className="mr-1"
+                                            />
+                                            <label htmlFor="select-all" className="cursor-pointer">Seleccionar todos</label>
+                                        </div>
+
+                                        {/* Opciones individuales */}
+                                        {filterOptions.map(filter => {
+                                            const id = `filter-${filter.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
+                                            return (
+                                                <div key={filter} className="flex items-center mb-1">
+                                                    <input
+                                                        id={id}
+                                                        type="checkbox"
+                                                        checked={filters.includes(filter)}
+                                                        onChange={() =>
+                                                            setFilters(prev =>
+                                                                prev.includes(filter)
+                                                                    ? prev.filter(f => f !== filter)
+                                                                    : [...prev, filter]
+                                                            )
+                                                        }
+                                                        className="mr-1"
+                                                    />
+                                                    <label htmlFor={id} className="cursor-pointer">{filter}</label>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </motion.div>
+                            </>
+                        )}
+                    </div>
+
+
+                    <div className="col-span-3 flex justify-center items-start mt-2">
+                        <button className="procedures-button">Ejecutar</button>
+                    </div>
+
+                </Card>
             </div>
         </div>
     );
-};
+}
 
-export default ExecuteStoredProcedure;
+function Card({ children, className }) {
+    return (
+        <div className={`p-4 border rounded-lg shadow-md bg-white ${className}`}>
+            {children}
+        </div>
+    );
+}

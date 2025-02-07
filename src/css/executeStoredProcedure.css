@@ -78,3 +78,26 @@
 .procedures-button:hover {
   background-color: #4c1d95; 
 }
+
+.title {
+  font-size: 1rem; /* text-base */
+  font-weight: bold;
+  margin-bottom: 0.25rem; /* mb-1 */
+  color: #6b76a0;
+}
+
+.select {
+  border: 1.5px solid #6B7280;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  width: auto;
+  font-size: 0.875rem;
+  outline: none; /* Quita el borde predeterminado de enfoque */
+  transition: border 0.2s, box-shadow 0.2s; /* Suaviza la transición */
+}
+
+.select:focus {
+  border-color: #6366f1; /* indigo-500 en Tailwind */
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.7); /* Simula focus:ring-1 */
+}
+

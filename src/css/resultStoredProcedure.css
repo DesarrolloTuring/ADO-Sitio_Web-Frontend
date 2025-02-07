@@ -60,11 +60,11 @@
     max-height: 450px;
 }
 
-.results-table {
+/* .results-table {
     width: 100%;
     border-collapse: collapse;
     background-color: white;;
-}
+} */
 
 .results-table th,
 .results-table td {
