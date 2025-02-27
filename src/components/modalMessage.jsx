@@ -1,7 +1,7 @@
 import '../css/modalMessage.css';
 import imgCerrar from '../assets/images/cerrar.png'
 
-const ModalMessage = ({message, textBtn1, textBtn2, btn1, btn2, isOpen, onClose}) => {
+const ModalMessage = ({message, textBtn1, textBtn2, btn1, btn2, isOpen, onClose, colorBtn2}) => {
     if (!isOpen) return null;
     
     const handleBackgroundClick = (e) => {

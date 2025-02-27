@@ -19,5 +19,6 @@
     background-color: #6d28d9;
 }
 .modal__button2{
-    background-color: #003bc4;
+    /* background-color: #003bc4; */
+    background-color: red;
 }

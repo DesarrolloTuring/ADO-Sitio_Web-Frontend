@@ -1,6 +1,7 @@
 /* Bloque principal */
 .header {
-  background-color: rgba(102, 88, 151, 255);
+  /* background-color: rgba(102, 88, 151, 255); */
+  background-color: #7166a0;
   color: white;
   padding: 0.75rem;
   display: flex;
