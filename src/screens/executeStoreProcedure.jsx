@@ -12,6 +12,7 @@ import '../css/generalModulos.css';
 import '../css/modal.css';
 
 export default function ExecuteStoredProcedure() {
+    const [isModalOpen, setIsModalOpen] = useState(false);
     const [process, setProcess] = useState("Proceso 1");
     const [dimensions, setDimensions] = useState("Lineas financieras");
     const [extractionType, setExtractionType] = useState("Año y periodo");
@@ -20,6 +21,15 @@ export default function ExecuteStoredProcedure() {
     const [period, setPeriod] = useState("Febrero");
     const [filters, setFilters] = useState(["Ventas", "Costo de operación"]);
     const [showFilters, setShowFilters] = useState(false);
+
+    const handleExecute = () => {
+        setIsModalOpen(true);
+    };
+
+    const handleConfirm = () => {
+        console.log("Ejecutando acción...");
+        setIsModalOpen(false);
+    };
 
     const periods = [
         "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -228,11 +238,22 @@ export default function ExecuteStoredProcedure() {
                         )}
                     </div>
 
-
                     <div className="col-span-3 flex justify-center items-start mt-2">
-                        <button className="procedures-button">Ejecutar</button>
+                        <button className="procedures-button" onClick={handleExecute}>
+                            Ejecutar
+                        </button>
                     </div>
 
+                    <ModalMessage
+                        message="¿Estás seguro de ejecutar?"
+                        textBtn1="Sí, ejecutar"
+                        textBtn2="Cancelar"
+                        colorBtn2="red"
+                        btn1={handleConfirm}
+                        btn2={() => setIsModalOpen(false)}
+                        isOpen={isModalOpen}
+                        onClose={() => setIsModalOpen(false)}
+                    />
                 </Card>
             </div>
         </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../css/sidebar.css';
-import { useSidebar } from './sidebarContext';
+import { useSidebar } from '../hooks/sidebarContext';
 
 const Sidebar = () => {
     const navigate = useNavigate();
@@ -16,7 +16,7 @@ const Sidebar = () => {
         isSidebarOpen && (
             <nav className="sidebar">
                 <div className="sidebar-item selected">
-                    <div className="sidebar-item-header">Cubo histórico</div>
+                    <div className="sidebar-item-header">Admin Web</div>
                 </div>
                 <div className="sidebar-item">
                     <div className="submenu">
@@ -27,16 +27,25 @@ const Sidebar = () => {
                             }}
                             onClick={() => navigateTo('/executeStoreProcedure')}
                         >
-                            Stored Procedures
+                            Ejecutar procesos
                         </div>
                         <div
                             className="submenu-item"
                             style={{
-                                backgroundColor: location.pathname === '/cargarInformacion' ? 'rgba(153, 159, 166, 0.5)' : '',
+                                backgroundColor: location.pathname.includes('/sincronizacion') ? 'rgba(153, 159, 166, 0.5)' : '',
                             }}
-                            onClick={() => navigateTo('/cargarInformacion')}
+                            onClick={() => navigateTo('/sincronizacion')}
                         >
-                            Carga de información
+                            Sincronización
+                        </div>
+                        <div
+                            className="submenu-item"
+                            style={{
+                                backgroundColor: location.pathname === '/adminVariables' ? 'rgba(153, 159, 166, 0.5)' : '',
+                            }}
+                            onClick={() => navigateTo('/adminVariables')}
+                        >
+                            Admin. variables
                         </div>
                         <div
                             className="submenu-item"
@@ -45,8 +54,19 @@ const Sidebar = () => {
                             }}
                             onClick={() => navigateTo('/editorDeRegistros')}
                         >
-                            Editor de registros históricos
+                            Editar registros
                         </div>
+                        <div
+                            className="submenu-item"
+                            style={{
+                                backgroundColor: location.pathname === '/cargarInformacion' ? 'rgba(153, 159, 166, 0.5)' : '',
+                            }}
+                            onClick={() => navigateTo('/cargarInformacion')}
+                        >
+                            Cargar indicadores
+                        </div>
+
+                        
                         <div
                             className="submenu-item"
                             style={{
@@ -54,17 +74,9 @@ const Sidebar = () => {
                             }}
                             onClick={() => navigateTo('/administradorCatalogos')}
                         >
-                            Administrador de catálogos
+                            Admin. catálogos
                         </div>
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname === '/sincronizacion' ? 'rgba(153, 159, 166, 0.5)' : '',
-                            }}
-                            onClick={() => navigateTo('/sincronizacion')}
-                        >
-                            Sincronización
-                        </div>
+                        
                         <div
                             className="submenu-item"
                             style={{

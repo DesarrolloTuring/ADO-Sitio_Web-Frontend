@@ -1,4 +1,3 @@
-import Login from "./screens/login";
 import ExecuteStoredProcedure from "./screens/executeStoreProcedure";
 import ResultStoredProcedure from "./screens/resultStoredProcedure";
 import AdministradorCatalogos from "./screens/administradorCatalogos";
@@ -6,48 +5,52 @@ import CargarInformacion from "./screens/cargarInformacion";
 import EditorDeRegistros from "./screens/editorDeRegistros";
 import Sincronizacion from "./screens/sincronizacion";
 import RegistroLogs from "./screens/registroLogs";
-import ProtectedRoute from "./components/protectedRoute";
+import AdminVariables from "./screens/adminVariables";
 import Home from "./screens/home";
+import { Navigate } from "react-router-dom";
 
 const routes = [
   {
     path: '/',
-    element: <Login />,
+    element: <Navigate to="/home" replace />,
   },
   {
     path: '/home',
-    element: <ProtectedRoute element={<Home />} />,
-
+    element: <Home />,
   },
   {
     path: '/executeStoreProcedure',
-    element: <ProtectedRoute element={<ExecuteStoredProcedure />} />,
+    element: <ExecuteStoredProcedure />,
     children: [
       {
         path: 'result',
-        element: <ProtectedRoute element={<ResultStoredProcedure />} />
+        element: <ResultStoredProcedure />,
       }
     ]
   },
   {
     path: '/administradorCatalogos',
-    element: <ProtectedRoute element={<AdministradorCatalogos />} />,
+    element: <AdministradorCatalogos />,
+  },
+  {
+    path: '/adminVariables',
+    element: <AdminVariables />,
   },
   {
     path: '/cargarInformacion',
-    element: <ProtectedRoute element={<CargarInformacion />} />,
+    element: <CargarInformacion />,
   },
   {
     path: '/editorDeRegistros',
-    element: <ProtectedRoute element={<EditorDeRegistros />} />,
+    element: <EditorDeRegistros />,
   },
   {
     path: '/sincronizacion',
-    element: <ProtectedRoute element={<Sincronizacion />} />,
+    element: <Sincronizacion />,
   },
   {
     path: '/registroLogs',
-    element: <ProtectedRoute element={<RegistroLogs />} />,
+    element: <RegistroLogs />,
   }
 ];
 

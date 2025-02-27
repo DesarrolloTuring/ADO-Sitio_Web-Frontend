@@ -3,94 +3,387 @@ import '../css/generalModulos.css';
 import '../css/sincronizacion.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import imgGCP from "../assets/images/GCP.png";
-import imgOnpremise from "../assets/images/onpremise.png";
-import imgFlecha from "../assets/images/flecha.png";
-import { sincronizacionCompleta, ultimaSincronizacion } from '../api/sincronizacion';
+import imgCheck from "../assets/images/check.png";
+import { obtenerFiltros } from '../api/sincronizacion';
 import ModalMessage from '../components/modalMessage';
+import imgFlecha from '../assets/images/flecha-abajo.png';
+import ModalProgress from '../components/modalProgress';
+import { useSync } from '../hooks/contextSync';
 
 const Sincronizacion = () => {
-    const [sincStatus, setSincStatus] = useState({
-        lastSync: null,
-        isSuccessful: true
-    });
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+    // Estados del componente
+    const [selectionType, setSelectionType] = useState("default");
+    const [syncType, setSyncType] = useState("full");
+    const [selectedTableType, setSelectedTableType] = useState("");
+    const [selectedYear, setSelectedYear] = useState("");
+    const [selectedPeriods, setSelectedPeriods] = useState([]);
+    const [selectedBusinesses, setSelectedBusinesses] = useState([]);
+    const [selectedUnits, setSelectedUnits] = useState([]);
+    const [isBusinessDropdownOpen, setIsBusinessDropdownOpen] = useState(false);
+    const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
+    const [isUnitDropdownOpen, setIsUnitDropdownOpen] = useState(false);
+    const [selectedTables, setSelectedTables] = useState([]);
+    const [negocios, setNegocios] = useState([]);
+    const [modalOpen, setModalOpen] = useState(false);
+    const [isOpenModalCancel, setIsOpenModalCancel] = useState(false);
+    const [years, setYears] = useState([]);
+    const [unidades, setUnidades] = useState([]);
+    const [modalOpenMessage, setModalOpenMessage] = useState(false);
+    const [localMessage, setLocalMessage] = useState('');
 
+    // Obtener estados y funciones del contexto de sincronización actualizado
+    const {
+        syncInProgress,
+        progress,
+        message,
+        modalOpenProgress,
+        disabled,
+        startSync,
+        cancelSync,
+    } = useSync();
+
+    // Efecto para cargar los filtros cuando se selecciona el tipo de tabla y el tipo de selección
     useEffect(() => {
-        const fetchUltimaSincronizacion = async () => {
-            try {
-                const response = await ultimaSincronizacion();
-                console.log(response);
-                if (response.success) {
-                    setSincStatus({
-                        lastSync: response.data.timestamp,
-                        isSuccessful: response.data.successful
-                    });
-                } else {
-                    setError(response.message);
+        if (selectedTableType === "fact" && selectionType === "custom") {
+            const cargarFiltros = async () => {
+                try {
+                    const data = await obtenerFiltros();
+                    console.log('Filtros:', data);
+                    setNegocios(data.negocios);
+                    setUnidades(data.unidades);
+                    setYears(data.anios);
+                } catch (error) {
+                    console.error('Error al cargar los filtros:', error);
+                    setLocalMessage('Error al cargar los filtros. Por favor, intente nuevamente.');
+                    setModalOpenMessage(true);
                 }
-            } catch (error) {
-                setError('Error al obtener la última sincronización');
-                console.error(error);
-            }
-        };
+            };
 
-        fetchUltimaSincronizacion();
+            cargarFiltros();
+        }
+    }, [selectedTableType, selectionType]);
+
+    // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
+    useEffect(() => {
+        if (message) {
+            setLocalMessage(message);
+            setModalOpenMessage(true);
+        }
+    }, [message]);
+
+    // Guardar estado de la interfaz en localStorage
+    useEffect(() => {
+        if (selectedTableType) {
+            const uiState = {
+                selectionType,
+                syncType,
+                selectedTableType,
+                selectedYear,
+                selectedPeriods,
+                selectedBusinesses,
+                selectedUnits,
+                selectedTables,
+            };
+            localStorage.setItem('syncUIState', JSON.stringify(uiState));
+        }
+    }, [
+        selectionType,
+        syncType,
+        selectedTableType,
+        selectedYear,
+        selectedPeriods,
+        selectedBusinesses,
+        selectedUnits,
+        selectedTables
+    ]);
+
+    // Recuperar estado de la interfaz al cargar el componente
+    useEffect(() => {
+        const savedUIState = localStorage.getItem('syncUIState');
+        
+        if (savedUIState) {
+            const uiState = JSON.parse(savedUIState);
+            setSelectionType(uiState.selectionType);
+            setSyncType(uiState.syncType);
+            setSelectedTableType(uiState.selectedTableType);
+            setSelectedYear(uiState.selectedYear);
+            setSelectedPeriods(uiState.selectedPeriods);
+            setSelectedBusinesses(uiState.selectedBusinesses);
+            setSelectedUnits(uiState.selectedUnits);
+            setSelectedTables(uiState.selectedTables);
+        }
+    
+        // Verificar si hay una sincronización en curso enviando solo el clientId
+        // Esto permitirá reconectar con una sincronización existente si la hay
+        startSync({clientId: 'gera35san@gmail.com'});
     }, []);
 
+    // Eliminar estado de la interfaz si la sincronización se ha completado
+    useEffect(() => {
+        if (!syncInProgress && !modalOpenProgress && !disabled) {
+            localStorage.removeItem('syncUIState');
+        }
+    }, [syncInProgress, modalOpenProgress, disabled]);
 
-    const formatDate = (date) => {
-        if (!date) return 'No hay registros';
-        
-        // Crear un objeto Date con el timestamp UTC
-        const utcDate = new Date(date);
-        
-        // Formatear la fecha manteniendo UTC
-        return utcDate.toLocaleString('es-ES', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            timeZone: 'UTC' 
-        });
+    const togglePeriodDropdown = () => {
+        setIsPeriodDropdownOpen(!isPeriodDropdownOpen);
     };
 
-    const handleSincronizacionCambios = async () => {
-      //logica para sincronizar cambios
+    const handleSelectAllPeriods = () => {
+        if (selectedPeriods.length === periods.length) {
+            setSelectedPeriods([]);
+        } else {
+            setSelectedPeriods(periods);
+        }
+    };
+
+    const handleSelectPeriod = (period) => {
+        setSelectedPeriods(prevSelected =>
+            prevSelected.some(selected => selected.id === period.id)
+                ? prevSelected.filter(p => p.id !== period.id)
+                : [...prevSelected, period]
+        );
+    };
+
+    const getSelectedPeriodsText = () => {
+        if (selectedPeriods.length === 0) return "Seleccionar";
+        let text = selectedPeriods.map(period => period.name).join(", ");
+        return text.length > 15 ? `${text.slice(0, 12)}… (${selectedPeriods.length})` : text;
+    };
+
+    // Handlers for units
+    const toggleUnitDropdown = () => {
+        setIsUnitDropdownOpen(!isUnitDropdownOpen);
+    };
+
+    const handleSelectAllUnits = () => {
+        if (selectedUnits.length === unidades.length) {
+            setSelectedUnits([]);
+        } else {
+            setSelectedUnits(unidades);
+        }
+    };
+
+    const handleSelectUnit = (unit) => {
+        setSelectedUnits(prevSelected =>
+            prevSelected.some(selected => selected.id === unit.id)
+                ? prevSelected.filter(u => u.id !== unit.id)
+                : [...prevSelected, unit]
+        );
+    };
+
+    const getSelectedUnitsText = () => {
+        if (selectedUnits.length === 0) return "Seleccionar";
+        let text = selectedUnits.map(unit => unit.descripcion).join(", ");
+        return text.length > 15 ? `${text.slice(0, 12)}… (${selectedUnits.length})` : text;
+    };
+
+    const handleTableSelection = (table) => {
+        setSelectedTables(prevSelected =>
+            prevSelected.includes(table.id)
+                ? prevSelected.filter(t => t !== table.id)
+                : [...prevSelected, table.id]
+        );
+    };
+
+    const toggleBusinessDropdown = () => {
+        setIsBusinessDropdownOpen(!isBusinessDropdownOpen);
+    };
+
+    const handleSelectAllBusinesses = () => {
+        if (selectedBusinesses.length === negocios.length) {
+            setSelectedBusinesses([]);
+        } else {
+            setSelectedBusinesses(negocios);
+        }
+    };
+
+    const handleSelectBusiness = (business) => {
+        setSelectedBusinesses(prevSelected =>
+            prevSelected.some(selected => selected.id === business.id)
+                ? prevSelected.filter(b => b.id !== business.id)
+                : [...prevSelected, business]
+        );
+    };
+
+    const getSelectedBusinessesText = () => {
+        if (selectedBusinesses.length === 0) return "Seleccionar";
+        let text = selectedBusinesses.map(business => business.descripcion).join(", ");
+        return text.length > 15 ? `${text.slice(0, 12)}… (${selectedBusinesses.length})` : text;
+    };
+
+    const handleSelectionChange = (e) => {
+        setSelectionType(e.target.value);
+    };
+
+    const handleTableTypeChange = (e) => {
+        setSelectedTableType(e.target.value);
+        setSelectedTables([]);
+    };
+
+    const handleSyncTypeChange = (e) => {
+        setSyncType(e.target.value);
+    };
+
+    const splitIntoColumns = (array) => {
+        const midpoint = Math.ceil(array.length / 2);
+        return {
+            column1: array.slice(0, midpoint),
+            column2: array.slice(midpoint)
+        };
+    };
+
+    const getSelectedTables = () => {
+        switch (selectedTableType) {
+            case "dimension":
+                return splitIntoColumns(dimensionTables);
+            case "fact":
+                return splitIntoColumns(factTables);
+            case "work":
+                return splitIntoColumns(workTables);
+            default:
+                return { column1: [], column2: [] };
+        }
+    };
+
+    const handleSyncClick = () => {
+        setModalOpen(true);
+    };
+
+    const handleModalClose = () => {
+        setModalOpen(false);
+    };
+
+    const handleModalCloseCancel = () => {
+        setIsOpenModalCancel(false);
     };
     
+    const handleModalOpenCancel = () => {
+        setIsOpenModalCancel(true);
+    };
 
-    const handleSincronizacionCompleta = async () => {
-        setLoading(true);
-        setError(null);
+    const handleCancel = () => {
+        cancelSync();
+        setIsOpenModalCancel(false);
+    };
 
-        try {
-            const response = await sincronizacionCompleta();
-            
-            if (response.success) {
-                // Después de sincronizar, obtener el último estado
-                const lastSyncResponse = await ultimaSincronizacion();
-                if (lastSyncResponse.success) {
-                    setSincStatus({
-                        lastSync: lastSyncResponse.data.timestamp,
-                        isSuccessful: lastSyncResponse.data.successful
-                    });
-                }
-                
-                alert('Sincronización completada exitosamente');
-            } else {
-                throw new Error(response.message);
-            }
-        } catch (error) {
-            setError(error.message);
-            alert(`Error en la sincronización: ${error.message}`);
-        } finally {
-            setLoading(false);
+    const handleModalCloseMessage = () => {
+        setModalOpenMessage(false);
+        setLocalMessage('');
+    };
+
+    // Actualizado para usar el contexto nuevo
+    const handleConfirmSync = async () => {
+
+        if (selectedTableType === "fact" && selectionType === "custom" && (!selectedYear || selectedPeriods.length === 0)) {
+            setModalOpenMessage(true);
+            setLocalMessage('Año y al menos un periodo son requeridos para sincronización de tablas de hechos.');
+            setModalOpen(false);
+            return;    
         }
+        if (selectionType === "custom" && selectedTables.length === 0) {
+            setModalOpenMessage(true);
+            setLocalMessage('Debes seleccionar al menos una tabla para sincronización personalizada.');
+            setModalOpen(false);
+            return;
+        }
+        const syncParams = {
+            clientId: 'gera35san@gmail.com',
+            tableType: selectedTableType,
+            selectionType,
+            syncType,
+            selectedTables: selectionType === 'custom' ? selectedTables : [],
+            filters: selectedTableType === 'fact' && selectionType === 'custom' ? {
+                year: selectedYear,
+                periods: selectedPeriods.map(period => period.id),
+                businesses: selectedBusinesses.map(business => business.id),
+                units: selectedUnits.map(unit => unit.id),
+            } : null
+        };
+
+        await startSync(syncParams);
+        setModalOpen(false);
+    };
+
+    // Define tables
+    const periods = [
+        { id: 1, name: "Enero" },
+        { id: 2, name: "Febrero" },
+        { id: 3, name: "Marzo" },
+        { id: 4, name: "Abril" },
+        { id: 5, name: "Mayo" },
+        { id: 6, name: "Junio" },
+        { id: 7, name: "Julio" },
+        { id: 8, name: "Agosto" },
+        { id: 9, name: "Septiembre" },
+        { id: 10, name: "Octubre" },
+        { id: 11, name: "Noviembre" },
+        { id: 12, name: "Diciembre" }
+    ];
+
+    const dimensionTables = [
+        { id: 1, name: "DI_Anio" },
+        { id: 2, name: "DI_Indicadores" },
+        { id: 3, name: "DI_LineasFinancieras" },
+        { id: 4, name: "DI_LineasFinancierasDetalle" },
+        { id: 5, name: "DI_LineasFinancierasDetalle_b" },
+        { id: 6, name: "DI_Medida" },
+        { id: 7, name: "DI_Negocio" },
+        { id: 8, name: "DI_NegocioDetalle" },
+        { id: 9, name: "DI_NegocioDetalleCascada" },
+        { id: 10, name: "DI_NegocioPrincipal" },
+        { id: 11, name: "DI_Periodo" },
+        { id: 12, name: "DI_Unidad" }
+    ];
+
+    const factTables = [
+        { id: 1, name: "FT_Comentarios" },
+        { id: 2, name: "FT_Indicadores" },
+        { id: 3, name: "FT_LineasFinancieras" },
+        { id: 4, name: "FT_LineasFinancierasCascada" },
+        { id: 5, name: "FT_LineasFinancierasDetalle" },
+        { id: 6, name: "FT_NegocioDetalleCascada" },
+        { id: 7, name: "FT_ResultadosCascada" }
+    ];
+
+    const workTables = [
+        { id: 1, name: "TT_EscenarioBRAIN" },
+        { id: 2, name: "TT_IndicadorCodigo" },
+        { id: 3, name: "TT_IndicadoresBRAIN" },
+        { id: 4, name: "TT_IndicadoresFormatoNumerico" },
+        { id: 5, name: "TT_IndicadorLineaFinanciera" },
+        { id: 6, name: "TT_IndicadorTendencia" },
+        { id: 7, name: "TT_IndicadorTendenciaLineaFinanciera" },
+        { id: 8, name: "TT_LineaFinancieraCascadaBRAIN" },
+        { id: 9, name: "TT_LineaFinancieraDetallePaso" },
+        { id: 10, name: "TT_LineaFinancieraUnidad" },
+        { id: 11, name: "TT_LineasFinancierasBRAIN" },
+        { id: 12, name: "TT_LineasFinancierasCascada" },
+        { id: 13, name: "TT_MetricasExtraccionEspecial" },
+        { id: 14, name: "TT_NegocioCodigo" },
+        { id: 15, name: "TT_NegocioDetalleCascadaBRAIN" },
+        { id: 16, name: "TT_NegocioDetalleCodigo" },
+        { id: 17, name: "TT_NegocioDetalleLFCascada" },
+        { id: 18, name: "TT_ReporteComentarios" },
+        { id: 19, name: "TT_RubroComentarios" },
+        { id: 20, name: "TT_TipoCambio" },
+        { id: 21, name: "TT_UNEsComentarios" },
+        { id: 22, name: "TT_Variables" }
+    ];
+
+    const { column1, column2 } = getSelectedTables();
+
+    // Función para reiniciar completamente la pantalla (no se usa el resetSyncState que ya no existe en el context)
+    const resetAll = () => {
+        setSelectedTableType("");
+        setSelectedYear("");
+        setSelectedPeriods([]);
+        setSelectedBusinesses([]);
+        setSelectedUnits([]);
+        setSelectedTables([]);
+        setSelectionType("default");
+        setSyncType("full");
+        localStorage.removeItem('syncUIState');
     };
 
     return (
@@ -99,69 +392,327 @@ const Sincronizacion = () => {
             <div className="main-container">
                 <Sidebar />
                 <main className="main-content">
-                    <h1 className="main-content__title">Sincronizar base de datos</h1>
-                    <div className="sync">
-                        <div className="sync__diagram">
-                            <div className="sync__database sync__database--onpremise">
-                                <span className="sync__label">On-Premise</span>
-                                <img src={imgOnpremise} alt="On-Premise Database" className="sync__icon" />
+                    <div className="content_base">
+                        <div className="sync__config">
+                            <h2 className="sync__title">Tablas a sincronizar</h2>
+
+                            <div className="sync__selector">
+                                <select
+                                    className="sync__dropdown"
+                                    value={selectedTableType}
+                                    onChange={handleTableTypeChange}
+                                    disabled={disabled || syncInProgress}
+                                >
+                                    <option value="" disabled>Seleccionar</option>
+                                    <option value="dimension">Tablas de dimensiones</option>
+                                    <option value="fact">Tablas de hechos</option>
+                                    <option value="work">Tablas de trabajo</option>
+                                </select>
                             </div>
 
-                            <div className="sync__arrows">
-                                <img
-                                    src={imgFlecha}
-                                    alt="Right arrow"
-                                    className={`sync__arrow ${loading ? 'sync__arrow--animate' : ''}`}
-                                />
-                                <img
-                                    src={imgFlecha}
-                                    alt="Left arrow"
-                                    className={`sync__arrow sync__arrow--left ${loading ? 'sync__arrow--animate' : ''}`}
-                                />
-                            </div>
+                            {selectedTableType && (
+                                <>
+                                    <div className="sync__options">
+                                        <h3 className="sync__title">Tipo de selección</h3>
+                                        <label className="sync__radio">
+                                            <input
+                                                type="radio"
+                                                name="selectionType"
+                                                value="default"
+                                                checked={selectionType === "default"}
+                                                onChange={handleSelectionChange}
+                                                disabled={disabled || syncInProgress}
+                                            />
+                                            Default
+                                        </label>
+                                        <label className="sync__radio">
+                                            <input
+                                                type="radio"
+                                                name="selectionType"
+                                                value="custom"
+                                                checked={selectionType === "custom"}
+                                                onChange={handleSelectionChange}
+                                                disabled={disabled || syncInProgress}
+                                            />
+                                            Personalizada
+                                        </label>
+                                    </div>
 
-                            <div className="sync__database sync__database--cloud">
-                                <span className="sync__label">GCP</span>
-                                <img src={imgGCP} alt="GCP Database" className="sync__icon" />
-                            </div>
+                                    <div className="sync__options">
+                                        <h3 className="sync__title sync__title2">Tipo de sincronización</h3>
+                                        <label className="sync__radio">
+                                            <input
+                                                type="radio"
+                                                name="syncType"
+                                                value="full"
+                                                checked={syncType === "full"}
+                                                onChange={handleSyncTypeChange}
+                                                disabled={disabled || syncInProgress}
+                                            />
+                                            Full
+                                        </label>
+                                        <label className="sync__radio">
+                                            <input
+                                                type="radio"
+                                                name="syncType"
+                                                value="diferencial"
+                                                checked={syncType === "diferencial"}
+                                                onChange={handleSyncTypeChange}
+                                                disabled={disabled || syncInProgress}
+                                            />
+                                            Diferencial
+                                        </label>
+                                    </div>
+
+                                    {(!disabled && !syncInProgress) && (
+                                        <button
+                                            className="sync__button"
+                                            onClick={handleSyncClick}
+                                            disabled={disabled || syncInProgress}
+                                        >
+                                            Sincronizar
+                                        </button>
+                                    )}
+
+
+                                </>
+                            )}
                         </div>
 
-                        <div className="sync__actions">
-                            <div className="sync__info">
-                                <div className="sync__timestamp">
-                                    Última sincronización: {' '}
-                                    <span className={`sync__date ${!sincStatus.isSuccessful ? 'sync__date--error' : ''}`}>
-                                        
-                                    </span>
-                                </div>
-                                {error && <div className="sync__error">{error}</div>}
-                            </div>
-                            <button
-                                className={`sync__button sync__button--changes ${loading ? 'sync__button--loading' : ''}`}
-                                onClick={handleSincronizacionCambios}
-                                disabled={loading}
-                            >
-                                {loading ? 'Sincronizando...' : 'Sincronizar cambios'}
-                            </button>
-                            <div className="sync__info">
-                                <div className="sync__timestamp">
-                                    Última sincronización: {' '}
-                                    <span className={`sync__date ${!sincStatus.isSuccessful ? 'sync__date--error' : ''}`}>
-                                        {formatDate(sincStatus.lastSync)}
-                                    </span>
-                                </div>
-                                {error && <div className="sync__error">{error}</div>}
-                            </div>
-                            <button
-                                className={`sync__button sync__button--complete ${loading ? 'sync__button--loading' : ''}`}
-                                onClick={handleSincronizacionCompleta}
-                                disabled={loading}
-                            >
-                                {loading ? 'Sincronizando...' : 'Sincronización completa'}
-                            </button>
-                        </div>
+                        {selectedTableType && (
+                            <div className="sync__table-list">
+                                <h3 className="sync__table-title">Listado de tablas a sincronizar</h3>
+                                <div className="sync__tables">
+                                    <p>{selectedTableType === "dimension" ? "Tablas de dimensiones" :
+                                        selectedTableType === "fact" ? "Tablas de hechos" :
+                                            selectedTableType === "work" ? "Tablas de trabajo" :
+                                                "Seleccione un tipo de tabla"}</p>
+                                    {selectedTableType === "fact" && selectionType === "custom" && (
+                                        <div className="sync__tables-filter">
+                                            <div className='sync_tables-filter-container'>
+                                                <h3 className='sync_tables-filter-title'>Filtros (obligatorios)</h3>
+                                                <div className="sync__tables-filter-list">
+                                                    <div className='sync_tables-filter-option'>
+                                                        <label>Año</label>
+                                                        <select
+                                                            className='sync_tables-filter-select'
+                                                            value={selectedYear}
+                                                            onChange={(e) => setSelectedYear(e.target.value)}
+                                                            disabled={disabled || syncInProgress}
+                                                        >
+                                                            <option value="" disabled>Seleccionar</option>
+                                                            {years.map((year) => (
+                                                                <option key={year.id} value={year.id}>
+                                                                    {year.id}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+                                                    <div className='sync_tables-filter-option2'>
+                                                        <label className="sync_tables-filter-option2-name">Periodo</label>
+                                                        <div tabIndex={0} onBlur={(e) => {
+                                                            if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                                setIsPeriodDropdownOpen(false);
+                                                            }
+                                                        }}>
+                                                            <div
+                                                                className={`sync_tables-filter-option2 ${(disabled || syncInProgress) ? 'disabled' : ''}`}
+                                                                onClick={!disabled && !syncInProgress ? togglePeriodDropdown : undefined}
+                                                            >
+                                                                <div className="sync_tables-filter-select2">
+                                                                    <label>{getSelectedPeriodsText()}</label>
+                                                                    <img src={imgFlecha} alt="" />
+                                                                </div>
+                                                            </div>
+                                                            {isPeriodDropdownOpen && !disabled && !syncInProgress && (
+                                                                <div className="sync__tables-filter-all">
+                                                                    <label>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedPeriods.length === periods.length}
+                                                                            onChange={handleSelectAllPeriods}
+                                                                        />
+                                                                        Seleccionar todo
+                                                                    </label>
+                                                                    {periods.map((period) => (
+                                                                        <label key={period.id}>
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                checked={selectedPeriods.some(selected => selected.id === period.id)}
+                                                                                onChange={() => handleSelectPeriod(period)}
+                                                                            />
+                                                                            {period.name}
+                                                                        </label>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className='sync_tables-filter-container'>
+                                                <h3 className='sync_tables-filter-title'>Filtros (opcionales)</h3>
+                                                <div className="sync__tables-filter-list">
+                                                    <div className='sync_tables-filter-option2'>
+                                                        <label className="sync_tables-filter-option2-name">Negocio</label>
+                                                        <div tabIndex={0} onBlur={(e) => {
+                                                            if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                                setIsBusinessDropdownOpen(false);
+                                                            }
+                                                        }}>
+                                                            <div
+                                                                className={`sync_tables-filter-option2 ${(disabled || syncInProgress) ? 'disabled' : ''}`}
+                                                                onClick={!disabled && !syncInProgress ? toggleBusinessDropdown : undefined}
+                                                            >
+                                                                <div className="sync_tables-filter-select2">
+                                                                    <label>{getSelectedBusinessesText()}</label>
+                                                                    <img src={imgFlecha} alt="" />
+                                                                </div>
+                                                            </div>
+                                                            {isBusinessDropdownOpen && !disabled && !syncInProgress && (
+                                                                <div className="sync__tables-filter-all">
+                                                                    <label>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedBusinesses.length === negocios.length}
+                                                                            onChange={handleSelectAllBusinesses}
+                                                                        />
+                                                                        Seleccionar todo
+                                                                    </label>
+                                                                    {negocios.map((negocio) => (
+                                                                        <label key={negocio.id}>
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                checked={selectedBusinesses.some(selected => selected.id === negocio.id)}
+                                                                                onChange={() => handleSelectBusiness(negocio)}
+                                                                            />
+                                                                            {negocio.descripcion}
+                                                                        </label>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <div className='sync_tables-filter-option2'>
+                                                        <label className="sync_tables-filter-option2-name">Unidad</label>
+                                                        <div tabIndex={0} onBlur={(e) => {
+                                                            if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                                setIsUnitDropdownOpen(false);
+                                                            }
+                                                        }}>
+                                                            <div
+                                                                className={`sync_tables-filter-option2 ${(disabled || syncInProgress) ? 'disabled' : ''}`}
+                                                                onClick={!disabled && !syncInProgress ? toggleUnitDropdown : undefined}
+                                                            >
+                                                                <div className="sync_tables-filter-select2">
+                                                                    <label>{getSelectedUnitsText()}</label>
+                                                                    <img src={imgFlecha} alt="" />
+                                                                </div>
+                                                            </div>
+                                                            {isUnitDropdownOpen && !disabled && !syncInProgress && (
+                                                                <div className="sync__tables-filter-all">
+                                                                    <label>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedUnits.length === unidades.length}
+                                                                            onChange={handleSelectAllUnits}
+                                                                        />
+                                                                        Seleccionar todo
+                                                                    </label>
+                                                                    {unidades.map((unidad) => (
+                                                                        <label key={unidad.id}>
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                checked={selectedUnits.some(selected => selected.id === unidad.id)}
+                                                                                onChange={() => handleSelectUnit(unidad)}
+                                                                            />
+                                                                            {unidad.descripcion}
+                                                                        </label>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
 
+                                    <div className="sync__tables-grid">
+                                        <div className='sync__tables-grid-center'>
+                                            <div className="sync__tables-column">
+                                                {column1.map((table) => (
+                                                    <label key={table.id} className="sync__table-item">
+                                                        {selectionType === "custom" ? (
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedTables.includes(table.id)}
+                                                                onChange={() => handleTableSelection(table)}
+                                                                disabled={disabled || syncInProgress}
+                                                            />
+                                                        ) : (
+                                                            <img src={imgCheck} className='imgcheck' alt="" />
+                                                        )}
+                                                        <span>{table.name}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div className='sync__tables-grid-center'>
+                                            <div className="sync__tables-column">
+                                                {column2.map((table) => (
+                                                    <label key={table.id} className="sync__table-item">
+                                                        {selectionType === "custom" ? (
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedTables.includes(table.id)}
+                                                                onChange={() => handleTableSelection(table)}
+                                                                disabled={disabled || syncInProgress}
+                                                            />
+                                                        ) : (
+                                                            <img src={imgCheck} className='imgcheck' alt="" />
+                                                        )}
+                                                        <span>{table.name}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        <ModalProgress
+                            title={'Sincronización en curso...'}
+                            isOpen={modalOpenProgress}
+                            progress={progress}
+                            onClose={handleModalOpenCancel}
+                        />
                     </div>
+                    <ModalMessage
+                        isOpen={modalOpen}
+                        onClose={handleModalClose}
+                        message="Presiona 'Continuar' para confirmar que deseas realizar la sincronización."
+                        textBtn1="Continuar"
+                        textBtn2="Cancelar"
+                        btn1={handleConfirmSync}
+                        btn2={handleModalClose}
+                    />
+                    <ModalMessage
+                        isOpen={isOpenModalCancel}
+                        onClose={handleModalCloseCancel}
+                        message="¿Deseas cancelar la sincronización que está en curso?"
+                        textBtn1="Si"
+                        textBtn2="No"
+                        btn1={handleCancel}
+                        btn2={handleModalCloseCancel}
+                    />
+                    <ModalMessage
+                        isOpen={modalOpenMessage}
+                        onClose={handleModalCloseMessage}
+                        message={localMessage}
+                        textBtn1="Aceptar"
+                        btn1={handleModalCloseMessage}
+                    />
                 </main>
             </div>
         </div>

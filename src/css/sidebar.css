@@ -1,31 +1,29 @@
 /* Sidebar */
 .sidebar {
-  width: 256px;
+  width: 150px;
   border-right: 1px solid #e5e7eb;
   overflow-y: auto;
-  background-color: rgba(255, 255, 255, 0.5);
+  background-color: rgba(255, 255, 255, 0.4);
   transition: transform 0.3s ease-in-out;
 }
 
-.sidebar-item {
-  border-bottom: 1px solid #e5e7eb;
-}
-
 .sidebar-item-header {
-  padding: 0.75rem;
-  cursor: pointer;
+  padding: 18px 0 12px 9px;
   text-decoration: underline;
   font-weight: bold;
+  font-size: 16px;
 }
 
 .submenu-item {
-  padding: 0.75rem;
-  padding-left: 1.5rem;
+  padding: 9px 0 9px 9px;
   cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: Arial, sans-serif;
 }
 
 .submenu-item:hover {
-  background-color: rgba(212, 216, 221, 0.8);
+  background-color: rgba(153, 159, 166, 0.2);
 }
 
 

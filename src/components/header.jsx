@@ -1,7 +1,7 @@
 import '../css/Header.css';
 import LogoAdo from '../assets/images/logo-ado.png';
 import { useNavigate } from 'react-router-dom';
-import { useSidebar } from './sidebarContext';
+import { useSidebar } from '../hooks/sidebarContext';
 import { useState } from 'react'; 
 
 const Header = () => {
@@ -55,7 +55,9 @@ const Header = () => {
                     </div>
                 </div>
             </div>
+            <h1 className='header__title'>Sitio Web Administrador de Tableau</h1>
             <div className="header__logo-wrapper">
+                
                 <div 
                     className="header__logo-container" 
                     onClick={() => setShowLogout(!showLogout)}
