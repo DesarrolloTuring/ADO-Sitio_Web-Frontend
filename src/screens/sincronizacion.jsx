@@ -36,6 +36,7 @@ const Sincronizacion = () => {
         syncInProgress,
         progress,
         message,
+        setMessage,
         modalOpenProgress,
         disabled,
         startSync,
@@ -112,10 +113,7 @@ const Sincronizacion = () => {
             setSelectedUnits(uiState.selectedUnits);
             setSelectedTables(uiState.selectedTables);
         }
-    
-        // Verificar si hay una sincronización en curso enviando solo el clientId
-        // Esto permitirá reconectar con una sincronización existente si la hay
-        startSync({clientId: 'gera35san@gmail.com'});
+
     }, []);
 
     // Eliminar estado de la interfaz si la sincronización se ha completado
@@ -270,6 +268,7 @@ const Sincronizacion = () => {
     const handleModalCloseMessage = () => {
         setModalOpenMessage(false);
         setLocalMessage('');
+        setMessage('');
     };
 
     // Actualizado para usar el contexto nuevo

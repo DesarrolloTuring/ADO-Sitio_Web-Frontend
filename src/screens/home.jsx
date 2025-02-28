@@ -11,7 +11,10 @@ const Home = () => {
                 <div className="main-container">
                     <Sidebar  />
                     <main className="main-content">
+                    <div className="content_base">
                         
+                    </div>
+
                     </main>
                 </div>
             </div>

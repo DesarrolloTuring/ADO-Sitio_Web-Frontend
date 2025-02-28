@@ -18,7 +18,7 @@ const BaseModal = ({ id, title, listInputs, textBtn1, functionBtn1, isOpen, onCl
 
     return (
         <div className="modal" onClick={handleBackgroundClick}>
-            <div className="modal__container">
+            <div className="modal__container2">
                 <div className='modal__close'>
                     <img src={imgCerrar} alt="Cerrar" onClick={onClose} />
                 </div>

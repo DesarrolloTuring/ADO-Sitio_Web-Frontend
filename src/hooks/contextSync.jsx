@@ -21,6 +21,15 @@ export const SyncProvider = ({ children }) => {
     };
   }, []);
 
+  useEffect(() => {
+    const checkExistingSession = async () => {
+      startSync({clientId: 'gera35san@gmail.com'});
+    };
+  
+    checkExistingSession();
+  }, []);
+  
+
   const startSync = async (syncParams) => {
     try {
       if (eventSourceRef.current) {
@@ -153,6 +162,7 @@ export const SyncProvider = ({ children }) => {
     message,
     modalOpenProgress,
     disabled,
+    setMessage,
     startSync,
     cancelSync,
   }), [syncInProgress, progress, message, modalOpenProgress, disabled]);
