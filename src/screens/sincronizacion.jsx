@@ -373,7 +373,6 @@ const Sincronizacion = () => {
 
     const { column1, column2 } = getSelectedTables();
 
-    // Función para reiniciar completamente la pantalla (no se usa el resetSyncState que ya no existe en el context)
     const resetAll = () => {
         setSelectedTableType("");
         setSelectedYear("");
@@ -691,7 +690,7 @@ const Sincronizacion = () => {
                     <ModalMessage
                         isOpen={modalOpen}
                         onClose={handleModalClose}
-                        message="Presiona 'Continuar' para confirmar que deseas realizar la sincronización."
+                        message="Presiona Continuar para confirmar que deseas realizar la sincronización."
                         textBtn1="Continuar"
                         textBtn2="Cancelar"
                         btn1={handleConfirmSync}
