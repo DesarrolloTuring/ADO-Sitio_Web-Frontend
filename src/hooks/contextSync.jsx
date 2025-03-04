@@ -12,6 +12,7 @@ export const SyncProvider = ({ children }) => {
   const [disabled, setDisabled] = useState(false);
   const eventSourceRef = useRef(null);
 
+  const API_BASE_URL = import.meta.env.VITE_API_URL;
   useEffect(() => {
     return () => {
       if (eventSourceRef.current) {
@@ -36,7 +37,7 @@ export const SyncProvider = ({ children }) => {
         eventSourceRef.current.close();
       }
 
-      const eventSource = new EventSource(`http://localhost:3000/api/sincronizar?${new URLSearchParams(syncParams)}`);
+      const eventSource = new EventSource(`${API_BASE_URL}/api/sincronizar?${new URLSearchParams(syncParams)}`);
       eventSourceRef.current = eventSource;
 
       eventSource.onmessage = (event) => {
@@ -131,7 +132,7 @@ export const SyncProvider = ({ children }) => {
       const queryParams = new URLSearchParams({ clientId });
       if (sessionId) queryParams.append('spid', sessionId);
 
-      const response = await fetch(`http://localhost:3000/api/cancelar-sincronizacion?${queryParams.toString()}`, {
+      const response = await fetch(`${API_BASE_URL}/api/cancelar-sincronizacion?${queryParams.toString()}`, {
         method: 'DELETE',
       });
 

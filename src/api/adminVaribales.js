@@ -1,11 +1,11 @@
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 // adminVaribales.js - Funciones para consumir la API
 
 // Función para obtener todas las variables
 export const obtenerVariables = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/variables`, {
+      const response = await fetch(`${API_BASE_URL}/api/variables`, {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',
@@ -27,7 +27,7 @@ export const obtenerVariables = async () => {
   // Función para agregar una variable
   export const agregarVariable = async (variableData) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/variables`, {
+      const response = await fetch(`${API_BASE_URL}/api/variables`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -55,7 +55,7 @@ export const obtenerVariables = async () => {
         throw new Error('Datos incompletos');
       }
       
-      const response = await fetch(`${API_BASE_URL}/variables`, {
+      const response = await fetch(`${API_BASE_URL}/api/variables`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -79,7 +79,7 @@ export const obtenerVariables = async () => {
   export const eliminarVariable = async (variableName) => {
     try {
       // La ruta DELETE no acepta parámetros en la URL, así que enviamos en el cuerpo
-      const response = await fetch(`${API_BASE_URL}/variables`, {
+      const response = await fetch(`${API_BASE_URL}/api/variables`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

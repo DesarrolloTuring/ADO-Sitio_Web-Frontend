@@ -57,7 +57,7 @@ const AdminVariables = () => {
             }
         } catch (error) {
             console.error('Error al obtener las variables:', error);
-            setMessage('Error al cargar las variables: ' + (error.error || error.message || 'Error desconocido'));
+            setMessage((error.error || error.message || 'Error desconocido'));
             setOpenModalMessage(true);
         } finally {
             setLoading(false);
