@@ -7,7 +7,7 @@ import imgEdit from '../assets/images/editar.png';
 import imgDelete from '../assets/images/eliminar.png';
 import imgAdd from '../assets/images/add.png';
 import LoadingSpinner from '../components/loading';
-import { obtenerVariables, agregarVariable, actualizarVariables, eliminarVariable } from '../api/adminVaribales';
+import { obtenerVariables, agregarVariable, actualizarVariables, eliminarVariable } from '../api/adminVariables';
 import ModalMessage from '../components/modalMessage';
 
 const AdminVariables = () => {
