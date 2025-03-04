@@ -9,6 +9,7 @@ import ModalMessage from '../components/modalMessage';
 import imgFlecha from '../assets/images/flecha-abajo.png';
 import ModalProgress from '../components/modalProgress';
 import { useSync } from '../hooks/contextSync';
+import LoadingSpinner from '../components/loading';
 
 const Sincronizacion = () => {
     // Estados del componente
@@ -30,6 +31,7 @@ const Sincronizacion = () => {
     const [unidades, setUnidades] = useState([]);
     const [modalOpenMessage, setModalOpenMessage] = useState(false);
     const [localMessage, setLocalMessage] = useState('');
+    const [loading, setLoading ] = useState(false);
 
     // Obtener estados y funciones del contexto de sincronización actualizado
     const {
@@ -48,6 +50,7 @@ const Sincronizacion = () => {
         if (selectedTableType === "fact" && selectionType === "custom") {
             const cargarFiltros = async () => {
                 try {
+                    setLoading(true);
                     const data = await obtenerFiltros();
                     console.log('Filtros:', data);
                     setNegocios(data.negocios);
@@ -57,6 +60,8 @@ const Sincronizacion = () => {
                     console.error('Error al cargar los filtros:', error);
                     setLocalMessage('Error al cargar los filtros. Por favor, intente nuevamente.');
                     setModalOpenMessage(true);
+                }finally{
+                    setLoading(false);
                 }
             };
 
@@ -485,7 +490,8 @@ const Sincronizacion = () => {
                                         selectedTableType === "fact" ? "Tablas de hechos" :
                                             selectedTableType === "work" ? "Tablas de trabajo" :
                                                 "Seleccione un tipo de tabla"}</p>
-                                    {selectedTableType === "fact" && selectionType === "custom" && (
+                    
+                                    {selectedTableType === "fact" && selectionType === "custom" && !loading && (
                                         <div className="sync__tables-filter">
                                             <div className='sync_tables-filter-container'>
                                                 <h3 className='sync_tables-filter-title'>Filtros (obligatorios)</h3>
@@ -635,7 +641,9 @@ const Sincronizacion = () => {
                                             </div>
                                         </div>
                                     )}
-
+                                    {loading ? (
+                                    <LoadingSpinner size={30}/>
+                                ) : (
                                     <div className="sync__tables-grid">
                                         <div className='sync__tables-grid-center'>
                                             <div className="sync__tables-column">
@@ -675,7 +683,7 @@ const Sincronizacion = () => {
                                                 ))}
                                             </div>
                                         </div>
-                                    </div>
+                                    </div>)}
                                 </div>
                             </div>
                         )}
@@ -689,7 +697,7 @@ const Sincronizacion = () => {
                     <ModalMessage
                         isOpen={modalOpen}
                         onClose={handleModalClose}
-                        message="Presiona Continuar para confirmar que deseas realizar la sincronización."
+                        message="Presiona <strong>Continuar</strong> para confirmar que deseas realizar la sincronización."
                         textBtn1="Continuar"
                         textBtn2="Cancelar"
                         btn1={handleConfirmSync}
