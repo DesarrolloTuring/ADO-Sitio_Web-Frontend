@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../css/sidebar.css';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useSync } from '../hooks/contextSync';
-import ModalMessage from './modalMessage';
 
 const Sidebar = () => {
     const navigate = useNavigate();

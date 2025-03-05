@@ -4,7 +4,6 @@ import Select from 'react-select';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import imgProcedures from "../assets/images/storedProcedure.png";
 import { obtenerProductosPorCategoria, obtenerTodosLosProductos, agregarCliente } from "../api/procedures";
 import BaseModal from "../components/modalForm";
 import ModalMessage from "../components/modalMessage";

@@ -113,14 +113,15 @@ const AdminVariables = () => {
             
             setVariable({ Variable: '', Valor: '' });
             setMessage(response.message || '¡Variable agregada correctamente!');
-            setOpenModalMessageAdd(false);
+            
             setOpenModalMessage(true);
         } catch (error) {
             console.error('Error al agregar la variable:', error);
-            setMessage(error.error || 'Hubo un error al agregar la variable');
+            setMessage(error.error || 'Hubo un error al agregar la variable, intentelo más tarde');
             setOpenModalMessage(true);
         } finally {
             setDisabled(false);
+            setOpenModalMessageAdd(false);
         }
     }
 

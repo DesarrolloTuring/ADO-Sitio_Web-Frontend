@@ -24,12 +24,12 @@ export const SyncProvider = ({ children }) => {
 
   useEffect(() => {
     const checkExistingSession = async () => {
-      startSync({clientId: 'gera35san@gmail.com'});
+      startSync({ clientId: 'gera35san@gmail.com' });
     };
-  
+
     checkExistingSession();
   }, []);
-  
+
 
   const startSync = async (syncParams) => {
     try {
@@ -42,10 +42,8 @@ export const SyncProvider = ({ children }) => {
 
       eventSource.onmessage = (event) => {
         const data = JSON.parse(event.data);
-        console.log('SSE data recibida:', data);
 
         if (data.error === "Vacío") {
-          console.log('SSE: Parámetros vacíos, no iniciando sincronización');
           eventSource.close();
           return;
         }
@@ -100,7 +98,11 @@ export const SyncProvider = ({ children }) => {
 
       eventSource.onerror = () => {
         console.error('Error SSE');
-        setMessage('Hubo un error al recibir los datos de progreso.');
+        if (eventSource.readyState === EventSource.CLOSED) {
+          setMessage('La conexión con el servidor se cerró inesperadamente.');
+        } else {
+          setMessage('Error al realizar la sincronización, inténtelo más tarde');
+        }
         setSyncInProgress(false);
         setModalOpenProgress(false);
         setDisabled(false);
@@ -179,7 +181,7 @@ export const useSync = () => {
     message: '',
     modalOpenProgress: false,
     disabled: false,
-    startSync: () => {},
-    cancelSync: () => {},
+    startSync: () => { },
+    cancelSync: () => { },
   }, [context]);
 };

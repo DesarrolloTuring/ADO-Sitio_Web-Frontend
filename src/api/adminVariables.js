@@ -3,26 +3,33 @@ const API_BASE_URL = import.meta.env.VITE_API_URL;
 // adminVaribales.js - Funciones para consumir la API
 
 // Función para obtener todas las variables
-export const obtenerVariables = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/variables`, {
-        method: 'GET',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw errorData;
-      }
-      
-      return await response.json();
-    } catch (error) {
-      console.error('Error al obtener variables:', error);
-      throw error;
+export const obtenerVariables = async () => { 
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/variables`, {
+      method: 'GET',
+      headers: {
+          'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw errorData;
     }
-  };
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error al obtener variables:', error);
+
+    // Verificar si el error es de red (Failed to fetch)
+    if (error instanceof TypeError && error.message === "Failed to fetch") {
+      throw new Error("Error al obtener variables, inténtelo más tarde.");
+    }
+
+    throw error;
+  }
+};
+
   
   // Función para agregar una variable
   export const agregarVariable = async (variableData) => {
