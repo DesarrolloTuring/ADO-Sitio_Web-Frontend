@@ -46,19 +46,6 @@ const ExecuteStoredProcedure = () => {
     //     );
     // };
 
-    const [selectedOptions, setSelectedOptions] = useState([]);
-
-    const options = [
-        { value: 'apple', label: 'Apple' },
-        { value: 'banana', label: 'Banana' },
-        { value: 'orange', label: 'Orange' },
-        { value: 'grape', label: 'Grape' },
-    ];
-
-    const handleChange = (selected) => {
-        setSelectedOptions(selected);
-    };
-
     return (
         <div className="app-container">
             <Header />
@@ -105,7 +92,7 @@ const ExecuteStoredProcedure = () => {
                         {/* Tipo de extracción */}
                         <div>
                             <h2 className="title">Selecciona el tipo de extracción</h2>
-                            {['13 meses', '24 meses', 'Año y periodo'].map(type => {
+                            {['Default', '13 meses', '24 meses', 'Año y periodo'].map(type => {
                                 const id = `extraction-${type.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
 
                                 return (
@@ -223,71 +210,56 @@ const ExecuteStoredProcedure = () => {
                                         transition={{ duration: 0.2, ease: "easeInOut", delay: 0 }}
                                     >
                                         <h3 className="text-base font-bold mb-1">Filtros por dimensión</h3>
-                                        <div>
-                                            <Select
-                                                isMulti
-                                                options={options}
-                                                value={selectedOptions}
-                                                onChange={handleChange}
-                                                placeholder="Select fruits..."
-                                                className='select'
-                                            />
-                                            <div>
-                                                <ul>
-                                                    {selectedOptions.map((option) => (
-                                                        <li key={option.value}>{option.label}</li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-                                        </div>
-                                        {/* <div className="border border-gray-500 p-2 rounded bg-gray-100 text-sm">
-                                            <div className="flex items-center mb-2">
-                                                <input
-                                                    id="select-all"
-                                                    type="checkbox"
-                                                    checked={filters.length === filterOptions.length}
-                                                    onChange={() => {
-                                                        if (filters.length === filterOptions.length) {
-                                                            setFilters([]); // Deselecciona todos
-                                                        } else {
-                                                            setFilters([...filterOptions]); // Selecciona todos
-                                                        }
-                                                    }}
-                                                    className="mr-1"
-                                                />
-                                                <label htmlFor="select-all" className="cursor-pointer">Seleccionar todos</label>
-                                            </div>
-
-                                            {filterOptions.map(filter => {
-                                                const id = `filter-${filter.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
-                                                return (
-                                                    <div key={filter} className="flex items-center mb-1">
-                                                        <input
-                                                            id={id}
-                                                            type="checkbox"
-                                                            checked={filters.includes(filter)}
-                                                            onChange={() =>
-                                                                setFilters(prev =>
-                                                                    prev.includes(filter)
-                                                                        ? prev.filter(f => f !== filter)
-                                                                        : [...prev, filter]
-                                                                )
+                                        <details className="border border-gray-500 rounded bg-gray-100 text-sm">
+                                            <summary className="p-2 cursor-pointer select-none">Filtros</summary>
+                                            <div className="p-2">
+                                                <div className="flex items-center mb-2">
+                                                    <input
+                                                        id="select-all"
+                                                        type="checkbox"
+                                                        checked={filters.length === filterOptions.length}
+                                                        onChange={() => {
+                                                            if (filters.length === filterOptions.length) {
+                                                                setFilters([]);
+                                                            } else {
+                                                                setFilters([...filterOptions]);
                                                             }
-                                                            className="mr-1"
-                                                        />
-                                                        <label htmlFor={id} className="cursor-pointer">{filter}</label>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div> */}
-                                        {/* <FilterSelect filterOptions={filterOptions} /> */}
+                                                        }}
+                                                        className="mr-1"
+                                                    />
+                                                    <label htmlFor="select-all" className="cursor-pointer">Seleccionar todos</label>
+                                                </div>
+
+                                                {filterOptions.map(filter => {
+                                                    const id = `filter-${filter.replace(/\s+/g, '-').toLowerCase()}`;
+                                                    return (
+                                                        <div key={filter} className="flex items-center mb-1">
+                                                            <input
+                                                                id={id}
+                                                                type="checkbox"
+                                                                checked={filters.includes(filter)}
+                                                                onChange={() =>
+                                                                    setFilters(prev =>
+                                                                        prev.includes(filter)
+                                                                            ? prev.filter(f => f !== filter)
+                                                                            : [...prev, filter]
+                                                                    )
+                                                                }
+                                                                className="mr-1"
+                                                            />
+                                                            <label htmlFor={id} className="cursor-pointer">{filter}</label>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </details>
                                     </motion.div>
                                 </>
                             )}
                         </AnimatePresence>
                     </div>
 
-                    <div className="col-span-3 flex justify-center items-start mt-2">
+                    <div className="col-span-3 flex justify-end items-start mt-2">
                         <button className="procedures-button" onClick={handleExecute}>
                             Ejecutar
                         </button>
@@ -313,33 +285,6 @@ function Card({ children, className }) {
     return (
         <div className={`p-4 border rounded-lg shadow-md bg-white ${className}`}>
             {children}
-        </div>
-    );
-}
-
-function FilterSelect({ filterOptions }) {
-    const [filters, setFilters] = useState(["Ventas", "Costo de operación"]);
-
-    const handleChange = (event) => {
-        const selectedValues = Array.from(event.target.selectedOptions, option => option.value);
-        setFilters(selectedValues.includes("all") ? [...filterOptions] : selectedValues.filter(value => value !== "all"));
-    };
-
-    return (
-        <div>
-            <select
-                multiple
-                value={filters}
-                onChange={handleChange}
-                className="border border-gray-500 p-2 rounded bg-gray-100 text-sm w-full"
-            >
-                <option value="all">Seleccionar todos</option>
-                {filterOptions.map(filter => (
-                    <option key={filter} value={filter}>
-                        {filter}
-                    </option>
-                ))}
-            </select>
         </div>
     );
 }
