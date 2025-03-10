@@ -1,61 +1,42 @@
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 import { fetchWithAuth } from "../../utils/fetchWhithAuth";
 
 // Función para obtener productos por categoría
-export const obtenerProductosPorCategoria = async (categoriaID) => {
+export const getJobs = async () => {
     try {
-        const response = await fetchWithAuth(`${API_BASE_URL}/productos/${categoriaID}`, {
-            method: 'GET',
-        });
-
-        if (!response.ok) {
-            throw new Error('Error al obtener productos por categoría');
-        }
+        const response = await fetchWithAuth(`${API_BASE_URL}/api/jobs`);
+        if (!response.ok) throw new Error("Error en la petición");
 
         const data = await response.json();
         return data;
-    } catch (error) {
-        console.error(error);
-        throw error;
+    }
+    catch (error) {
+        console.error('Error fetching jobs', error);
     }
 };
 
-// Función para agregar un cliente
-export const agregarCliente = async (cliente) => {
+export const getTablasExtraccion = async (idJob) => {
     try {
-        const response = await fetchWithAuth(`${API_BASE_URL}/agregar`, {
-            method: 'POST',
-            body: JSON.stringify(cliente),
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json(); // Extrae el mensaje del backend
-            throw new Error(errorData.message || 'Error al agregar cliente');
-        }
-
+        const response = await fetchWithAuth(`${API_BASE_URL}/api/tablas-extraccion/${idJob}`);
+        if (!response.ok) throw new Error("Error en la petición");
+        
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error('Error en agregarCliente:', error.message);
-        throw error;
+        console.error("Error fetching tablas-extraccion:", error);
     }
 };
 
-// Función para obtener todos los productos
-export const obtenerTodosLosProductos = async () => {
+export const getDimensiones = async (idTabla) =>{
     try {
-        const response = await fetchWithAuth(`${API_BASE_URL}/productos`, {
-            method: 'GET',
-        });
-
-        if (!response.ok) {
-            throw new Error('Error al obtener todos los productos');
-        }
-
+        const response = await fetchWithAuth(`${API_BASE_URL}/api/dimensiones-por-tabla/${idTabla}`)
+        if (!response.ok) throw new Error("Error en la petición");
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error(error);
-        throw error;
+        console.error("Error fetching dimensiones:", error);
     }
-};
+}
+
+
+
