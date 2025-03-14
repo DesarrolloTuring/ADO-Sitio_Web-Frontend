@@ -1,11 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
-import Select from 'react-select';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import { getJobs, getTablasExtraccion, getDimensiones } from "../api/procedures";
-import BaseModal from "../components/modalForm";
+import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios } from "../api/procedures";
 import ModalMessage from "../components/modalMessage";
 import "../css/executeStoredProcedure.css";
 import '../css/generalModulos.css';
@@ -19,18 +16,17 @@ const ExecuteStoredProcedure = () => {
     const [dimensions, setDimensions] = useState([]);
     const [extractionType, setExtractionType] = useState("Default");
     const [loadType, setLoadType] = useState("Actual");
-    const [year, setYear] = useState("2025");
-    const [period, setPeriod] = useState("Febrero");
-    const [filters, setFilters] = useState([]);
+    const [year, setYear] = useState("seleccionar");
+    const [years, setYears] = useState([]);
+    const [selectedPeriods, setSelectedPeriods] = useState([])
+    const [dimensionFilters, setDimensionFilters] = useState([]);
     const [showFilters, setShowFilters] = useState(false);
     const [selectedProcess, setSelectedProcess] = useState(null);
     const [selectedTable, setSelectedTable] = useState(null);
     const [selectedDimension, setSelectedDimension] = useState(null);
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
-
-    const filterOptions = [
-        "Ventas", "Costo de operación", "Costo de mantenimiento", "Gastos generales"
-    ];
+    // Modificamos esto para guardar objetos completos en lugar de solo IDs
+    const [selectedFilters, setSelectedFilters] = useState([]);
 
     const handleExecute = () => {
         setIsModalOpen(true);
@@ -39,8 +35,20 @@ const ExecuteStoredProcedure = () => {
     const handleConfirm = () => {
         console.log("Ejecutando acción...");
         console.log("Proceso seleccionado:", selectedProcess);
-        console.log("Tabla seleccionada:", selectedTable);
+
+        // If "todas" is selected, log all tables
+        if (selectedTable === "todas") {
+            console.log("Todas las tablas seleccionadas:", tablasExtraccion);
+        } else {
+            console.log("Tabla seleccionada:", selectedTable);
+        }
+
         console.log("Dimensión seleccionada:", selectedDimension);
+        console.log("Filtros seleccionados (objetos completos):", selectedFilters);
+        console.log("Periodos:", selectedPeriods);
+        console.log("Tipo de extracción:", extractionType);
+        console.log("Tipo de carga:", loadType);
+        console.log("Año:", year);
         setIsModalOpen(false);
     };
 
@@ -49,7 +57,7 @@ const ExecuteStoredProcedure = () => {
             try {
                 const procesos = await getJobs();
                 console.log("Procesos obtenidos:", procesos);
-                setProcess(procesos);
+                setProcess(procesos || []);
             } catch (error) {
                 console.error("Error al obtener procesos", error);
                 setProcess([]);
@@ -65,39 +73,60 @@ const ExecuteStoredProcedure = () => {
             try {
                 const tablas = await getTablasExtraccion(selectedProcess.id);
                 console.log("Tablas de extracción obtenidas:", tablas);
-                setTablasExtraccion(tablas);
-                setSelectedTable(null); 
-                setSelectedDimension(null); 
-                setDimensions([]); 
+                setTablasExtraccion(tablas || []);
+                const aniosResponse = await getAnios();
+                console.log("años obtenidos", aniosResponse);
+
+                // Verifica si aniosResponse tiene la propiedad 'anios' y es un array
+                if (aniosResponse && aniosResponse.anios && Array.isArray(aniosResponse.anios)) {
+                    setYears(aniosResponse.anios);
+                } else {
+                    // Si no tiene la estructura esperada, asigna directamente
+                    setYears(aniosResponse || []);
+                }
+                setSelectedTable(null);
+                setSelectedDimension(null);
+                setDimensions([]);
+                setDimensionFilters([]);
+                setSelectedFilters([]);
             } catch (error) {
                 console.error("Error al obtener tablas de extracción", error);
                 setTablasExtraccion([]);
             }
         };
-
         fetchTablasExtraccion();
     }, [selectedProcess]);
 
+
     useEffect(() => {
         const fetchDimensions = async () => {
-            if (!selectedTable) return;
+            if (!selectedTable) {
+                setDimensions([])
+                setDimensionFilters([])
+                return;
+            }
             try {
-                // Verificar que selectedTable.id existe y es un valor válido
+
+                if (selectedTable == "todas") {
+                    return;
+                }
+
                 if (!selectedTable.id) {
                     console.error("ID de tabla no válido:", selectedTable);
                     return;
                 }
 
+
                 console.log("Consultando dimensiones para tabla:", selectedTable);
                 console.log("ID de tabla:", selectedTable.id);
 
-                // Asegúrate de que el ID se pasa correctamente, convertido a número si es necesario
+                
                 const tableId = Number(selectedTable.id);
                 const dimensiones = await getDimensiones(tableId);
 
                 console.log("Dimensiones obtenidas:", dimensiones);
 
-                // Verifica si dimensiones es undefined o null
+                
                 if (!dimensiones) {
                     console.error("La función getDimensiones devolvió undefined o null");
                     setDimensions([]);
@@ -105,7 +134,9 @@ const ExecuteStoredProcedure = () => {
                 }
 
                 setDimensions(dimensiones);
-                setSelectedDimension(null); // Resetear la dimensión seleccionada cuando cambia la tabla
+                setSelectedDimension(null); 
+                setDimensionFilters([]); 
+                setSelectedFilters([]); 
             } catch (error) {
                 console.error("Error al obtener dimensiones", error);
                 console.error("Detalles del error:", error.message, error.stack);
@@ -116,10 +147,61 @@ const ExecuteStoredProcedure = () => {
         fetchDimensions();
     }, [selectedTable]);
 
+    
+    useEffect(() => {
+        const fetchDimensionFilters = async () => {
+            if (!selectedDimension) {
+                setSelectedDimension(null);
+                return;
+            }
+            try {
+                setDimensionFilters([])
+                const nameDimension = selectedDimension.nameDimension;
+                console.log("Consultando filtros para dimensión:", nameDimension);
+
+                const filtros = await getFiltrosDimensiones(nameDimension);
+                console.log("Filtros obtenidos:", filtros);
+
+                if (!filtros) {
+                    console.error("La función getFiltrosDimensiones devolvió undefined o null");
+                    setDimensionFilters([]);
+                    return;
+                }
+
+                setDimensionFilters(filtros);
+                setSelectedFilters([]);
+            } catch (error) {
+                console.error("Error al obtener filtros de dimensión", error);
+                console.error("Detalles del error:", error.message, error.stack);
+                setDimensionFilters([]);
+            }
+        };
+
+        fetchDimensionFilters();
+    }, [selectedDimension]);
+
     const periods = [
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        { id: 1, name: "Enero" },
+        { id: 2, name: "Febrero" },
+        { id: 3, name: "Marzo" },
+        { id: 4, name: "Abril" },
+        { id: 5, name: "Mayo" },
+        { id: 6, name: "Junio" },
+        { id: 7, name: "Julio" },
+        { id: 8, name: "Agosto" },
+        { id: 9, name: "Septiembre" },
+        { id: 10, name: "Octubre" },
+        { id: 11, name: "Noviembre" },
+        { id: 12, name: "Diciembre" }
     ];
+    // 3. Función para manejar la selección/deselección de periodos
+    const handlePeriodChange = (periodId) => {
+        setSelectedPeriods(prev =>
+            prev.includes(periodId)
+                ? prev.filter(id => id !== periodId)
+                : [...prev, periodId]
+        );
+    };
 
     const handleProcessChange = (e) => {
         const selectedId = e.target.value;
@@ -136,7 +218,16 @@ const ExecuteStoredProcedure = () => {
 
     const handleTableChange = (e) => {
         const selectedId = e.target.value;
-        // Verifica si hay un ID seleccionado
+        if (selectedId === "todas") {
+            setSelectedTable(selectedId);
+            setSelectedDimension(null);
+            setDimensions([]);
+            setDimensionFilters([]);
+            setSelectedFilters([]);
+            return;
+        }
+
+        // Normal table selection logic
         if (selectedId) {
             // Busca la tabla con ese ID
             const selected = tablasExtraccion.find(tabla => tabla.id.toString() === selectedId.toString());
@@ -173,296 +264,353 @@ const ExecuteStoredProcedure = () => {
         setIsFilterDropdownOpen(!isFilterDropdownOpen);
     };
 
+    // Updated functions for filter selection - ahora guarda objetos completos
     const handleSelectAllFilters = () => {
-        if (filters.length === filterOptions.length) {
-            setFilters([]);
+        if (selectedFilters.length === dimensionFilters.length) {
+            setSelectedFilters([]);
         } else {
-            setFilters([...filterOptions]);
+            // Guarda todos los objetos de filtro completos
+            setSelectedFilters([...dimensionFilters]);
         }
     };
 
     const handleSelectFilter = (filter) => {
-        setFilters(prev =>
-            prev.includes(filter)
-                ? prev.filter(f => f !== filter)
-                : [...prev, filter]
-        );
+        // Busca si el filtro ya está seleccionado por ID
+        const isSelected = selectedFilters.some(selectedFilter => selectedFilter.id === filter.id);
+
+        if (isSelected) {
+            // Si ya está seleccionado, lo elimina
+            setSelectedFilters(prev => prev.filter(item => item.id !== filter.id));
+        } else {
+            // Si no está seleccionado, agrega el objeto completo
+            setSelectedFilters(prev => [...prev, filter]);
+        }
     };
 
     const getSelectedFiltersText = () => {
-        if (filters.length === 0) return "Seleccionar";
-        let text = filters.join(", ");
-        return text.length > 15 ? `${text.slice(0, 12)}… (${filters.length})` : text;
+        if (selectedFilters.length === 0) return "Seleccionar";
+
+        if (selectedFilters.length === dimensionFilters.length) {
+            return "Todos seleccionados";
+        }
+
+        // Get descriptions of selected filters
+        const selectedDescriptions = selectedFilters.map(filter => filter.description);
+
+        let text = selectedDescriptions.join(", ");
+        return text.length > 15
+            ? `${text.slice(0, 12)}… (${selectedFilters.length})`
+            : text;
     };
 
-    // Cierra el dropdown cuando se hace clic fuera
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            const dropdown = document.getElementById("filter-dropdown-container");
-            if (dropdown && !dropdown.contains(event.target)) {
-                setIsFilterDropdownOpen(false);
-            }
-        };
+    // Manejador para el tipo de extracción
+    const handleExtractionTypeChange = (type) => {
+        setExtractionType(type);
+        console.log("Tipo de extracción seleccionado:", type);
 
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, []);
+        // Si cambia a un tipo que no es "Año y periodo", podríamos resetear los periodos
+        if (type !== "Año y periodo") {
+            setSelectedPeriods([]);
+        }
+    };
+
+
+    const hasProcesses = Array.isArray(process) && process.length > 0;
+
+
+    const hasTablas = Array.isArray(tablasExtraccion) && tablasExtraccion.length > 0;
+
+
+    const hasDimensions = Array.isArray(dimensions) && dimensions.length > 0;
+
+    const hasDimensionFilters = Array.isArray(dimensionFilters) && dimensionFilters.length > 0;
 
     return (
         <div className="app-container">
             <Header />
             <div className="main-container flex">
                 <Sidebar />
-                <Card className="p-4 w-full mx-3 my-3 bg-white/60 shadow-sm rounded-md grid grid-cols-3 gap-x-10 text-sm border border-gray-400">
-                    <div className="ml-2 border-r border-gray-300">
-                        <div className='h-1/3'>
-                            <h2 className="title">Selecciona el proceso a ejecutar</h2>
-                            <select
-                                className="select"
-                                value={selectedProcess ? selectedProcess.id : ""}
-                                onChange={handleProcessChange}
-                            >
-                                <option value="" disabled>Seleccionar</option>
-                                {process.length > 0 ? (
-                                    process.map((proceso) => (
-                                        <option key={proceso.id} value={proceso.id}>
-                                            {proceso.description}
-                                        </option>
-                                    ))
-                                ) : (
-                                    <option value="">Cargando procesos...</option>
-                                )}
-                            </select>
-                        </div>
-
-                        {selectedProcess && (
-                            <>
-                                <div className='h-1/3'>
-                                    <h2 className="title">Selecciona la tabla de extracción</h2>
+                <main className="main-content">
+                    <div className='content_base'>
+                        <Card className=" w-full   grid grid-cols-3 gap-x-5 text-sm">
+                            <div className="ml-2">
+                                <div className=''>
+                                    <h2 className="title mt-1">Selecciona el proceso a ejecutar</h2>
                                     <select
                                         className="select"
-                                        value={selectedTable ? selectedTable.id : ""}
-                                        onChange={handleTableChange}
+                                        value={selectedProcess ? selectedProcess.id : ""}
+                                        onChange={handleProcessChange}
                                     >
-                                        <option value="">Seleccionar</option>
-                                        {tablasExtraccion.length > 0 ? (
-                                            tablasExtraccion.map((tabla) => (
-                                                <option key={tabla.id} value={tabla.id}>
-                                                    {tabla.description}
+                                        <option value="" disabled>Seleccionar</option>
+                                        {hasProcesses ? (
+                                            process.map((proceso) => (
+                                                <option key={proceso.id} value={proceso.id}>
+                                                    {proceso.description}
                                                 </option>
                                             ))
                                         ) : (
-                                            <option value="">Cargando tablas...</option>
+                                            <option value="" disabled>Cargando procesos...</option>
                                         )}
                                     </select>
                                 </div>
-                                <div className='h-1/3'>
-                                    <h2 className="title">Selecciona el tipo de carga</h2>
-                                    {['Actual', 'Presupuesto'].map(type => (
-                                        <label key={type} className="block mb-1">
-                                            <input type="radio" name="loadType" value={type} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-1" />
-                                            {type}
-                                        </label>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                    </div>
 
-                    {selectedProcess && (
-                        <div className="grid border-r border-gray-300">
-                            {/* Tipo de extracción */}
-                            <div>
-                                <h2 className="title">Selecciona el tipo de extracción</h2>
-                                {['Default', '13 meses', '24 meses', 'Año y periodo'].map(type => {
-                                    const id = `extraction-${type.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
-
-                                    return (
-                                        <div key={type} className="flex items-center mb-1">
-                                            <input
-                                                id={id}
-                                                type="radio"
-                                                name="extractionType"
-                                                value={type}
-                                                checked={extractionType === type}
-                                                onChange={() => setExtractionType(type)}
-                                                className="mr-2"
-                                            />
-                                            <label htmlFor={id} className="cursor-pointer">{type}</label>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-
-                            <AnimatePresence>
-                                {/* Periodo (Se muestra solo si "Año y periodo" está seleccionado) */}
-                                {extractionType === "Año y periodo" && (
+                                {selectedProcess && (
                                     <>
-                                        <motion.div
-                                            initial={{ opacity: 0, y: -10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: -10 }}
-                                            transition={{ duration: 0.2, ease: "easeInOut" }}
-                                        >
-                                            <div>
-                                                <h2 className="text-base font-bold mb-1">Año</h2>
-                                                <select
-                                                    className="select" value={year}
-                                                    onChange={(e) => setYear(e.target.value)}
-                                                >
-                                                    {Array.from({ length: 201 }, (_, i) => new Date().getFullYear() - 100 + i).map((y) => (
-                                                        <option key={y} value={y}>{y}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        </motion.div>
+                                        <div className='mt-15'>
+                                            <h2 className="title">Selecciona la tabla de extracción</h2>
+                                            <select
+                                                className="select"
+                                                value={selectedTable ? selectedTable.id : ""}
+                                                onChange={handleTableChange}
+                                            >
+                                                <option value="" disabled>Seleccionar</option>
 
-                                        <motion.div
-                                            initial={{ opacity: 0, y: -10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: -10 }}
-                                            transition={{ duration: 0.2, ease: "easeInOut" }}
-                                        >
-                                            <div>
-                                                <h2 className="text-base font-bold mb-1">Periodo</h2>
-                                                <div className="grid grid-cols-2 gap-1">
-                                                    {periods.map(month => {
-                                                        const id = `period-${month.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
-                                                        return (
-                                                            <div key={month} className="flex items-center">
-                                                                <input
-                                                                    id={id}
-                                                                    type="radio"
-                                                                    name="period"
-                                                                    value={month}
-                                                                    checked={period === month}
-                                                                    onChange={() => setPeriod(month)}
-                                                                    className="mr-1"
-                                                                />
-                                                                <label htmlFor={id} className="cursor-pointer">{month}</label>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                        </motion.div>
+                                                {hasTablas ? (
+                                                    <>
+                                                        <option value='todas'>Todas</option>
+                                                        {
+                                                            tablasExtraccion.map((tabla) => (
+                                                                <option key={tabla.id} value={tabla.id}>
+                                                                    {tabla.description}
+                                                                </option>
+                                                            ))
+                                                        }
+                                                    </>
+                                                ) : (
+                                                    <option value="">Cargando tablas...</option>
+                                                )}
+                                            </select>
+                                        </div>
+                                        <div className='mt-15'>
+                                            <h2 className="title">Selecciona el tipo de carga</h2>
+                                            {['Todos', 'Anterior', 'Actual', 'Presupuesto'].map(type => (
+                                                <label key={type} className="block mb-5 font-bold">
+                                                    <input type="radio" name="loadType" value={type} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-1" />
+                                                    {type}
+                                                </label>
+                                            ))}
+                                        </div>
                                     </>
                                 )}
-                            </AnimatePresence>
-                        </div>
-                    )}
+                            </div>
 
-                    {selectedProcess && (
-                        <>
-                            <div className="grid mr-2">
-                                <div>
-                                    <h2 className="title">Filtros</h2>
-                                    <button
-                                        className="mb-1 px-3 py-1 text-black rounded text-sm border border-gray-500 transition-all duration-100 hover:bg-gray-200 cursor-pointer active:scale-99"
-                                        onClick={() => setShowFilters(prev => !prev)}
-                                    >
-                                        {showFilters ? "➖ Menos filtros" : "➕ Más filtros"}
-                                    </button>
+                            {selectedProcess && (
+                                <div className="grid">
+                                    {/* Tipo de extracción */}
+                                    <div className='mt-1'>
+                                        <h2 className="title">Selecciona el tipo de extracción</h2>
+                                        <div>
+                                            {['Default', '13 meses', '24 meses', 'Año y periodo'].map(type => {
+                                                const id = `extraction-${type.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
+
+                                                return (
+                                                    <div key={type} className="flex items-center  font-bold mb-5">
+                                                        <input
+                                                            id={id}
+                                                            type="radio"
+                                                            name="extractionType"
+                                                            value={type}
+                                                            checked={extractionType === type}
+                                                            onChange={() => handleExtractionTypeChange(type)}
+                                                            className="mr-2"
+                                                        />
+                                                        <label htmlFor={id} className="cursor-pointer">{type}</label>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    <AnimatePresence>
+                                        {/* Periodo (Se muestra solo si "Año y periodo" está seleccionado) */}
+                                        {extractionType === "Año y periodo" && (
+                                            <>
+                                                <motion.div
+                                                    initial={{ opacity: 0, y: -10 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    exit={{ opacity: 0, y: -10 }}
+                                                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                                                >
+                                                    <div className="flex gap-9 mt-6">
+                                                        <h2 className="text-base font-bold">Año</h2>
+                                                        <select
+                                                            className="select"
+                                                            value={year}
+                                                            onChange={(e) => setYear(e.target.value)}
+                                                        >
+                                                            <option value="" disabled>Seleccionar</option>
+                                                            {years.length > 0 ? (
+                                                                years.map((y) => (
+                                                                    <option key={y.id} value={y.id}>{y.id}</option>
+                                                                ))
+                                                            ) : null}
+
+                                                        </select>
+                                                    </div>
+                                                </motion.div>
+
+                                                <motion.div
+                                                    initial={{ opacity: 0, y: -10 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    exit={{ opacity: 0, y: -10 }}
+                                                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                                                >
+                                                    <div className='flex gap-3 mt-6'>
+                                                        <h2 className="text-base font-bold  text-sm">Periodo</h2>
+                                                        <div className="grid grid-cols-2 gap-1 ">
+                                                            {periods.map(month => (
+                                                                <div key={month.id} className="flex items-center mb-2 mr-1">
+                                                                    <input
+                                                                        id={`period-${month.id}`}
+                                                                        type="checkbox"
+                                                                        name="period"
+                                                                        value={month.id}
+                                                                        checked={selectedPeriods.includes(month.id)}
+                                                                        onChange={() => handlePeriodChange(month.id)}
+                                                                        className="mr-1 w-4"
+                                                                    />
+                                                                    <label htmlFor={`period-${month.id}`} className="cursor-pointer text-sm">{month.name}</label>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </motion.div>
+                                            </>
+                                        )}
+                                    </AnimatePresence>
                                 </div>
+                            )}
 
-                                <AnimatePresence>
-                                    {showFilters && (
-                                        <>
-                                            {/* Dimensiones */}
-                                            <motion.div
-                                                initial={{ opacity: 0, y: -10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0, y: -10 }}
-                                                transition={{ duration: 0.2, ease: "easeInOut" }}
-                                            >
-                                                <h2 className="text-base font-bold mb-1">Dimensiones</h2>
-                                                <select
-                                                    className="select"
-                                                    value={selectedDimension ? selectedDimension.id : ""}
-                                                    onChange={handleDimensionChange}
+                            {selectedProcess && (
+                                <>
+                                    {(selectedTable != "todas" && extractionType != 'Default') && (
+                                        <div>
+                                            <div>
+                                                <h2 className="title">Filtros</h2>
+                                                <button
+                                                    className="mb-1 px-3 py-1 text-black rounded text-sm border border-gray-500 transition-all duration-100 hover:bg-gray-200 cursor-pointer active:scale-99"
+                                                    onClick={() => setShowFilters(prev => !prev)}
                                                 >
-                                                    <option value="">Seleccionar</option>
-                                                    {dimensions.length > 0 ? (
-                                                        dimensions.map((dimension) => (
-                                                            <option key={dimension.id} value={dimension.id}>
-                                                                {dimension.description}
-                                                            </option>
-                                                        ))
-                                                    ) : (
-                                                        <option value="">
-                                                            {selectedTable ? "Cargando dimensiones..." : "Seleccione una tabla primero"}
-                                                        </option>
-                                                    )}
-                                                </select>
-                                            </motion.div>
+                                                    {showFilters ? "➖ Menos filtros" : "➕ Más filtros"}
+                                                </button>
+                                            </div>
 
-                                            {/* Nuevo componente de Filtros por Dimensión con diseño personalizado */}
-                                            <motion.div
-                                                initial={{ opacity: 0, y: -10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0, y: -10 }}
-                                                transition={{ duration: 0.2, ease: "easeInOut", delay: 0 }}
-                                            >
-                                                <h3 className="text-base font-bold mb-1">Filtros por dimensión</h3>
-                                                <div
-                                                    className={`sync_tables-filter-option3 ${false ? 'disabled' : ''}`}
-                                                    onClick={toggleFilterDropdown}
-                                                >
-                                                    <div className="sync_tables-filter-select2">
-                                                        <label>{getSelectedFiltersText()}</label>
-                                                        <img src={imgFlecha} alt="▼" />
-                                                    </div>
-                                                </div>
-                                                {isFilterDropdownOpen && (
-                                                    <div className="sync__tables-filter-all">
-                                                        <label>
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={filters.length === filterOptions.length}
-                                                                onChange={handleSelectAllFilters}
-                                                            />
-                                                            Seleccionar todo
-                                                        </label>
-                                                        {filterOptions.map((filter) => (
-                                                            <label key={filter}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={filters.includes(filter)}
-                                                                    onChange={() => handleSelectFilter(filter)}
-                                                                />
-                                                                {filter}
-                                                            </label>
-                                                        ))}
-                                                    </div>
+                                            <AnimatePresence>
+                                                {showFilters && selectedTable && (
+                                                    <>
+                                                        {/* Dimensiones */}
+                                                        <motion.div
+                                                            initial={{ opacity: 0, y: -5 }}
+                                                            animate={{ opacity: 1, y: 0 }}
+                                                            exit={{ opacity: 0, y: -5 }}
+                                                            transition={{ duration: 0.2, ease: "easeInOut" }}
+                                                        >
+                                                            <h2 className="text-base font-bold mb-1 text-sm mt-12 mb-4">Dimensiones</h2>
+                                                            <select
+                                                                className="select"
+                                                                value={selectedDimension ? selectedDimension.id : ""}
+                                                                onChange={handleDimensionChange}
+                                                            >
+                                                                <option value="" disabled>Seleccionar</option>
+                                                                {hasDimensions ? (
+                                                                    dimensions.map((dimension) => (
+                                                                        <option key={dimension.id} value={dimension.id}>
+                                                                            {dimension.description}
+                                                                        </option>
+                                                                    ))
+                                                                ) : (
+                                                                    <option value="">
+                                                                        {selectedTable ? "Cargando dimensiones..." : "Seleccione una tabla primero"}
+                                                                    </option>
+                                                                )}
+                                                            </select>
+                                                        </motion.div>
+
+                                                        {/* Componente de Filtros por Dimensión con diseño personalizado */}
+                                                        <motion.div
+                                                            initial={{ opacity: 0, y: -10 }}
+                                                            animate={{ opacity: 1, y: 0 }}
+                                                            exit={{ opacity: 0, y: -10 }}
+                                                            transition={{ duration: 0.2, ease: "easeInOut", delay: 0 }}
+                                                        >
+                                                            {hasDimensionFilters && (
+                                                                <>
+                                                                    <h3 className="text-base font-bold text-sm mt-16 mb-4">Filtros por dimensión</h3>
+
+                                                                    <div tabIndex={0} onBlur={(e) => {
+                                                                        if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                                            setIsFilterDropdownOpen(false);
+                                                                        }
+                                                                    }}>
+                                                                        <div className='w-full'>
+                                                                            <div
+                                                                                id="filter-dropdown-container" // Add ID for click outside detection
+                                                                                className={`sync_tables-filter-option3 ${!selectedDimension ? 'disabled' : ''}`}
+                                                                                onClick={selectedDimension ? toggleFilterDropdown : undefined}
+                                                                            >
+                                                                                <div className="procedure_tables-filter">
+                                                                                    <label>{getSelectedFiltersText()}</label>
+                                                                                    <img src={imgFlecha} alt="▼" />
+                                                                                </div>
+                                                                            </div>
+                                                                            {isFilterDropdownOpen && selectedDimension && (
+                                                                                <div className="procedure__tables-filter-all w-full">
+                                                                                    <label>
+                                                                                        <input
+                                                                                            type="checkbox"
+                                                                                            checked={selectedFilters.length === dimensionFilters.length && dimensionFilters.length > 0}
+                                                                                            onChange={handleSelectAllFilters}
+                                                                                        />
+                                                                                        Seleccionar todo
+                                                                                    </label>
+                                                                                    {hasDimensionFilters ? (
+                                                                                        dimensionFilters.map((filter) => (
+                                                                                            <label key={filter.id}>
+                                                                                                <input
+                                                                                                    type="checkbox"
+                                                                                                    checked={selectedFilters.some(selected => selected.id === filter.id)}
+                                                                                                    onChange={() => handleSelectFilter(filter)}
+                                                                                                />
+                                                                                                {filter.description}
+                                                                                            </label>
+                                                                                        ))
+                                                                                    ) : (
+                                                                                        <div>No hay filtros disponibles</div>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                </>
+                                                            )}
+                                                        </motion.div>
+                                                    </>
                                                 )}
-
-                                            </motion.div>
-                                        </>
+                                            </AnimatePresence>
+                                        </div>
                                     )}
-                                </AnimatePresence>
-                            </div>
 
-                            <div className="col-span-3 flex justify-end items-start mt-2">
-                                <button className="procedures-button" onClick={handleExecute}>
-                                    Ejecutar
-                                </button>
-                            </div>
-                        </>
-                    )}
+                                    <div className="col-span-3 flex justify-end items-end mt-2 mr-3">
+                                        <div className="procedures-button font-bold w-30 h-10 text-center mb-10 " onClick={handleExecute}>
+                                            Ejecutar
+                                        </div>
+                                    </div>
+                                </>
+                            )}
 
-                    <ModalMessage
-                        message="¿Estás seguro de ejecutar?"
-                        textBtn1="Sí, ejecutar"
-                        textBtn2="Cancelar"
-                        colorBtn2="red"
-                        btn1={handleConfirm}
-                        btn2={() => setIsModalOpen(false)}
-                        isOpen={isModalOpen}
-                        onClose={() => setIsModalOpen(false)}
-                    />
-                </Card>
+                            <ModalMessage
+                                message="Presiona <strong>Continuar</strong> para confirmar que deseas ejecutar el proceso."
+                                textBtn1="Continuar"
+                                textBtn2="Cancelar"
+                                btn1={handleConfirm}
+                                btn2={() => setIsModalOpen(false)}
+                                isOpen={isModalOpen}
+                                onClose={() => setIsModalOpen(false)}
+                            />
+                        </Card>
+                    </div>
+                </main>
+
             </div>
         </div>
     );
@@ -470,7 +618,7 @@ const ExecuteStoredProcedure = () => {
 
 function Card({ children, className }) {
     return (
-        <div className={`p-4 border rounded-lg shadow-md bg-white ${className}`}>
+        <div className={` ${className}`}>
             {children}
         </div>
     );

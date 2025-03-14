@@ -10,8 +10,11 @@ const AdministradorCatalogos = () => {
             <div className="app-container">
                 <Header />
                 <div className="main-container">
-                    <Sidebar  />
-                    <main className="main-content">       
+                    <Sidebar />
+                    <main className="main-content">
+                        <div className='content_base'>
+
+                        </div>
                     </main>
                 </div>
             </div>
