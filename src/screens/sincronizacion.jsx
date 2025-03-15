@@ -14,7 +14,7 @@ import LoadingSpinner from '../components/loading';
 const Sincronizacion = () => {
     // Estados del componente
     const [selectionType, setSelectionType] = useState("default");
-    const [syncType, setSyncType] = useState("full");
+    const [syncType, setSyncType] = useState("diferencial");
     const [selectedTableType, setSelectedTableType] = useState("");
     const [selectedYear, setSelectedYear] = useState("");
     const [selectedPeriods, setSelectedPeriods] = useState([]);
@@ -31,7 +31,7 @@ const Sincronizacion = () => {
     const [unidades, setUnidades] = useState([]);
     const [modalOpenMessage, setModalOpenMessage] = useState(false);
     const [localMessage, setLocalMessage] = useState('');
-    const [loading, setLoading ] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     // Obtener estados y funciones del contexto de sincronización actualizado
     const {
@@ -42,7 +42,6 @@ const Sincronizacion = () => {
         modalOpenProgress,
         disabled,
         startSync,
-        cancelSync,
     } = useSync();
 
     // Efecto para cargar los filtros cuando se selecciona el tipo de tabla y el tipo de selección
@@ -60,7 +59,7 @@ const Sincronizacion = () => {
                     console.error('Error al cargar los filtros:', error);
                     setLocalMessage('Error al cargar los filtros. Por favor, intente nuevamente.');
                     setModalOpenMessage(true);
-                }finally{
+                } finally {
                     setLoading(false);
                 }
             };
@@ -106,7 +105,7 @@ const Sincronizacion = () => {
     // Recuperar estado de la interfaz al cargar el componente
     useEffect(() => {
         const savedUIState = localStorage.getItem('syncUIState');
-        
+
         if (savedUIState) {
             const uiState = JSON.parse(savedUIState);
             setSelectionType(uiState.selectionType);
@@ -123,10 +122,10 @@ const Sincronizacion = () => {
 
     // Eliminar estado de la interfaz si la sincronización se ha completado
     useEffect(() => {
-        if (!syncInProgress && !modalOpenProgress && !disabled) {
+        if (!syncInProgress) {
             localStorage.removeItem('syncUIState');
         }
-    }, [syncInProgress, modalOpenProgress, disabled]);
+    }, [syncInProgress]);
 
     const togglePeriodDropdown = () => {
         setIsPeriodDropdownOpen(!isPeriodDropdownOpen);
@@ -183,9 +182,9 @@ const Sincronizacion = () => {
 
     const handleTableSelection = (table) => {
         setSelectedTables(prevSelected =>
-            prevSelected.includes(table.id)
-                ? prevSelected.filter(t => t !== table.id)
-                : [...prevSelected, table.id]
+            prevSelected.some(selectedTable => selectedTable.id === table.id)
+                ? prevSelected.filter(t => t.id !== table.id)
+                : [...prevSelected, table]
         );
     };
 
@@ -260,13 +259,12 @@ const Sincronizacion = () => {
     const handleModalCloseCancel = () => {
         setIsOpenModalCancel(false);
     };
-    
+
     const handleModalOpenCancel = () => {
         setIsOpenModalCancel(true);
     };
 
     const handleCancel = () => {
-        cancelSync();
         setIsOpenModalCancel(false);
     };
 
@@ -283,7 +281,7 @@ const Sincronizacion = () => {
             setModalOpenMessage(true);
             setLocalMessage('Año y al menos un periodo son requeridos para sincronización de tablas de hechos.');
             setModalOpen(false);
-            return;    
+            return;
         }
         if (selectionType === "custom" && selectedTables.length === 0) {
             setModalOpenMessage(true);
@@ -296,13 +294,13 @@ const Sincronizacion = () => {
             tableType: selectedTableType,
             selectionType,
             syncType,
-            selectedTables: selectionType === 'custom' ? selectedTables : [],
-            filters: selectedTableType === 'fact' && selectionType === 'custom' ? {
+            selectedTables: selectionType === 'custom' ? JSON.stringify(selectedTables) : [],
+            filters: selectedTableType === 'fact' && selectionType === 'custom' ? JSON.stringify({
                 year: selectedYear,
-                periods: selectedPeriods.map(period => period.id),
-                businesses: selectedBusinesses.map(business => business.id),
-                units: selectedUnits.map(unit => unit.id),
-            } : null
+                periods: selectedPeriods.map(p => ({ id: p.id, name: p.name })),
+                businesses: selectedBusinesses.map(b => ({ id: b.id, descripcion: b.descripcion })),
+                units: selectedUnits.map(u => ({ id: u.id, descripcion: u.descripcion }))
+            }) : null
         };
 
         await startSync(syncParams);
@@ -385,7 +383,7 @@ const Sincronizacion = () => {
         setSelectedUnits([]);
         setSelectedTables([]);
         setSelectionType("default");
-        setSyncType("full");
+        setSyncType("diferencial");
         localStorage.removeItem('syncUIState');
     };
 
@@ -443,17 +441,19 @@ const Sincronizacion = () => {
 
                                     <div className="sync__options">
                                         <h3 className="sync__title sync__title2">Tipo de sincronización</h3>
-                                        <label className="sync__radio">
-                                            <input
-                                                type="radio"
-                                                name="syncType"
-                                                value="full"
-                                                checked={syncType === "full"}
-                                                onChange={handleSyncTypeChange}
-                                                disabled={disabled || syncInProgress}
-                                            />
-                                            Full
-                                        </label>
+                                        {selectedTableType != "dimension" && (
+                                            <label className="sync__radio">
+                                                <input
+                                                    type="radio"
+                                                    name="syncType"
+                                                    value="full"
+                                                    checked={syncType === "full"}
+                                                    onChange={handleSyncTypeChange}
+                                                    disabled={disabled || syncInProgress}
+                                                />
+                                                Full
+                                            </label>
+                                        )}
                                         <label className="sync__radio">
                                             <input
                                                 type="radio"
@@ -490,7 +490,7 @@ const Sincronizacion = () => {
                                         selectedTableType === "fact" ? "Tablas de hechos" :
                                             selectedTableType === "work" ? "Tablas de trabajo" :
                                                 "Seleccione un tipo de tabla"}</p>
-                    
+
                                     {selectedTableType === "fact" && selectionType === "custom" && !loading && (
                                         <div className="sync__tables-filter">
                                             <div className='sync_tables-filter-container'>
@@ -642,48 +642,48 @@ const Sincronizacion = () => {
                                         </div>
                                     )}
                                     {loading ? (
-                                    <LoadingSpinner size={30}/>
-                                ) : (
-                                    <div className="sync__tables-grid">
-                                        <div className='sync__tables-grid-center'>
-                                            <div className="sync__tables-column">
-                                                {column1.map((table) => (
-                                                    <label key={table.id} className="sync__table-item">
-                                                        {selectionType === "custom" ? (
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={selectedTables.includes(table.id)}
-                                                                onChange={() => handleTableSelection(table)}
-                                                                disabled={disabled || syncInProgress}
-                                                            />
-                                                        ) : (
-                                                            <img src={imgCheck} className='imgcheck' alt="" />
-                                                        )}
-                                                        <span>{table.name}</span>
-                                                    </label>
-                                                ))}
+                                        <LoadingSpinner size={30} />
+                                    ) : (
+                                        <div className="sync__tables-grid">
+                                            <div className='sync__tables-grid-center'>
+                                                <div className="sync__tables-column">
+                                                    {column1.map((table) => (
+                                                        <label key={table.id} className="sync__table-item">
+                                                            {selectionType === "custom" ? (
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={selectedTables.some(selectedTable => selectedTable.id === table.id)}
+                                                                    onChange={() => handleTableSelection(table)}
+                                                                    disabled={disabled || syncInProgress}
+                                                                />
+                                                            ) : (
+                                                                <img src={imgCheck} className='imgcheck' alt="" />
+                                                            )}
+                                                            <span>{table.name}</span>
+                                                        </label>
+                                                    ))}
+                                                </div>
                                             </div>
-                                        </div>
-                                        <div className='sync__tables-grid-center'>
-                                            <div className="sync__tables-column">
-                                                {column2.map((table) => (
-                                                    <label key={table.id} className="sync__table-item">
-                                                        {selectionType === "custom" ? (
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={selectedTables.includes(table.id)}
-                                                                onChange={() => handleTableSelection(table)}
-                                                                disabled={disabled || syncInProgress}
-                                                            />
-                                                        ) : (
-                                                            <img src={imgCheck} className='imgcheck' alt="" />
-                                                        )}
-                                                        <span>{table.name}</span>
-                                                    </label>
-                                                ))}
+                                            <div className='sync__tables-grid-center'>
+                                                <div className="sync__tables-column">
+                                                    {column2.map((table) => (
+                                                        <label key={table.id} className="sync__table-item">
+                                                            {selectionType === "custom" ? (
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={selectedTables.some(selectedTable => selectedTable.id === table.id)}
+                                                                    onChange={() => handleTableSelection(table)}
+                                                                    disabled={disabled || syncInProgress}
+                                                                />
+                                                            ) : (
+                                                                <img src={imgCheck} className='imgcheck' alt="" />
+                                                            )}
+                                                            <span>{table.name}</span>
+                                                        </label>
+                                                    ))}
+                                                </div>
                                             </div>
-                                        </div>
-                                    </div>)}
+                                        </div>)}
                                 </div>
                             </div>
                         )}

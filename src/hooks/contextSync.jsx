@@ -5,8 +5,6 @@ const SyncContext = createContext();
 export const SyncProvider = ({ children }) => {
   const [syncInProgress, setSyncInProgress] = useState(false);
   const [clientId, setClientId] = useState(null);
-  const [sessionId, setSessionId] = useState(null);
-  const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
   const [modalOpenProgress, setModalOpenProgress] = useState(false);
   const [disabled, setDisabled] = useState(false);
@@ -24,19 +22,49 @@ export const SyncProvider = ({ children }) => {
 
   useEffect(() => {
     const checkExistingSession = async () => {
-      startSync({ clientId: 'gera35san@gmail.com' });
+      getInfoSync({ clientId: 'gera35san@gmail.com' });
     };
 
     checkExistingSession();
   }, []);
 
+  const validarSincronizacion = async (data) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/iniciar-sincronizar`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || 'Error desconocido al iniciar la sincronización');
+        }
+
+        console.log('Sincronización registrada:', result);
+        return result;
+    } catch (error) {
+        console.error('Error al iniciar la sincronización:', error.message);
+        return { error: error.message };
+    }
+};
 
   const startSync = async (syncParams) => {
+     const resultado = await validarSincronizacion(syncParams);
+     // si resultado no tubo error continuar con la funcion getInfoSync
+     if (!resultado.error) {
+      getInfoSync({ clientId: 'gera35san@gmail.com' });
+      }
+  };
+
+  const getInfoSync = async (syncParams) => {
     try {
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
       }
-
       const eventSource = new EventSource(`${API_BASE_URL}/api/sincronizar?${new URLSearchParams(syncParams)}`);
       eventSourceRef.current = eventSource;
 
@@ -48,47 +76,22 @@ export const SyncProvider = ({ children }) => {
           return;
         }
 
-        if (data.clientId && !data.progress && !data.spid && !data.sessionExists && !data.error) {
+        // Guardar el clientId cuando lo recibimos
+        if (data.clientId) {
           setClientId(data.clientId);
-          return;
         }
 
-        if (data.sessionExists) {
-          console.log('SSE: Reconectando a sesión existente');
+        // Si hay una sincronización iniciando o existe una sesión
+        if ((data.clientId && data.syncStarting) || data.sessionExists) {
+          console.log('SSE: Iniciando o reconectando a sincronización');
           setSyncInProgress(true);
           setModalOpenProgress(true);
           setDisabled(true);
-          if (data.spid) setSessionId(data.spid);
           return;
         }
 
-        if (data.spid || data.progress !== undefined) {
-          if (!syncInProgress) {
-            setSyncInProgress(true);
-            setProgress(0);
-            setMessage('');
-            setModalOpenProgress(true);
-            setDisabled(true);
-          }
-
-          if (data.spid) {
-            setSessionId(data.spid);
-          }
-
-          if (data.progress !== undefined) {
-            setProgress(data.progress);
-            if (data.progress === 100) {
-              setMessage('¡Sincronización completada con éxito! Recibirás un correo electrónico con los detalles del proceso.');
-              setSyncInProgress(false);
-              setModalOpenProgress(false);
-              setDisabled(false);
-              eventSource.close();
-            }
-          }
-        }
-
-        if (data.error && data.error !== "Vacío") {
-          setMessage(data.error);
+        if (data.complete) {
+          setMessage(data.message || '¡Proceso realizado con éxito!\nSe enviará correo con los detalles.');
           setSyncInProgress(false);
           setModalOpenProgress(false);
           setDisabled(false);
@@ -98,10 +101,10 @@ export const SyncProvider = ({ children }) => {
 
       eventSource.onerror = () => {
         console.error('Error SSE');
-        if (eventSource.readyState === EventSource.CLOSED) {
-          setMessage('La conexión con el servidor se cerró inesperadamente.');
+        if (syncParams.tableType) {
+          setMessage("Error al iniciar la sincronización. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
         } else {
-          setMessage('Error al realizar la sincronización, inténtelo más tarde');
+          setMessage("Error al comprobar si hay una sincronización en curso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
         }
         setSyncInProgress(false);
         setModalOpenProgress(false);
@@ -111,7 +114,11 @@ export const SyncProvider = ({ children }) => {
 
     } catch (error) {
       console.error('Error de sincronización:', error);
-      setMessage(error.message || 'Hubo un error inesperado');
+      if (syncParams.tableType) {
+        setMessage("Error al iniciar la sincronización. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
+      } else {
+        setMessage("Error al comprobar si hay una sincronización en curso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
+      }
       setSyncInProgress(false);
       setModalOpenProgress(false);
       setDisabled(false);
@@ -119,56 +126,19 @@ export const SyncProvider = ({ children }) => {
         eventSourceRef.current.close();
       }
     }
-  };
 
-  const cancelSync = async () => {
-    if (!clientId) return;
-    try {
-      setDisabled(true);
+  }
 
-      if (eventSourceRef.current) {
-        eventSourceRef.current.close();
-        eventSourceRef.current = null;
-      }
-
-      const queryParams = new URLSearchParams({ clientId });
-      if (sessionId) queryParams.append('spid', sessionId);
-
-      const response = await fetch(`${API_BASE_URL}/api/cancelar-sincronizacion?${queryParams.toString()}`, {
-        method: 'DELETE',
-      });
-
-      const data = await response.json();
-      console.log('Respuesta de cancelación:', data);
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Error al cancelar la sincronización');
-      }
-
-      setMessage(data.message || '¡Sincronización cancelada correctamente!');
-    } catch (error) {
-      console.error('Error al cancelar:', error);
-      setMessage(error.message || 'Hubo un error al cancelar la sincronización');
-    } finally {
-      setDisabled(false);
-      setSyncInProgress(false);
-      setClientId(null);
-      setSessionId(null);
-      setProgress(0);
-      setModalOpenProgress(false);
-    }
-  };
 
   const value = useMemo(() => ({
     syncInProgress,
-    progress,
     message,
     modalOpenProgress,
     disabled,
     setMessage,
     startSync,
-    cancelSync,
-  }), [syncInProgress, progress, message, modalOpenProgress, disabled]);
+    // Ya no exponemos cancelSync
+  }), [syncInProgress, message, modalOpenProgress, disabled]);
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 };
@@ -177,11 +147,10 @@ export const useSync = () => {
   const context = useContext(SyncContext);
   return useMemo(() => context || {
     syncInProgress: false,
-    progress: 0,
     message: '',
     modalOpenProgress: false,
     disabled: false,
     startSync: () => { },
-    cancelSync: () => { },
+    // Ya no incluimos cancelSync
   }, [context]);
 };
