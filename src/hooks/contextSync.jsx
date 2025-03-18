@@ -30,34 +30,51 @@ export const SyncProvider = ({ children }) => {
 
   const validarSincronizacion = async (data) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/iniciar-sincronizar`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        });
+      const response = await fetch(`${API_BASE_URL}/api/iniciar-sincronizar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      });
 
-        const result = await response.json();
+      let result;
+      try {
+        result = await response.json(); // Intentar parsear JSON
+      } catch {
+        result = { error: "Error desconocido al procesar la respuesta del servidor." };
+      }
 
-        if (!response.ok) {
-            throw new Error(result.error || 'Error desconocido al iniciar la sincronización');
-        }
+      if (!response.ok) {
+        throw new Error(result.error || "Error al iniciar la sincronización.<br>Favor de ponerse en contacto con el administrador del servicio.");
+      }
 
-        console.log('Sincronización registrada:', result);
-        return result;
+      console.log('Sincronización registrada:', result);
+      return result;
     } catch (error) {
-        console.error('Error al iniciar la sincronización:', error.message);
-        return { error: error.message };
+      // Detectar si es un error de red
+      if (error.message.includes("Failed to fetch") ||
+        error.message.includes("NetworkError") ||
+        error.message.includes("ERR_CONNECTION_REFUSED")) {
+        return { error: "Error al iniciar la sincronización. Verifique su conexión e inténtelo nuevamente.<br>Si el problema persiste, comuníquese con el administrador del servicio." };
+      }
+
+      console.error('Error al iniciar la sincronización:', error.message);
+      return { error: error.message };
     }
-};
+  };
+
 
   const startSync = async (syncParams) => {
-     const resultado = await validarSincronizacion(syncParams);
-     // si resultado no tubo error continuar con la funcion getInfoSync
-     if (!resultado.error) {
+    const resultado = await validarSincronizacion(syncParams);
+    //si hubo error guardarlo en message
+    if (resultado.error) {
+      setMessage(resultado.error);
+    } else {
+      // si resultado no tubo error continuar con la funcion getInfoSync
       getInfoSync({ clientId: 'gera35san@gmail.com' });
-      }
+    }
+
   };
 
   const getInfoSync = async (syncParams) => {
@@ -91,7 +108,7 @@ export const SyncProvider = ({ children }) => {
         }
 
         if (data.complete) {
-          setMessage(data.message || '¡Proceso realizado con éxito!\nSe enviará correo con los detalles.');
+          setMessage(data.message || '¡Proceso realizado con éxito!<br>Se enviará correo con los detalles.');
           setSyncInProgress(false);
           setModalOpenProgress(false);
           setDisabled(false);

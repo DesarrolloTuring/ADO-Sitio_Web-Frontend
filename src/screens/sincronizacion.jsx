@@ -51,13 +51,18 @@ const Sincronizacion = () => {
                 try {
                     setLoading(true);
                     const data = await obtenerFiltros();
+
+                    if (data.error) {
+                        throw new Error(data.error); 
+                    }
+
                     console.log('Filtros:', data);
-                    setNegocios(data.negocios);
-                    setUnidades(data.unidades);
-                    setYears(data.anios);
+                    setNegocios(data.negocios || []); 
+                    setUnidades(data.unidades || []);
+                    setYears(data.anios || []);
                 } catch (error) {
                     console.error('Error al cargar los filtros:', error);
-                    setLocalMessage('Error al cargar los filtros. Por favor, intente nuevamente.');
+                    setLocalMessage(error.message);
                     setModalOpenMessage(true);
                 } finally {
                     setLoading(false);
@@ -66,6 +71,7 @@ const Sincronizacion = () => {
 
             cargarFiltros();
         }
+
     }, [selectedTableType, selectionType]);
 
     // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
@@ -120,12 +126,11 @@ const Sincronizacion = () => {
 
     }, []);
 
-    // Eliminar estado de la interfaz si la sincronización se ha completado
     useEffect(() => {
-        if (!syncInProgress) {
+        if (!syncInProgress && modalOpenProgress) {
             localStorage.removeItem('syncUIState');
         }
-    }, [syncInProgress]);
+    }, [syncInProgress, modalOpenProgress]);
 
     const togglePeriodDropdown = () => {
         setIsPeriodDropdownOpen(!isPeriodDropdownOpen);
@@ -279,13 +284,13 @@ const Sincronizacion = () => {
 
         if (selectedTableType === "fact" && selectionType === "custom" && (!selectedYear || selectedPeriods.length === 0)) {
             setModalOpenMessage(true);
-            setLocalMessage('Año y al menos un periodo son requeridos para sincronización de tablas de hechos.');
+            setLocalMessage('Tienes que seleccionar un año y al menos un periodo para realizar la sincronización.');
             setModalOpen(false);
             return;
         }
         if (selectionType === "custom" && selectedTables.length === 0) {
             setModalOpenMessage(true);
-            setLocalMessage('Debes seleccionar al menos una tabla para sincronización personalizada.');
+            setLocalMessage('Tienes que seleccionar al menos una tabla para sincronización personalizada.');
             setModalOpen(false);
             return;
         }

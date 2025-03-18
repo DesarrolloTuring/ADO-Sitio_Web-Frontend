@@ -14,12 +14,21 @@ export const obtenerFiltros = async () => {
             const errorData = await response.json();
             throw new Error(errorData.message || 'Error al obtener los filtros');
         }
+
         return await response.json();
     } catch (error) {
-        console.error('Error al obtener los filtros:', error);
-        throw error;
+        console.error('Error al obtener filtros:', error.message);
+
+        if (error.message.includes("Failed to fetch") ||
+            error.message.includes("NetworkError") ||
+            error.message.includes("ERR_CONNECTION_REFUSED")) {
+            return { error: "Error al obtener los filtros. Verifique su conexión e inténtelo nuevamente.<br>Si el problema persiste, comuníquese con el administrador del servicio." };
+        }
+
+        return { error: "Error desconocido al obtener los filtros." };
     }
-}
+};
+
 
 
 
