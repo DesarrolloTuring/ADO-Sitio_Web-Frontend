@@ -5,15 +5,18 @@ import routes from './routes'
 import './index.css'
 import { SidebarProvider } from './hooks/sidebarContext'
 import { SyncProvider } from './hooks/contextSync'
+import { ProcessProvider } from './hooks/contextProcess'
 
 const router = createBrowserRouter(routes);
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <SidebarProvider>
-      <SyncProvider> 
-        <RouterProvider router={router} />
-      </SyncProvider>
+      <ProcessProvider>
+        <SyncProvider>
+          <RouterProvider router={router} />
+        </SyncProvider>
+      </ProcessProvider>
     </SidebarProvider>
   </React.StrictMode>,
 )

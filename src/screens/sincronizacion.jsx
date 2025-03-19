@@ -26,7 +26,6 @@ const Sincronizacion = () => {
     const [selectedTables, setSelectedTables] = useState([]);
     const [negocios, setNegocios] = useState([]);
     const [modalOpen, setModalOpen] = useState(false);
-    const [isOpenModalCancel, setIsOpenModalCancel] = useState(false);
     const [years, setYears] = useState([]);
     const [unidades, setUnidades] = useState([]);
     const [modalOpenMessage, setModalOpenMessage] = useState(false);
@@ -36,7 +35,6 @@ const Sincronizacion = () => {
     // Obtener estados y funciones del contexto de sincronización actualizado
     const {
         syncInProgress,
-        progress,
         message,
         setMessage,
         modalOpenProgress,
@@ -82,55 +80,7 @@ const Sincronizacion = () => {
         }
     }, [message]);
 
-    // Guardar estado de la interfaz en localStorage
-    useEffect(() => {
-        if (selectedTableType) {
-            const uiState = {
-                selectionType,
-                syncType,
-                selectedTableType,
-                selectedYear,
-                selectedPeriods,
-                selectedBusinesses,
-                selectedUnits,
-                selectedTables,
-            };
-            localStorage.setItem('syncUIState', JSON.stringify(uiState));
-        }
-    }, [
-        selectionType,
-        syncType,
-        selectedTableType,
-        selectedYear,
-        selectedPeriods,
-        selectedBusinesses,
-        selectedUnits,
-        selectedTables
-    ]);
-
-    // Recuperar estado de la interfaz al cargar el componente
-    useEffect(() => {
-        const savedUIState = localStorage.getItem('syncUIState');
-
-        if (savedUIState) {
-            const uiState = JSON.parse(savedUIState);
-            setSelectionType(uiState.selectionType);
-            setSyncType(uiState.syncType);
-            setSelectedTableType(uiState.selectedTableType);
-            setSelectedYear(uiState.selectedYear);
-            setSelectedPeriods(uiState.selectedPeriods);
-            setSelectedBusinesses(uiState.selectedBusinesses);
-            setSelectedUnits(uiState.selectedUnits);
-            setSelectedTables(uiState.selectedTables);
-        }
-
-    }, []);
-
-    useEffect(() => {
-        if (!syncInProgress && modalOpenProgress) {
-            localStorage.removeItem('syncUIState');
-        }
-    }, [syncInProgress, modalOpenProgress]);
+   
 
     const togglePeriodDropdown = () => {
         setIsPeriodDropdownOpen(!isPeriodDropdownOpen);
@@ -261,18 +211,6 @@ const Sincronizacion = () => {
         setModalOpen(false);
     };
 
-    const handleModalCloseCancel = () => {
-        setIsOpenModalCancel(false);
-    };
-
-    const handleModalOpenCancel = () => {
-        setIsOpenModalCancel(true);
-    };
-
-    const handleCancel = () => {
-        setIsOpenModalCancel(false);
-    };
-
     const handleModalCloseMessage = () => {
         setModalOpenMessage(false);
         setLocalMessage('');
@@ -379,18 +317,6 @@ const Sincronizacion = () => {
     ];
 
     const { column1, column2 } = getSelectedTables();
-
-    const resetAll = () => {
-        setSelectedTableType("");
-        setSelectedYear("");
-        setSelectedPeriods([]);
-        setSelectedBusinesses([]);
-        setSelectedUnits([]);
-        setSelectedTables([]);
-        setSelectionType("default");
-        setSyncType("diferencial");
-        localStorage.removeItem('syncUIState');
-    };
 
     return (
         <div className="app-container">
@@ -695,8 +621,6 @@ const Sincronizacion = () => {
                         <ModalProgress
                             title={'Sincronización en curso...'}
                             isOpen={modalOpenProgress}
-                            progress={progress}
-                            onClose={handleModalOpenCancel}
                         />
                     </div>
                     <ModalMessage
@@ -707,15 +631,6 @@ const Sincronizacion = () => {
                         textBtn2="Cancelar"
                         btn1={handleConfirmSync}
                         btn2={handleModalClose}
-                    />
-                    <ModalMessage
-                        isOpen={isOpenModalCancel}
-                        onClose={handleModalCloseCancel}
-                        message="¿Deseas cancelar la sincronización que está en curso?"
-                        textBtn1="Si"
-                        textBtn2="No"
-                        btn1={handleCancel}
-                        btn2={handleModalCloseCancel}
                     />
                     <ModalMessage
                         isOpen={modalOpenMessage}

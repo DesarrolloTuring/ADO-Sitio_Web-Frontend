@@ -82,23 +82,26 @@ export const SyncProvider = ({ children }) => {
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
       }
+
       const eventSource = new EventSource(`${API_BASE_URL}/api/sincronizar?${new URLSearchParams(syncParams)}`);
       eventSourceRef.current = eventSource;
 
       eventSource.onmessage = (event) => {
         const data = JSON.parse(event.data);
 
-        if (data.error === "Vacío") {
+        if (data.error) {
+          setMessage(data.error);
+          setSyncInProgress(false);
+          setModalOpenProgress(false);
+          setDisabled(false);
           eventSource.close();
           return;
         }
 
-        // Guardar el clientId cuando lo recibimos
         if (data.clientId) {
           setClientId(data.clientId);
         }
 
-        // Si hay una sincronización iniciando o existe una sesión
         if ((data.clientId && data.syncStarting) || data.sessionExists) {
           console.log('SSE: Iniciando o reconectando a sincronización');
           setSyncInProgress(true);
@@ -108,7 +111,7 @@ export const SyncProvider = ({ children }) => {
         }
 
         if (data.complete) {
-          setMessage(data.message || '¡Proceso realizado con éxito!<br>Se enviará correo con los detalles.');
+          setMessage(data.message || 'Sincronización realizada con éxito!<br>Se enviará correo con los detalles.');
           setSyncInProgress(false);
           setModalOpenProgress(false);
           setDisabled(false);
@@ -118,11 +121,7 @@ export const SyncProvider = ({ children }) => {
 
       eventSource.onerror = () => {
         console.error('Error SSE');
-        if (syncParams.tableType) {
-          setMessage("Error al iniciar la sincronización. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
-        } else {
-          setMessage("Error al comprobar si hay una sincronización en curso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
-        }
+        setMessage("Error al comprobar si hay una sincronización en curso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
         setSyncInProgress(false);
         setModalOpenProgress(false);
         setDisabled(false);
@@ -131,7 +130,7 @@ export const SyncProvider = ({ children }) => {
 
     } catch (error) {
       console.error('Error de sincronización:', error);
-      if (syncParams.tableType) {
+      if (clientId) {
         setMessage("Error al iniciar la sincronización. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
       } else {
         setMessage("Error al comprobar si hay una sincronización en curso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");

@@ -4,62 +4,79 @@ import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios } from "../api/procedures";
 import ModalMessage from "../components/modalMessage";
+import ModalProgress from '../components/modalProgress';
 import "../css/executeStoredProcedure.css";
 import '../css/generalModulos.css';
 import '../css/modal.css';
 import imgFlecha from '../assets/images/flecha-abajo.png';
+import imgAdd from "../assets/images/add.png"
+import imgMenos from "../assets/images/menos.png";
+import { useProcess } from '../hooks/contextProcess';
 
 const ExecuteStoredProcedure = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [localMessage, setLocalMessage] = useState("");
+    const [modalMessageOpen, setModalMessageOpen] = useState(false);
     const [process, setProcess] = useState([]);
     const [tablasExtraccion, setTablasExtraccion] = useState([]);
     const [dimensions, setDimensions] = useState([]);
     const [extractionType, setExtractionType] = useState("Default");
     const [loadType, setLoadType] = useState("Actual");
-    const [year, setYear] = useState("seleccionar");
+    const [year, setYear] = useState("");
     const [years, setYears] = useState([]);
-    const [selectedPeriods, setSelectedPeriods] = useState([])
+    const [selectedPeriods, setSelectedPeriods] = useState([]);
     const [dimensionFilters, setDimensionFilters] = useState([]);
     const [showFilters, setShowFilters] = useState(false);
     const [selectedProcess, setSelectedProcess] = useState(null);
     const [selectedTable, setSelectedTable] = useState(null);
     const [selectedDimension, setSelectedDimension] = useState(null);
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
-    // Modificamos esto para guardar objetos completos en lugar de solo IDs
     const [selectedFilters, setSelectedFilters] = useState([]);
+
+    const {
+        ProcessInProgress,
+        message,
+        setMessage,
+        modalOpenProgress,
+        disabled,
+        startProcess,
+    } = useProcess();
 
     const handleExecute = () => {
         setIsModalOpen(true);
     };
 
-    const handleConfirm = () => {
-        console.log("Ejecutando acción...");
-        console.log("Proceso seleccionado:", selectedProcess);
-
-        // If "todas" is selected, log all tables
-        if (selectedTable === "todas") {
-            console.log("Todas las tablas seleccionadas:", tablasExtraccion);
-        } else {
-            console.log("Tabla seleccionada:", selectedTable);
-        }
-
-        console.log("Dimensión seleccionada:", selectedDimension);
-        console.log("Filtros seleccionados (objetos completos):", selectedFilters);
-        console.log("Periodos:", selectedPeriods);
-        console.log("Tipo de extracción:", extractionType);
-        console.log("Tipo de carga:", loadType);
-        console.log("Año:", year);
-        setIsModalOpen(false);
+    const handleModalCloseMessage = () => {
+        setModalMessageOpen(false);
+        setLocalMessage('');
+        setMessage('');
     };
 
     useEffect(() => {
         const fetchJobs = async () => {
             try {
                 const procesos = await getJobs();
-                console.log("Procesos obtenidos:", procesos);
-                setProcess(procesos || []);
+
+                if (procesos.error) {
+                    setLocalMessage(procesos.error);
+                    setModalMessageOpen(true);
+                    setProcess([]);
+                } else {
+                    setProcess(procesos || []);
+                }
+                const aniosResponse = await getAnios();
+                console.log("estos son los años:", aniosResponse);
+                if (aniosResponse.error) {
+                    setLocalMessage(aniosResponse.error);
+                    setModalMessageOpen(true);
+                    setYears([]);
+                } else {
+                    setYears(aniosResponse.anios || []);
+                }
             } catch (error) {
                 console.error("Error al obtener procesos", error);
+                setLocalMessage("Error inesperado al obtener los procesos.");
+                setModalMessageOpen(true);
                 setProcess([]);
             }
         };
@@ -68,46 +85,38 @@ const ExecuteStoredProcedure = () => {
     }, []);
 
     useEffect(() => {
-        const fetchTablasExtraccion = async () => {
-            if (!selectedProcess) return;
-            try {
-                const tablas = await getTablasExtraccion(selectedProcess.id);
-                console.log("Tablas de extracción obtenidas:", tablas);
-                setTablasExtraccion(tablas || []);
-                const aniosResponse = await getAnios();
-                console.log("años obtenidos", aniosResponse);
+        if (!selectedProcess) return;
 
-                // Verifica si aniosResponse tiene la propiedad 'anios' y es un array
-                if (aniosResponse && aniosResponse.anios && Array.isArray(aniosResponse.anios)) {
-                    setYears(aniosResponse.anios);
+        const fetchTablasExtraccion = async () => {
+            try {
+                console.log("Fetching tables for process:", selectedProcess.id);
+                const tablas = await getTablasExtraccion(selectedProcess.id);
+                if (tablas.error) {
+                    setLocalMessage(tablas.error);
+                    setModalMessageOpen(true);
+                    setTablasExtraccion([]);
                 } else {
-                    // Si no tiene la estructura esperada, asigna directamente
-                    setYears(aniosResponse || []);
+                    setTablasExtraccion(tablas || []);
                 }
-                setSelectedTable(null);
-                setSelectedDimension(null);
-                setDimensions([]);
-                setDimensionFilters([]);
-                setSelectedFilters([]);
             } catch (error) {
                 console.error("Error al obtener tablas de extracción", error);
                 setTablasExtraccion([]);
             }
         };
+
         fetchTablasExtraccion();
     }, [selectedProcess]);
 
-
     useEffect(() => {
-        const fetchDimensions = async () => {
-            if (!selectedTable) {
-                setDimensions([])
-                setDimensionFilters([])
-                return;
-            }
-            try {
+        if (!selectedTable) {
+            setDimensions([]);
+            setDimensionFilters([]);
+            return;
+        }
 
-                if (selectedTable == "todas") {
+        const fetchDimensions = async () => {
+            try {
+                if (selectedTable === "todas") {
                     return;
                 }
 
@@ -116,30 +125,17 @@ const ExecuteStoredProcedure = () => {
                     return;
                 }
 
-
                 console.log("Consultando dimensiones para tabla:", selectedTable);
-                console.log("ID de tabla:", selectedTable.id);
-
-                
-                const tableId = Number(selectedTable.id);
-                const dimensiones = await getDimensiones(tableId);
-
-                console.log("Dimensiones obtenidas:", dimensiones);
-
-                
-                if (!dimensiones) {
-                    console.error("La función getDimensiones devolvió undefined o null");
+                const dimensiones = await getDimensiones(selectedTable.id);
+                if (dimensiones.error) {
+                    setLocalMessage(dimensiones.error);
+                    setModalMessageOpen(true);
                     setDimensions([]);
-                    return;
+                } else {
+                    setDimensions(dimensiones);
                 }
-
-                setDimensions(dimensiones);
-                setSelectedDimension(null); 
-                setDimensionFilters([]); 
-                setSelectedFilters([]); 
             } catch (error) {
                 console.error("Error al obtener dimensiones", error);
-                console.error("Detalles del error:", error.message, error.stack);
                 setDimensions([]);
             }
         };
@@ -147,38 +143,195 @@ const ExecuteStoredProcedure = () => {
         fetchDimensions();
     }, [selectedTable]);
 
-    
     useEffect(() => {
+        if (!selectedDimension) {
+            setDimensionFilters([]);
+            return;
+        }
+
         const fetchDimensionFilters = async () => {
-            if (!selectedDimension) {
-                setSelectedDimension(null);
-                return;
-            }
             try {
-                setDimensionFilters([])
                 const nameDimension = selectedDimension.nameDimension;
                 console.log("Consultando filtros para dimensión:", nameDimension);
 
                 const filtros = await getFiltrosDimensiones(nameDimension);
-                console.log("Filtros obtenidos:", filtros);
-
-                if (!filtros) {
-                    console.error("La función getFiltrosDimensiones devolvió undefined o null");
+                if (filtros.error) {
+                    setLocalMessage(filtros.error);
+                    setModalMessageOpen(true);
                     setDimensionFilters([]);
-                    return;
+                } else {
+                    setDimensionFilters(filtros);
                 }
-
-                setDimensionFilters(filtros);
-                setSelectedFilters([]);
             } catch (error) {
                 console.error("Error al obtener filtros de dimensión", error);
-                console.error("Detalles del error:", error.message, error.stack);
                 setDimensionFilters([]);
             }
         };
 
         fetchDimensionFilters();
     }, [selectedDimension]);
+
+    const handleConfirm = async () => {
+        setIsModalOpen(false);
+        console.log("Ejecutando acción...");
+        console.log("Proceso seleccionado:", selectedProcess);
+
+        if (!selectedProcess) {
+            setLocalMessage("Tienes que seleccionar un proceso para realizar la ejecución.");
+            setModalMessageOpen(true);
+            return;
+        }
+        if (!selectedTable) {
+            setLocalMessage("Tienes que seleccionar una tabla para realizar la ejecución.");
+            setModalMessageOpen(true);
+            return;
+        }
+        if (!extractionType) {
+            setLocalMessage("Tienes que seleccionar un tipo de extracción para realizar la ejecución.");
+            setModalMessageOpen(true);
+            return;
+        }
+        if (!loadType) {
+            setLocalMessage("Tienes que seleccionar un tipo de carga para realizar la ejecución.");
+            setModalMessageOpen(true);
+            return;
+        }
+        if (extractionType === "Año y periodo") {
+            if (selectedPeriods.length === 0) {
+                setLocalMessage("Tienes que seleccionar al menos un periodo para realizar la ejecución.");
+                setModalMessageOpen(true);
+                return;
+            }
+            if (!year) {
+                setLocalMessage("Tienes que seleccionar un año para realizar la ejecución.");
+                setModalMessageOpen(true);
+                return;
+            }
+        }
+        if (selectedDimension) {
+            if (selectedFilters.length === 0) {
+                setLocalMessage("Tienes que seleccionar al menos un filtro por dimensión para realizar la ejecución.");
+                setModalMessageOpen(true);
+                return;
+            }
+        }
+
+        const data = {
+            clientId: 'gera35san@gmail.com',
+            selectedProcess,
+            selectedTable,
+            extractionType,
+            loadType,
+            selectedDimension,
+            selectedFilters,
+            selectedPeriods,
+            year,
+        };
+        await startProcess(data);
+    };
+
+    useEffect(() => {
+        if (message) {
+            setLocalMessage(message);
+            setModalMessageOpen(true);
+        }
+    }, [message]);
+
+    const handleProcessChange = (e) => {
+        const selectedId = e.target.value;
+        if (selectedId) {
+            const selected = process.find(proc => proc.id.toString() === selectedId.toString());
+            console.log("Proceso seleccionado:", selected);
+            setSelectedProcess(selected || null);
+        } else {
+            setSelectedProcess(null);
+        }
+    };
+
+    const handleTableChange = (e) => {
+        const selectedId = e.target.value;
+        if (selectedId === "todas") {
+            setSelectedTable("todas");
+            setSelectedDimension(null);
+            setDimensions([]);
+            setDimensionFilters([]);
+            setSelectedFilters([]);
+            return;
+        }
+
+        if (selectedId) {
+            const selected = tablasExtraccion.find(tabla => tabla.id.toString() === selectedId.toString());
+            console.log("Tabla seleccionada:", selected);
+
+            if (selected) {
+                setSelectedTable(selected);
+                console.log("ID de la tabla guardada:", selected.id);
+                console.log("Objeto de tabla completo:", selected);
+            } else {
+                console.error("No se encontró la tabla con ID:", selectedId);
+                setSelectedTable(null);
+            }
+        } else {
+            setSelectedTable(null);
+        }
+    };
+
+    const handleDimensionChange = (e) => {
+        const selectedId = e.target.value;
+        if (selectedId) {
+            const selected = dimensions.find(dimension => dimension.id.toString() === selectedId.toString());
+            console.log("Dimensión seleccionada:", selected);
+            setSelectedDimension(selected || null);
+        } else {
+            setSelectedDimension(null);
+        }
+    };
+
+    const toggleFilterDropdown = () => {
+        setIsFilterDropdownOpen(!isFilterDropdownOpen);
+    };
+
+    const handleSelectAllFilters = () => {
+        if (selectedFilters.length === dimensionFilters.length) {
+            setSelectedFilters([]);
+        } else {
+            setSelectedFilters([...dimensionFilters]);
+        }
+    };
+
+    const handleSelectFilter = (filter) => {
+        const isSelected = selectedFilters.some(selectedFilter => selectedFilter.id === filter.id);
+
+        if (isSelected) {
+            setSelectedFilters(prev => prev.filter(item => item.id !== filter.id));
+        } else {
+            setSelectedFilters(prev => [...prev, filter]);
+        }
+    };
+
+    const getSelectedFiltersText = () => {
+        if (selectedFilters.length === 0) return "Seleccionar";
+
+        if (selectedFilters.length === dimensionFilters.length) {
+            return "Todos seleccionados";
+        }
+
+        const selectedDescriptions = selectedFilters.map(filter => filter.description);
+
+        let text = selectedDescriptions.join(", ");
+        return text.length > 15
+            ? `${text.slice(0, 12)}… (${selectedFilters.length})`
+            : text;
+    };
+
+    const handleExtractionTypeChange = (type) => {
+        setExtractionType(type);
+        console.log("Tipo de extracción seleccionado:", type);
+
+        if (type !== "Año y periodo") {
+            setSelectedPeriods([]);
+        }
+    };
 
     const periods = [
         { id: 1, name: "Enero" },
@@ -194,7 +347,7 @@ const ExecuteStoredProcedure = () => {
         { id: 11, name: "Noviembre" },
         { id: 12, name: "Diciembre" }
     ];
-    // 3. Función para manejar la selección/deselección de periodos
+
     const handlePeriodChange = (periodId) => {
         setSelectedPeriods(prev =>
             prev.includes(periodId)
@@ -203,123 +356,9 @@ const ExecuteStoredProcedure = () => {
         );
     };
 
-    const handleProcessChange = (e) => {
-        const selectedId = e.target.value;
-        // Verifica si hay un ID seleccionado
-        if (selectedId) {
-            // Busca el proceso con ese ID
-            const selected = process.find(proc => proc.id.toString() === selectedId.toString());
-            console.log("Proceso seleccionado:", selected);
-            setSelectedProcess(selected || null);
-        } else {
-            setSelectedProcess(null);
-        }
-    };
-
-    const handleTableChange = (e) => {
-        const selectedId = e.target.value;
-        if (selectedId === "todas") {
-            setSelectedTable(selectedId);
-            setSelectedDimension(null);
-            setDimensions([]);
-            setDimensionFilters([]);
-            setSelectedFilters([]);
-            return;
-        }
-
-        // Normal table selection logic
-        if (selectedId) {
-            // Busca la tabla con ese ID
-            const selected = tablasExtraccion.find(tabla => tabla.id.toString() === selectedId.toString());
-            console.log("Tabla seleccionada:", selected);
-
-            if (selected) {
-                setSelectedTable(selected);
-                // Verificación adicional
-                console.log("ID de la tabla guardada:", selected.id);
-                console.log("Objeto de tabla completo:", selected);
-            } else {
-                console.error("No se encontró la tabla con ID:", selectedId);
-                setSelectedTable(null);
-            }
-        } else {
-            setSelectedTable(null);
-        }
-    };
-
-    const handleDimensionChange = (e) => {
-        const selectedId = e.target.value;
-        // Verifica si hay un ID seleccionado
-        if (selectedId) {
-            // Busca la dimensión con ese ID
-            const selected = dimensions.find(dimension => dimension.id.toString() === selectedId.toString());
-            console.log("Dimensión seleccionada:", selected);
-            setSelectedDimension(selected || null);
-        } else {
-            setSelectedDimension(null);
-        }
-    };
-
-    const toggleFilterDropdown = () => {
-        setIsFilterDropdownOpen(!isFilterDropdownOpen);
-    };
-
-    // Updated functions for filter selection - ahora guarda objetos completos
-    const handleSelectAllFilters = () => {
-        if (selectedFilters.length === dimensionFilters.length) {
-            setSelectedFilters([]);
-        } else {
-            // Guarda todos los objetos de filtro completos
-            setSelectedFilters([...dimensionFilters]);
-        }
-    };
-
-    const handleSelectFilter = (filter) => {
-        // Busca si el filtro ya está seleccionado por ID
-        const isSelected = selectedFilters.some(selectedFilter => selectedFilter.id === filter.id);
-
-        if (isSelected) {
-            // Si ya está seleccionado, lo elimina
-            setSelectedFilters(prev => prev.filter(item => item.id !== filter.id));
-        } else {
-            // Si no está seleccionado, agrega el objeto completo
-            setSelectedFilters(prev => [...prev, filter]);
-        }
-    };
-
-    const getSelectedFiltersText = () => {
-        if (selectedFilters.length === 0) return "Seleccionar";
-
-        if (selectedFilters.length === dimensionFilters.length) {
-            return "Todos seleccionados";
-        }
-
-        // Get descriptions of selected filters
-        const selectedDescriptions = selectedFilters.map(filter => filter.description);
-
-        let text = selectedDescriptions.join(", ");
-        return text.length > 15
-            ? `${text.slice(0, 12)}… (${selectedFilters.length})`
-            : text;
-    };
-
-    // Manejador para el tipo de extracción
-    const handleExtractionTypeChange = (type) => {
-        setExtractionType(type);
-        console.log("Tipo de extracción seleccionado:", type);
-
-        // Si cambia a un tipo que no es "Año y periodo", podríamos resetear los periodos
-        if (type !== "Año y periodo") {
-            setSelectedPeriods([]);
-        }
-    };
-
-
     const hasProcesses = Array.isArray(process) && process.length > 0;
 
-
     const hasTablas = Array.isArray(tablasExtraccion) && tablasExtraccion.length > 0;
-
 
     const hasDimensions = Array.isArray(dimensions) && dimensions.length > 0;
 
@@ -340,6 +379,7 @@ const ExecuteStoredProcedure = () => {
                                         className="select"
                                         value={selectedProcess ? selectedProcess.id : ""}
                                         onChange={handleProcessChange}
+                                        disabled={disabled || ProcessInProgress}
                                     >
                                         <option value="" disabled>Seleccionar</option>
                                         {hasProcesses ? (
@@ -359,9 +399,10 @@ const ExecuteStoredProcedure = () => {
                                         <div className='mt-15'>
                                             <h2 className="title">Selecciona la tabla de extracción</h2>
                                             <select
-                                                className="select"
+                                                className="select "
                                                 value={selectedTable ? selectedTable.id : ""}
                                                 onChange={handleTableChange}
+                                                disabled={disabled || ProcessInProgress}
                                             >
                                                 <option value="" disabled>Seleccionar</option>
 
@@ -385,7 +426,7 @@ const ExecuteStoredProcedure = () => {
                                             <h2 className="title">Selecciona el tipo de carga</h2>
                                             {['Todos', 'Anterior', 'Actual', 'Presupuesto'].map(type => (
                                                 <label key={type} className="block mb-5 font-bold">
-                                                    <input type="radio" name="loadType" value={type} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-1" />
+                                                    <input type="radio" name="loadType" value={type} disabled={disabled || ProcessInProgress} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-1" />
                                                     {type}
                                                 </label>
                                             ))}
@@ -396,15 +437,14 @@ const ExecuteStoredProcedure = () => {
 
                             {selectedProcess && (
                                 <div className="grid">
-                                    {/* Tipo de extracción */}
                                     <div className='mt-1'>
                                         <h2 className="title">Selecciona el tipo de extracción</h2>
                                         <div>
                                             {['Default', '13 meses', '24 meses', 'Año y periodo'].map(type => {
-                                                const id = `extraction-${type.replace(/\s+/g, '-').toLowerCase()}`; // Genera un ID único
+                                                const id = `extraction-${type.replace(/\s+/g, '-').toLowerCase()}`;
 
                                                 return (
-                                                    <div key={type} className="flex items-center  font-bold mb-5">
+                                                    <div key={type} className="flex items-center  font-bold mb-5 ">
                                                         <input
                                                             id={id}
                                                             type="radio"
@@ -413,6 +453,7 @@ const ExecuteStoredProcedure = () => {
                                                             checked={extractionType === type}
                                                             onChange={() => handleExtractionTypeChange(type)}
                                                             className="mr-2"
+                                                            disabled={disabled || ProcessInProgress}
                                                         />
                                                         <label htmlFor={id} className="cursor-pointer">{type}</label>
                                                     </div>
@@ -422,7 +463,6 @@ const ExecuteStoredProcedure = () => {
                                     </div>
 
                                     <AnimatePresence>
-                                        {/* Periodo (Se muestra solo si "Año y periodo" está seleccionado) */}
                                         {extractionType === "Año y periodo" && (
                                             <>
                                                 <motion.div
@@ -431,12 +471,14 @@ const ExecuteStoredProcedure = () => {
                                                     exit={{ opacity: 0, y: -10 }}
                                                     transition={{ duration: 0.2, ease: "easeInOut" }}
                                                 >
-                                                    <div className="flex gap-9 mt-6">
-                                                        <h2 className="text-base font-bold">Año</h2>
+                                                    <div className="flex gap-9 mt-6 sm:flex-col lg:flex-row sm:gap-3">
+
+                                                        <h2 className="text-base text-[14px] font-bold">Año</h2>
                                                         <select
                                                             className="select"
                                                             value={year}
                                                             onChange={(e) => setYear(e.target.value)}
+                                                            disabled={disabled || ProcessInProgress}
                                                         >
                                                             <option value="" disabled>Seleccionar</option>
                                                             {years.length > 0 ? (
@@ -455,7 +497,7 @@ const ExecuteStoredProcedure = () => {
                                                     exit={{ opacity: 0, y: -10 }}
                                                     transition={{ duration: 0.2, ease: "easeInOut" }}
                                                 >
-                                                    <div className='flex gap-3 mt-6'>
+                                                    <div className='flex gap-3 mt-6 sm:flex-col lg:flex-row'>
                                                         <h2 className="text-base font-bold  text-sm">Periodo</h2>
                                                         <div className="grid grid-cols-2 gap-1 ">
                                                             {periods.map(month => (
@@ -467,7 +509,8 @@ const ExecuteStoredProcedure = () => {
                                                                         value={month.id}
                                                                         checked={selectedPeriods.includes(month.id)}
                                                                         onChange={() => handlePeriodChange(month.id)}
-                                                                        className="mr-1 w-4"
+                                                                        className="mr-1 w-4 cursor-pointer"
+                                                                        disabled={disabled || ProcessInProgress}
                                                                     />
                                                                     <label htmlFor={`period-${month.id}`} className="cursor-pointer text-sm">{month.name}</label>
                                                                 </div>
@@ -488,17 +531,17 @@ const ExecuteStoredProcedure = () => {
                                             <div>
                                                 <h2 className="title">Filtros</h2>
                                                 <button
-                                                    className="mb-1 px-3 py-1 text-black rounded text-sm border border-gray-500 transition-all duration-100 hover:bg-gray-200 cursor-pointer active:scale-99"
+                                                    className="flex mb-1 px-2 gap-2 py-1 text-black rounded text-sm border border-gray-500 transition-all duration-100 hover:bg-gray-200 cursor-pointer active:scale-99"
+                                                    style={{ backgroundColor: "rgba(255, 255, 255, 0.512)" }}
                                                     onClick={() => setShowFilters(prev => !prev)}
                                                 >
-                                                    {showFilters ? "➖ Menos filtros" : "➕ Más filtros"}
+                                                    {showFilters ? <><img className='w-5' src={imgMenos} alt="" /> Menos filtros</> : <><img className='w-5' src={imgAdd} alt="" /> Más filtros</>}
                                                 </button>
                                             </div>
 
                                             <AnimatePresence>
                                                 {showFilters && selectedTable && (
                                                     <>
-                                                        {/* Dimensiones */}
                                                         <motion.div
                                                             initial={{ opacity: 0, y: -5 }}
                                                             animate={{ opacity: 1, y: 0 }}
@@ -510,8 +553,9 @@ const ExecuteStoredProcedure = () => {
                                                                 className="select"
                                                                 value={selectedDimension ? selectedDimension.id : ""}
                                                                 onChange={handleDimensionChange}
+                                                                disabled={disabled || ProcessInProgress}
                                                             >
-                                                                <option value="" disabled>Seleccionar</option>
+                                                                <option value="">{selectedDimension ? "Deseleccionar" : "Seleccionar"}</option>
                                                                 {hasDimensions ? (
                                                                     dimensions.map((dimension) => (
                                                                         <option key={dimension.id} value={dimension.id}>
@@ -526,7 +570,6 @@ const ExecuteStoredProcedure = () => {
                                                             </select>
                                                         </motion.div>
 
-                                                        {/* Componente de Filtros por Dimensión con diseño personalizado */}
                                                         <motion.div
                                                             initial={{ opacity: 0, y: -10 }}
                                                             animate={{ opacity: 1, y: 0 }}
@@ -544,7 +587,7 @@ const ExecuteStoredProcedure = () => {
                                                                     }}>
                                                                         <div className='w-full'>
                                                                             <div
-                                                                                id="filter-dropdown-container" // Add ID for click outside detection
+                                                                                id="filter-dropdown-container"
                                                                                 className={`sync_tables-filter-option3 ${!selectedDimension ? 'disabled' : ''}`}
                                                                                 onClick={selectedDimension ? toggleFilterDropdown : undefined}
                                                                             >
@@ -560,6 +603,7 @@ const ExecuteStoredProcedure = () => {
                                                                                             type="checkbox"
                                                                                             checked={selectedFilters.length === dimensionFilters.length && dimensionFilters.length > 0}
                                                                                             onChange={handleSelectAllFilters}
+                                                                                            disabled={disabled || ProcessInProgress}
                                                                                         />
                                                                                         Seleccionar todo
                                                                                     </label>
@@ -570,6 +614,7 @@ const ExecuteStoredProcedure = () => {
                                                                                                     type="checkbox"
                                                                                                     checked={selectedFilters.some(selected => selected.id === filter.id)}
                                                                                                     onChange={() => handleSelectFilter(filter)}
+                                                                                                    disabled={disabled || ProcessInProgress}
                                                                                                 />
                                                                                                 {filter.description}
                                                                                             </label>
@@ -591,9 +636,9 @@ const ExecuteStoredProcedure = () => {
                                     )}
 
                                     <div className="col-span-3 flex justify-end items-end mt-2 mr-3">
-                                        <div className="procedures-button font-bold w-30 h-10 text-center mb-10 " onClick={handleExecute}>
+                                        {selectedTable && !ProcessInProgress && <div className="procedures-button font-bold w-30 h-10 text-center mb-10 " onClick={handleExecute}>
                                             Ejecutar
-                                        </div>
+                                        </div>}
                                     </div>
                                 </>
                             )}
@@ -607,7 +652,18 @@ const ExecuteStoredProcedure = () => {
                                 isOpen={isModalOpen}
                                 onClose={() => setIsModalOpen(false)}
                             />
+                            <ModalMessage
+                                message={localMessage}
+                                textBtn1="Aceptar"
+                                btn1={handleModalCloseMessage}
+                                isOpen={modalMessageOpen}
+                                onClose={handleModalCloseMessage}
+                            />
                         </Card>
+                        <ModalProgress
+                            title={'Proceso en ejecución...'}
+                            isOpen={modalOpenProgress}
+                        />
                     </div>
                 </main>
 

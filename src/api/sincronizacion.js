@@ -11,8 +11,16 @@ export const obtenerFiltros = async () => {
         });
 
         if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || 'Error al obtener los filtros');
+            // Intentar obtener el mensaje de error del backend
+            let errorMessage = "Error al obtener los filtros.";
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.error || errorMessage; // Usar el mensaje del backend si existe
+            } catch (jsonError) {
+                console.error("No se pudo parsear el error del backend:", jsonError);
+            }
+
+            throw new Error(errorMessage);
         }
 
         return await response.json();
@@ -25,9 +33,10 @@ export const obtenerFiltros = async () => {
             return { error: "Error al obtener los filtros. Verifique su conexión e inténtelo nuevamente.<br>Si el problema persiste, comuníquese con el administrador del servicio." };
         }
 
-        return { error: "Error desconocido al obtener los filtros." };
+        return { error: error.message || "Error desconocido al obtener los filtros." };
     }
 };
+
 
 
 
