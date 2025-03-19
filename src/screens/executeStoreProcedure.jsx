@@ -81,8 +81,10 @@ const ExecuteStoredProcedure = () => {
             }
         };
 
-        fetchJobs();
-    }, []);
+        if(!ProcessInProgress){
+            fetchJobs();
+        }
+    }, [ProcessInProgress]);
 
     useEffect(() => {
         if (!selectedProcess) return;
