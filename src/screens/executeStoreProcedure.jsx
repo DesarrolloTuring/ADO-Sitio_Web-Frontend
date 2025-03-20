@@ -380,11 +380,11 @@ const ExecuteStoredProcedure = () => {
                 <main className="main-content">
                     <div className='content_base'>
                         <Card className=" w-full   grid grid-cols-3 gap-x-5 text-sm">
-                            <div className="ml-2">
-                                <div className=''>
+                            <div >
+                                <div>
                                     <h2 className="title mt-1">Selecciona el proceso a ejecutar</h2>
                                     <select
-                                        className="select"
+                                        className="select max-w-[172px] sm:max-w-[172px] lg:max-w-[250px]" 
                                         value={selectedProcess ? selectedProcess.id : ""}
                                         onChange={handleProcessChange}
                                         disabled={disabled || ProcessInProgress}
@@ -407,7 +407,7 @@ const ExecuteStoredProcedure = () => {
                                         <div className='mt-15'>
                                             <h2 className="title">Selecciona la tabla de extracción</h2>
                                             <select
-                                                className="select "
+                                                className="select sm:max-w-[172px] lg:max-w-[250px]"
                                                 value={selectedTable ? selectedTable.id : ""}
                                                 onChange={handleTableChange}
                                                 disabled={disabled || ProcessInProgress}
@@ -558,7 +558,7 @@ const ExecuteStoredProcedure = () => {
                                                         >
                                                             <h2 className="text-base font-bold mb-1 text-sm mt-12 mb-4">Dimensiones</h2>
                                                             <select
-                                                                className="select"
+                                                                className="select sm:max-w-[172px] lg:max-w-[250px]"
                                                                 value={selectedDimension ? selectedDimension.id : ""}
                                                                 onChange={handleDimensionChange}
                                                                 disabled={disabled || ProcessInProgress}
