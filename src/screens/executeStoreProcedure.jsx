@@ -221,7 +221,7 @@ const ExecuteStoredProcedure = () => {
         const data = {
             clientId: 'gera35san@gmail.com',
             selectedProcess,
-            selectedTable,
+            selectedTable : selectedTable === "todas" ? tablasExtraccion : selectedTable,
             extractionType,
             loadType,
             selectedDimension,
@@ -330,8 +330,14 @@ const ExecuteStoredProcedure = () => {
         setExtractionType(type);
         console.log("Tipo de extracción seleccionado:", type);
 
+        if (type === "Default") {
+            setSelectedDimension(null);
+            setSelectedFilters([]);
+        }
+
         if (type !== "Año y periodo") {
-            setSelectedPeriods([]);
+            setYear(""); // Limpiar el año seleccionado
+            setSelectedPeriods([]); // Limpiar los periodos seleccionados
         }
     };
 
@@ -350,11 +356,11 @@ const ExecuteStoredProcedure = () => {
         { id: 12, name: "Diciembre" }
     ];
 
-    const handlePeriodChange = (periodId) => {
-        setSelectedPeriods(prev =>
-            prev.includes(periodId)
-                ? prev.filter(id => id !== periodId)
-                : [...prev, periodId]
+    const handlePeriodChange = (period) => {
+        setSelectedPeriods((prev) =>
+            prev.includes(period.id)
+                ? prev.filter((id) => id !== period.id)
+                : [...prev, period.id]
         );
     };
 
@@ -438,7 +444,7 @@ const ExecuteStoredProcedure = () => {
                             </div>
 
                             {selectedProcess && (
-                                <div className="grid">
+                                <div className="">
                                     <div className='mt-1'>
                                         <h2 className="title">Selecciona el tipo de extracción</h2>
                                         <div>
@@ -473,7 +479,7 @@ const ExecuteStoredProcedure = () => {
                                                     exit={{ opacity: 0, y: -10 }}
                                                     transition={{ duration: 0.2, ease: "easeInOut" }}
                                                 >
-                                                    <div className="flex gap-9 mt-6 sm:flex-col lg:flex-row sm:gap-3">
+                                                    <div className="flex lg:mt-16 sm:mt-22  sm:flex-col  lg:flex-row sm:gap-3 lg:gap-9">
 
                                                         <h2 className="text-base text-[14px] font-bold">Año</h2>
                                                         <select
@@ -502,7 +508,7 @@ const ExecuteStoredProcedure = () => {
                                                     <div className='flex gap-3 mt-6 sm:flex-col lg:flex-row'>
                                                         <h2 className="text-base font-bold  text-sm">Periodo</h2>
                                                         <div className="grid grid-cols-2 gap-1 ">
-                                                            {periods.map(month => (
+                                                            {periods.map((month) => (
                                                                 <div key={month.id} className="flex items-center mb-2 mr-1">
                                                                     <input
                                                                         id={`period-${month.id}`}
@@ -510,7 +516,7 @@ const ExecuteStoredProcedure = () => {
                                                                         name="period"
                                                                         value={month.id}
                                                                         checked={selectedPeriods.includes(month.id)}
-                                                                        onChange={() => handlePeriodChange(month.id)}
+                                                                        onChange={() => handlePeriodChange(month)}
                                                                         className="mr-1 w-4 cursor-pointer"
                                                                         disabled={disabled || ProcessInProgress}
                                                                     />

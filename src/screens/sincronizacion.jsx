@@ -170,7 +170,16 @@ const Sincronizacion = () => {
     };
 
     const handleSelectionChange = (e) => {
-        setSelectionType(e.target.value);
+        const selection = e.target.value;
+        setSelectionType(selection);
+
+        if (selection === "default") {
+            setSelectedTables([]); // Limpiar las tablas seleccionadas
+            setSelectedPeriods([]); // Limpiar los periodos seleccionados
+            setSelectedBusinesses([]); // Limpiar los negocios seleccionados
+            setSelectedUnits([]); // Limpiar las unidades seleccionadas
+            setSelectedYear(""); // Limpiar el año seleccionado
+        }
     };
 
     const handleTableTypeChange = (e) => {
@@ -245,6 +254,9 @@ const Sincronizacion = () => {
                 units: selectedUnits.map(u => ({ id: u.id, descripcion: u.descripcion }))
             }) : null
         };
+
+        //agrega un console.log donde listes todos los parametos a mandar uno por uno 
+        console.log(syncParams);
 
         await startSync(syncParams);
         setModalOpen(false);
