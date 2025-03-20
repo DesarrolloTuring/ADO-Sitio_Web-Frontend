@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useRef, useMemo } from 'react';
+import { EventSource } from 'eventsource';
 
 const SyncContext = createContext();
 
@@ -79,11 +80,26 @@ export const SyncProvider = ({ children }) => {
 
   const getInfoSync = async (syncParams) => {
     try {
+      const authToken = "Este es mi token 123"
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
       }
 
-      const eventSource = new EventSource(`${API_BASE_URL}/api/sincronizar?${new URLSearchParams(syncParams)}`);
+      const eventSource = new EventSource(
+        `${API_BASE_URL}/api/sincronizar?${new URLSearchParams(syncParams)}`,
+        {
+          fetch: (input, init) =>
+            fetch(input, {
+              ...init,
+              headers: {
+                ...init.headers,
+                'Authorization': `Bearer ${authToken}`,
+                // Puedes agregar otros headers si los necesitas
+              },
+            }),
+        }
+      );
+
       eventSourceRef.current = eventSource;
 
       eventSource.onmessage = (event) => {

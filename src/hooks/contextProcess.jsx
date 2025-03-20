@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useRef, useMemo } from 'react';
+import { EventSource } from 'eventsource';
 
 const ProcessContext = createContext();
 
@@ -40,7 +41,7 @@ export const ProcessProvider = ({ children }) => {
 
       let result;
       try {
-        result = await response.json(); 
+        result = await response.json();
       } catch {
         result = { error: "Error desconocido al procesar la respuesta del servidor." };
       }
@@ -78,72 +79,86 @@ export const ProcessProvider = ({ children }) => {
   };
 
   const getInfoProcess = async (processParams) => {
+    const authToken = "Este es mi token 123"
     try {
-        if (eventSourceRef.current) {
-            eventSourceRef.current.close();
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+      }
+
+      const eventSource = new EventSource(
+        `${API_BASE_URL}/api/ejecutar-proceso?${new URLSearchParams(processParams)}`,
+        {
+          fetch: (input, init) =>
+            fetch(input, {
+              ...init,
+              headers: {
+                ...init.headers,
+                'Authorization': `Bearer ${authToken}`,
+                // Puedes agregar otros headers si los necesitas
+              },
+            }),
+        }
+      );
+      eventSourceRef.current = eventSource;
+
+      eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+
+        if (data.error) {
+          setMessage(data.error);
+          setSyncInProgress(false);
+          setModalOpenProgress(false);
+          setDisabled(false);
+          eventSource.close();
+          return;
         }
 
-        const eventSource = new EventSource(`${API_BASE_URL}/api/ejecutar-proceso?${new URLSearchParams(processParams)}`);
-        eventSourceRef.current = eventSource;
-
-        eventSource.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-
-            if (data.error) {
-                setMessage(data.error);
-                setSyncInProgress(false);
-                setModalOpenProgress(false);
-                setDisabled(false);
-                eventSource.close();
-                return;
-            }
-
-            if (data.clientId) {
-                setClientId(data.clientId);
-            }
-
-            if ((data.clientId && data.processStarting) || data.sessionExists) {
-                console.log('SSE: Iniciando o reconectando al proceso');
-                setSyncInProgress(true);
-                setModalOpenProgress(true);
-                setDisabled(true);
-                return;
-            }
-
-            if (data.complete) {
-                setMessage(data.message || '¡Proceso realizado con éxito!<br>Se enviará correo con los detalles.');
-                setSyncInProgress(false);
-                setModalOpenProgress(false);
-                setDisabled(false);
-                eventSource.close();
-            }
-        };
-
-        eventSource.onerror = () => {
-            console.error('Error SSE');
-            setMessage("Error en la conexión. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
-            setSyncInProgress(false);
-            setModalOpenProgress(false);
-            setDisabled(false);
-            eventSource.close();
-        };
-
-    } catch (error) {
-        console.error('Error de proceso:', error);
-        if (clientId) {
-          setMessage("Error al iniciar el proceso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
-        } else {
-          setMessage("Error al comprobar si hay un proceso en curso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
+        if (data.clientId) {
+          setClientId(data.clientId);
         }
-        
+
+        if ((data.clientId && data.processStarting) || data.sessionExists) {
+          console.log('SSE: Iniciando o reconectando al proceso');
+          setSyncInProgress(true);
+          setModalOpenProgress(true);
+          setDisabled(true);
+          return;
+        }
+
+        if (data.complete) {
+          setMessage(data.message || '¡Proceso realizado con éxito!<br>Se enviará correo con los detalles.');
+          setSyncInProgress(false);
+          setModalOpenProgress(false);
+          setDisabled(false);
+          eventSource.close();
+        }
+      };
+
+      eventSource.onerror = () => {
+        console.error('Error SSE');
+        setMessage("Error en la conexión. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
         setSyncInProgress(false);
         setModalOpenProgress(false);
         setDisabled(false);
-        if (eventSourceRef.current) {
-            eventSourceRef.current.close();
-        }
+        eventSource.close();
+      };
+
+    } catch (error) {
+      console.error('Error de proceso:', error);
+      if (clientId) {
+        setMessage("Error al iniciar el proceso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
+      } else {
+        setMessage("Error al comprobar si hay un proceso en curso. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio.");
+      }
+
+      setSyncInProgress(false);
+      setModalOpenProgress(false);
+      setDisabled(false);
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+      }
     }
-};
+  };
 
 
   const value = useMemo(() => ({
