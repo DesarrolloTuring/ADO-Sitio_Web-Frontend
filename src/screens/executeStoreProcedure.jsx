@@ -81,7 +81,7 @@ const ExecuteStoredProcedure = () => {
             }
         };
 
-        if(!ProcessInProgress){
+        if (!ProcessInProgress) {
             fetchJobs();
         }
     }, [ProcessInProgress]);
@@ -125,6 +125,11 @@ const ExecuteStoredProcedure = () => {
                 if (!selectedTable.id) {
                     console.error("ID de tabla no válido:", selectedTable);
                     return;
+                } else {
+                    setDimensions([]);
+                    setDimensionFilters([]);
+                    setSelectedDimension(null);
+                    setSelectedFilters([]);
                 }
 
                 console.log("Consultando dimensiones para tabla:", selectedTable);
@@ -155,14 +160,18 @@ const ExecuteStoredProcedure = () => {
             try {
                 const nameDimension = selectedDimension.nameDimension;
                 console.log("Consultando filtros para dimensión:", nameDimension);
+                setDimensionFilters([]);
+                setSelectedFilters([]);
 
-                const filtros = await getFiltrosDimensiones(nameDimension);
-                if (filtros.error) {
-                    setLocalMessage(filtros.error);
-                    setModalMessageOpen(true);
-                    setDimensionFilters([]);
-                } else {
-                    setDimensionFilters(filtros);
+                if (nameDimension) {
+                    const filtros = await getFiltrosDimensiones(nameDimension);
+                    if (filtros.error) {
+                        setLocalMessage(filtros.error);
+                        setModalMessageOpen(true);
+                        setDimensionFilters([]);
+                    } else {
+                        setDimensionFilters(filtros);
+                    }
                 }
             } catch (error) {
                 console.error("Error al obtener filtros de dimensión", error);
@@ -221,7 +230,7 @@ const ExecuteStoredProcedure = () => {
         const data = {
             clientId: 'gera35san@gmail.com',
             selectedProcess,
-            selectedTable : selectedTable === "todas" ? tablasExtraccion : selectedTable,
+            selectedTable: selectedTable === "todas" ? tablasExtraccion : selectedTable,
             extractionType,
             loadType,
             selectedDimension,
@@ -384,7 +393,7 @@ const ExecuteStoredProcedure = () => {
                                 <div>
                                     <h2 className="title mt-1">Selecciona el proceso a ejecutar</h2>
                                     <select
-                                        className="select max-w-[172px] sm:max-w-[172px] lg:max-w-[250px]" 
+                                        className="select max-w-[172px] sm:max-w-[172px] lg:max-w-[250px] cursor-pointer"
                                         value={selectedProcess ? selectedProcess.id : ""}
                                         onChange={handleProcessChange}
                                         disabled={disabled || ProcessInProgress}
@@ -407,7 +416,7 @@ const ExecuteStoredProcedure = () => {
                                         <div className='mt-15'>
                                             <h2 className="title">Selecciona la tabla de extracción</h2>
                                             <select
-                                                className="select sm:max-w-[172px] lg:max-w-[250px]"
+                                                className="select sm:max-w-[172px] lg:max-w-[250px] cursor-pointer"
                                                 value={selectedTable ? selectedTable.id : ""}
                                                 onChange={handleTableChange}
                                                 disabled={disabled || ProcessInProgress}
@@ -433,8 +442,8 @@ const ExecuteStoredProcedure = () => {
                                         <div className='mt-15'>
                                             <h2 className="title">Selecciona el tipo de carga</h2>
                                             {['Todos', 'Anterior', 'Actual', 'Presupuesto'].map(type => (
-                                                <label key={type} className="block mb-5 font-bold">
-                                                    <input type="radio" name="loadType" value={type} disabled={disabled || ProcessInProgress} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-1" />
+                                                <label key={type} className="block mb-5 font-bold cursor-pointer">
+                                                    <input type="radio" name="loadType" value={type} disabled={disabled || ProcessInProgress} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-2 cursor-pointer" />
                                                     {type}
                                                 </label>
                                             ))}
@@ -460,8 +469,9 @@ const ExecuteStoredProcedure = () => {
                                                             value={type}
                                                             checked={extractionType === type}
                                                             onChange={() => handleExtractionTypeChange(type)}
-                                                            className="mr-2"
+                                                            className="mr-2 cursor-pointer"
                                                             disabled={disabled || ProcessInProgress}
+                                                            
                                                         />
                                                         <label htmlFor={id} className="cursor-pointer">{type}</label>
                                                     </div>
@@ -479,7 +489,7 @@ const ExecuteStoredProcedure = () => {
                                                     exit={{ opacity: 0, y: -10 }}
                                                     transition={{ duration: 0.2, ease: "easeInOut" }}
                                                 >
-                                                    <div className="flex lg:mt-16 sm:mt-22  sm:flex-col  lg:flex-row sm:gap-3 lg:gap-9">
+                                                    <div className="flex max-w-20 lg:mt-16 sm:mt-22  sm:flex-col  lg:flex-row sm:gap-3 lg:gap-9">
 
                                                         <h2 className="text-base text-[14px] font-bold">Año</h2>
                                                         <select
@@ -558,7 +568,7 @@ const ExecuteStoredProcedure = () => {
                                                         >
                                                             <h2 className="text-base font-bold mb-1 text-sm mt-12 mb-4">Dimensiones</h2>
                                                             <select
-                                                                className="select sm:max-w-[172px] lg:max-w-[250px]"
+                                                                className="select sm:max-w-[172px] lg:max-w-[250px] cursor-pointer"
                                                                 value={selectedDimension ? selectedDimension.id : ""}
                                                                 onChange={handleDimensionChange}
                                                                 disabled={disabled || ProcessInProgress}
@@ -584,40 +594,49 @@ const ExecuteStoredProcedure = () => {
                                                             exit={{ opacity: 0, y: -10 }}
                                                             transition={{ duration: 0.2, ease: "easeInOut", delay: 0 }}
                                                         >
-                                                            {hasDimensionFilters && (
+                                                            {selectedDimension && (
                                                                 <>
                                                                     <h3 className="text-base font-bold text-sm mt-16 mb-4">Filtros por dimensión</h3>
 
-                                                                    <div tabIndex={0} onBlur={(e) => {
-                                                                        if (!e.currentTarget.contains(e.relatedTarget)) {
-                                                                            setIsFilterDropdownOpen(false);
-                                                                        }
-                                                                    }}>
-                                                                        <div className='w-full'>
+                                                                    <div
+                                                                        tabIndex={0}
+                                                                        onBlur={(e) => {
+                                                                            if (
+                                                                                !e.currentTarget.contains(e.relatedTarget) // Detecta si el clic ocurrió fuera del contenedor
+                                                                            ) {
+                                                                                setIsFilterDropdownOpen(false); // Cierra el menú desplegable
+                                                                            }
+                                                                        }}
+                                                                        className='sm:max-w-[172px] lg:max-w-[260px]'
+                                                                    >
+                                                                        <div
+                                                                            id="filter-dropdown-container"
+                                                                            className={`sync_tables-filter-option3 ${!selectedDimension ? 'disabled' : ''}`}
+                                                                        >
                                                                             <div
-                                                                                id="filter-dropdown-container"
-                                                                                className={`sync_tables-filter-option3 ${!selectedDimension ? 'disabled' : ''}`}
+                                                                                className="procedure_tables-filter cursor-pointer "
                                                                                 onClick={selectedDimension ? toggleFilterDropdown : undefined}
                                                                             >
-                                                                                <div className="procedure_tables-filter">
-                                                                                    <label>{getSelectedFiltersText()}</label>
-                                                                                    <img src={imgFlecha} alt="▼" />
-                                                                                </div>
+                                                                                <label className='cursor-pointer'>{getSelectedFiltersText()}</label>
+                                                                                <img src={imgFlecha} alt="▼" />
                                                                             </div>
-                                                                            {isFilterDropdownOpen && selectedDimension && (
-                                                                                <div className="procedure__tables-filter-all w-full">
-                                                                                    <label>
-                                                                                        <input
-                                                                                            type="checkbox"
-                                                                                            checked={selectedFilters.length === dimensionFilters.length && dimensionFilters.length > 0}
-                                                                                            onChange={handleSelectAllFilters}
-                                                                                            disabled={disabled || ProcessInProgress}
-                                                                                        />
-                                                                                        Seleccionar todo
-                                                                                    </label>
-                                                                                    {hasDimensionFilters ? (
-                                                                                        dimensionFilters.map((filter) => (
-                                                                                            <label key={filter.id}>
+                                                                        </div>
+                                                                        {isFilterDropdownOpen && selectedDimension && (
+                                                                            <div className="procedure__tables-filter-all w-full">
+                                                                                {hasDimensionFilters ? (
+                                                                                    <>
+                                                                                        <label>
+                                                                                            <input
+                                                                                                type="checkbox"
+                                                                                                checked={selectedFilters.length === dimensionFilters.length && dimensionFilters.length > 0}
+                                                                                                onChange={handleSelectAllFilters}
+                                                                                                disabled={disabled || ProcessInProgress}
+                                                                                                className="cursor-pointer"
+                                                                                            />
+                                                                                            Seleccionar todo
+                                                                                        </label>
+                                                                                        {dimensionFilters.map((filter) => (
+                                                                                            <label key={filter.id} className="cursor-pointer">
                                                                                                 <input
                                                                                                     type="checkbox"
                                                                                                     checked={selectedFilters.some(selected => selected.id === filter.id)}
@@ -626,13 +645,14 @@ const ExecuteStoredProcedure = () => {
                                                                                                 />
                                                                                                 {filter.description}
                                                                                             </label>
-                                                                                        ))
-                                                                                    ) : (
-                                                                                        <div>No hay filtros disponibles</div>
-                                                                                    )}
-                                                                                </div>
-                                                                            )}
-                                                                        </div>
+                                                                                        ))}
+                                                                                    </>
+                                                                                ) : (
+                                                                                    <div>Cargando filtros...</div>
+                                                                                )}
+
+                                                                            </div>
+                                                                        )}
                                                                     </div>
                                                                 </>
                                                             )}
