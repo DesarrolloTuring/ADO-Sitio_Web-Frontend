@@ -1,4 +1,4 @@
-const ModalProgress = ({ title, isOpen, progress, onClose }) => {
+const ModalProgress = ({ title, isOpen}) => {
   if (!isOpen) return null;
 
   return (

@@ -330,8 +330,8 @@ const ExecuteStoredProcedure = () => {
         const selectedDescriptions = selectedFilters.map(filter => filter.description);
 
         let text = selectedDescriptions.join(", ");
-        return text.length > 15
-            ? `${text.slice(0, 12)}… (${selectedFilters.length})`
+        return text.length > 25
+            ? `${text.slice(0, 22)}… (${selectedFilters.length})`
             : text;
     };
 
@@ -602,27 +602,27 @@ const ExecuteStoredProcedure = () => {
                                                                         tabIndex={0}
                                                                         onBlur={(e) => {
                                                                             if (
-                                                                                !e.currentTarget.contains(e.relatedTarget) // Detecta si el clic ocurrió fuera del contenedor
+                                                                                !e.currentTarget.contains(e.relatedTarget) 
                                                                             ) {
-                                                                                setIsFilterDropdownOpen(false); // Cierra el menú desplegable
+                                                                                setIsFilterDropdownOpen(false); 
                                                                             }
                                                                         }}
                                                                         className='sm:max-w-[172px] lg:max-w-[260px]'
                                                                     >
                                                                         <div
                                                                             id="filter-dropdown-container"
-                                                                            className={`sync_tables-filter-option3 ${!selectedDimension ? 'disabled' : ''}`}
+                                                                            className={` ${!selectedDimension ? 'disabled' : ''}`}
                                                                         >
                                                                             <div
-                                                                                className="procedure_tables-filter cursor-pointer "
+                                                                                className="procedure_dimension-filter cursor-pointer "
                                                                                 onClick={selectedDimension ? toggleFilterDropdown : undefined}
                                                                             >
-                                                                                <label className='cursor-pointer'>{getSelectedFiltersText()}</label>
+                                                                                <label className='cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis max-w-[calc(100%-20px)]'>{getSelectedFiltersText()}</label>
                                                                                 <img src={imgFlecha} alt="▼" />
                                                                             </div>
                                                                         </div>
                                                                         {isFilterDropdownOpen && selectedDimension && (
-                                                                            <div className="procedure__tables-filter-all w-full">
+                                                                            <div className="procedure__dimension-filter-all w-full">
                                                                                 {hasDimensionFilters ? (
                                                                                     <>
                                                                                         <label>

@@ -1,70 +1,3 @@
-/*header*/
-.content-header span {
-  margin-right: 1.5rem;
-}
-
-.content-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-  color: #513b9a;
-  width: 50%;
-}
-
-/*table*/
-.procedures-table {
-  width: 100%;
-  border-collapse: separate;
-  background-color: transparent;
-}
-
-.procedures-table tr {
-  display: flex;
-  width: 100%;
-}
-
-.procedures-table th,
-.procedures-table td {
-  text-align: left;
-  border-bottom: 2px solid rgba(180, 180, 180, 0.5);
-  align-items: center;
-  padding: .21rem;
-}
-
-.procedures-table th {
-  color: #6b76a0;
-  font-weight: 600;
-  font-size: 0.875rem;
-  background-color: transparent;
-  width: 50%;
-  font-size: 18px;
-}
-
-.procedures-table td {
-  width: 50%;
-  display: flex;
-  align-items: center;
-  padding: .5rem;
-  font-size: 16px;
-}
-
-.procedures-table tr:hover td {
-  cursor: pointer;
-}
-
-.procedures-content {
-  display: flex;
-  justify-self: center;
-  align-items: center;
-  gap: 1rem;
-}
-
-.img-procedure {
-  width: 32px;
-  height: 32px;
-}
-
 .procedures-button {
   background-color: #6d28d9;
   color: white;
@@ -99,7 +32,7 @@
   background-color: rgba(255, 255, 255, 0.504);
 }
 
-.procedure_tables-filter{
+.procedure_dimension-filter{
   height: 25.2px;
   justify-content: space-between;
   align-items: center;
@@ -116,12 +49,12 @@
   background-color: rgba(255, 255, 255, 0.512);
 }
 
-.procedure_tables-filter img{
+.procedure_dimension-filter img{
   width: 10px;
   height: 10px;
 }
 
-.procedure__tables-filter-all {
+.procedure__dimension-filter-all {
   position: absolute;
   background: white;
   border: 1px solid #ccc;
@@ -137,7 +70,7 @@
   max-width: 250px;
 }
 
-.procedure__tables-filter-all label {
+.procedure__dimension-filter-all label {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -145,14 +78,8 @@
   cursor: pointer;
 }
 
-.procedure__tables-filter-all input[type="checkbox"] {
+.procedure__dimension-filter-all input[type="checkbox"] {
   cursor: pointer;
   width: 16px;
   height: 16px;
-}
-.select:focus {
-  border-color: #6366f1;
-  /* indigo-500 en Tailwind */
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.7);
-  /* Simula focus:ring-1 */
 }
