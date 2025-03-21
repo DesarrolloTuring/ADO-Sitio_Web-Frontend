@@ -125,6 +125,16 @@ export const ProcessProvider = ({ children }) => {
           return;
         }
 
+        if (data.connection) {
+          if (data.connection === 'closed') {
+            setSyncInProgress(false);
+            setModalOpenProgress(false);
+            setDisabled(false);
+            eventSource.close();
+            
+          }
+        }
+
         if (data.complete) {
           setMessage(data.message || '¡Proceso realizado con éxito!<br>Se enviará correo con los detalles.');
           setSyncInProgress(false);

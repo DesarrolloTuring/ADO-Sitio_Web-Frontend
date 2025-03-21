@@ -125,6 +125,16 @@ export const SyncProvider = ({ children }) => {
           setDisabled(true);
           return;
         }
+        
+        if (data.connection) {
+          if (data.connection === 'closed') {
+            setSyncInProgress(false);
+            setModalOpenProgress(false);
+            setDisabled(false);
+            eventSource.close();
+            
+          }
+        }
 
         if (data.complete) {
           setMessage(data.message || 'Sincronización realizada con éxito!<br>Se enviará correo con los detalles.');
