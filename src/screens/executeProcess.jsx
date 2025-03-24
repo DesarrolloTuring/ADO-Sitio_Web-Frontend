@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios } from "../api/procedures";
+import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios } from "../api/process";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from '../components/modalProgress';
 import "../css/executeProcess.css";
