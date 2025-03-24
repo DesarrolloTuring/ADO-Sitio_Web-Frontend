@@ -5,7 +5,7 @@ import Sidebar from "../components/sidebar";
 import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios } from "../api/procedures";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from '../components/modalProgress';
-import "../css/executeStoredProcedure.css";
+import "../css/executeProcess.css";
 import '../css/generalModulos.css';
 import '../css/modal.css';
 import imgFlecha from '../assets/images/flecha-abajo.png';
@@ -13,7 +13,7 @@ import imgAdd from "../assets/images/add.png"
 import imgMenos from "../assets/images/menos.png";
 import { useProcess } from '../hooks/contextProcess';
 
-const ExecuteStoredProcedure = () => {
+const ExecuteProcess = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [localMessage, setLocalMessage] = useState("");
     const [modalMessageOpen, setModalMessageOpen] = useState(false);
@@ -708,4 +708,4 @@ function Card({ children, className }) {
     );
 }
 
-export default ExecuteStoredProcedure;
+export default ExecuteProcess;

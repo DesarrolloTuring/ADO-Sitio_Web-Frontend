@@ -1,4 +1,4 @@
-import ExecuteStoredProcedure from "./screens/executeStoreProcedure";
+import ExecuteProcess from "./screens/executeProcess";
 import AdministradorCatalogos from "./screens/administradorCatalogos";
 import CargarInformacion from "./screens/cargarInformacion";
 import EditorDeRegistros from "./screens/editorDeRegistros";
@@ -19,7 +19,7 @@ const routes = [
   },
   {
     path: '/executeStoreProcedure',
-    element: <ExecuteStoredProcedure />,
+    element: <ExecuteProcess />,
     
   },
   {
