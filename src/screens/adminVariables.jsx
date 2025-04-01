@@ -23,7 +23,7 @@ const AdminVariables = () => {
     const [deleteVariable, setDeleteVariable] = useState('');
     const [editableFields, setEditableFields] = useState({});
     const [changedVariables, setChangedVariables] = useState([]);
-    
+
     const inputRefs = useRef({});
 
     const [variable, setVariable] = useState({ Variable: '', Valor: '' });
@@ -37,7 +37,13 @@ const AdminVariables = () => {
         try {
             setLoading(true);
             const response = await obtenerVariables();
-            console.log('response', response);
+
+            if (response.error) {
+                setMessage(response.error);
+                setOpenModalMessage(true);
+                return;
+            }
+
             if (response && response.variables) {
                 const formattedVariables = response.variables.map(item => ({
                     Variable: item.Variable,
@@ -47,7 +53,7 @@ const AdminVariables = () => {
 
                 setVariables(formattedVariables);
                 setOriginalVariables(JSON.parse(JSON.stringify(formattedVariables)));
-                
+
                 // Inicializar todos los campos como no editables
                 const editableState = {};
                 formattedVariables.forEach(v => {
@@ -57,7 +63,7 @@ const AdminVariables = () => {
             }
         } catch (error) {
             console.error('Error al obtener las variables:', error);
-            setMessage((error.error || error.message || 'Error desconocido'));
+            setMessage('Error desconocido al obtener las variables');
             setOpenModalMessage(true);
         } finally {
             setLoading(false);
@@ -71,10 +77,10 @@ const AdminVariables = () => {
                 const original = originalVariables.find(ov => ov.Variable === v.Variable);
                 return original && original.value !== v.value;
             });
-            
+
             setChangedVariables(changedVars);
         };
-        
+
         detectChanges();
     }, [variables, originalVariables]);
 
@@ -101,29 +107,36 @@ const AdminVariables = () => {
         try {
             setDisabled(true);
             const response = await agregarVariable(variable);
-            
-            const newVariable = { 
-                Variable: variable.Variable, 
-                label: variable.Variable, 
-                value: variable.Valor 
+
+            if (response.error) {
+                setMessage(response.error);
+                setOpenModalMessage(true);
+                setOpenModalMessageAdd(false);
+                return;
+            }
+
+            const newVariable = {
+                Variable: variable.Variable,
+                label: variable.Variable,
+                value: variable.Valor
             };
-            
+
             setVariables(prev => [...prev, newVariable]);
             setOriginalVariables(prev => [...prev, newVariable]);
-            
+
             setVariable({ Variable: '', Valor: '' });
             setMessage(response.message || '¡Variable agregada correctamente!');
-            
+
             setOpenModalMessage(true);
         } catch (error) {
             console.error('Error al agregar la variable:', error);
-            setMessage(error.error || 'Hubo un error al agregar la variable, intentelo más tarde');
+            setMessage('Hubo un error al agregar la variable, intentelo más tarde');
             setOpenModalMessage(true);
         } finally {
             setDisabled(false);
             setOpenModalMessageAdd(false);
         }
-    }
+    };
 
     const handleOpenModalDelete = (data) => {
         setMessage(`Presiona <strong>Continuar</strong> si deseas eliminar la variable <strong>${data.Variable}</strong>`);
@@ -140,22 +153,29 @@ const AdminVariables = () => {
         try {
             setDisabled(true);
             const response = await eliminarVariable(deleteVariable);
-            
+
+            if (response.error) {
+                setMessage(response.error);
+                setOpenModalMessage(true);
+                setOpenModalMessageDelete(false);
+                return;
+            }
+
             setVariables(prev => prev.filter(v => v.Variable !== deleteVariable));
             setOriginalVariables(prev => prev.filter(v => v.Variable !== deleteVariable));
-            
+
             setMessage(response.mensaje || '¡Variable eliminada correctamente!');
             setOpenModalMessageDelete(false);
             setOpenModalMessage(true);
         } catch (error) {
             console.error('Error al eliminar la variable:', error);
-            setMessage(error.error || 'Hubo un error al eliminar la variable');
+            setMessage('Hubo un error al eliminar la variable');
             setOpenModalMessage(true);
         } finally {
             setDisabled(false);
             setDeleteVariable('');
         }
-    }
+    };
 
     const handleEditVariable = (variableKey) => {
         // Habilitar edición para esta variable
@@ -163,7 +183,7 @@ const AdminVariables = () => {
             ...prev,
             [variableKey]: true
         }));
-        
+
         // Asegurar que el focus se aplique después de la actualización del DOM
         setTimeout(() => {
             if (inputRefs.current[variableKey]) {
@@ -174,12 +194,12 @@ const AdminVariables = () => {
 
     const handleOpenModalUpdate = () => {
         if (changedVariables.length === 0) return;
-       
-        
-        
-        if(changedVariables.length === 1) {
-            
-           
+
+
+
+        if (changedVariables.length === 1) {
+
+
             setMessage(`Presiona <strong>Continuar</strong> si deseas actualizar la variable <strong>${changedVariables[0].Variable}</strong>`);
         }
         else {
@@ -195,31 +215,38 @@ const AdminVariables = () => {
     const handleConfirmUpdate = async () => {
         try {
             setDisabled(true);
-            
+
             // Preparar los datos para enviar al backend
             const variablesToUpdate = changedVariables.map(v => ({
                 Variable: v.Variable,
                 Valor: v.value
             }));
-            
+
             const response = await actualizarVariables({ variables: variablesToUpdate });
-            
+
+            if (response.error) {
+                setMessage(response.error);
+                setOpenModalMessage(true);
+                setOpenModalMessageUpdate(false);
+                return;
+            }
+
             // Actualizar el estado original para reflejar los cambios guardados
             setOriginalVariables(JSON.parse(JSON.stringify(variables)));
-            
+
             // Deshabilitar todos los campos de edición
             const resetEditableFields = {};
             variables.forEach(v => {
                 resetEditableFields[v.Variable] = false;
             });
             setEditableFields(resetEditableFields);
-            
+
             setMessage(response.mensaje || '¡Variables actualizadas correctamente!');
             setOpenModalMessageUpdate(false);
             setOpenModalMessage(true);
         } catch (error) {
             console.error('Error al actualizar las variables:', error);
-            setMessage(error.error || 'Hubo un error al actualizar las variables');
+            setMessage('Hubo un error al actualizar las variables');
             setOpenModalMessage(true);
         } finally {
             setDisabled(false);
@@ -324,11 +351,11 @@ const AdminVariables = () => {
                                     onChange={(e) => handleChange(Variable, e.target.value)}
                                     className="border rounded text-sm h-6 px-1 min-w-0 max-w-[120px] bg-white"
                                     disabled={!editableFields[Variable]}
-                                    style={{color: editableFields[Variable] ? 'black' : '#999'}}
+                                    style={{ color: editableFields[Variable] ? 'black' : '#999' }}
                                     ref={el => inputRefs.current[Variable] = el}
                                 />
                                 <div className="flex items-center space-x-1">
-                                    <button 
+                                    <button
                                         className="flex items-center justify-center w-6 h-6"
                                         onClick={() => handleEditVariable(Variable)}
                                     >
@@ -338,8 +365,8 @@ const AdminVariables = () => {
                                             className="h-5 w-5"
                                         />
                                     </button>
-                                    <button 
-                                        onClick={() => handleOpenModalDelete({Variable})} 
+                                    <button
+                                        onClick={() => handleOpenModalDelete({ Variable })}
                                         className="flex items-center justify-center w-6 h-6"
                                     >
                                         <img
@@ -374,12 +401,12 @@ const AdminVariables = () => {
                                     value={value}
                                     onChange={(e) => handleChange(Variable, e.target.value)}
                                     className="border rounded text-sm h-6 px-1 flex-1 min-w-0 bg-white"
-                                    style={{color: editableFields[Variable] ? 'black' : '#6d6d6d'}}
+                                    style={{ color: editableFields[Variable] ? 'black' : '#6d6d6d' }}
                                     disabled={!editableFields[Variable]}
                                     ref={el => inputRefs.current[Variable] = el}
                                 />
                                 <div className="flex items-center flex-shrink-0 space-x-1">
-                                    <button 
+                                    <button
                                         className="flex items-center justify-center w-6 h-6  cursor-pointer "
                                         onClick={() => handleEditVariable(Variable)}
                                     >
@@ -389,8 +416,8 @@ const AdminVariables = () => {
                                             className="h-5 w-5"
                                         />
                                     </button>
-                                    <button 
-                                        onClick={() => handleOpenModalDelete({Variable})} 
+                                    <button
+                                        onClick={() => handleOpenModalDelete({ Variable })}
                                         className="flex items-center justify-center w-6 h-6 cursor-pointer"
                                     >
                                         <img
@@ -425,9 +452,9 @@ const AdminVariables = () => {
                             ) : (
                                 renderVariablesContent()
                             )}
-                            
+
                             {changedVariables.length > 0 && (
-                                <button 
+                                <button
                                     onClick={handleOpenModalUpdate}
                                     className="bg-[#6d28d9] text-white px-3 h-8 flex font-bold rounded text-sm hover:bg-[#5a21b4] w-40 mt-10 flex items-center justify-center self-center"
                                 >
@@ -480,7 +507,7 @@ const AdminVariables = () => {
                         borderRadius: '4px',
                         fontSize: '14px',
                         zIndex: 1000,
-                        pointerEvents: 'auto', 
+                        pointerEvents: 'auto',
                     }}
                 >
                     {tooltipInfo.text}
