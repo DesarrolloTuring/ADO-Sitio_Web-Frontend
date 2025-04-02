@@ -9,6 +9,7 @@ import imgAdd from '../assets/images/add.png';
 import LoadingSpinner from '../components/loading';
 import { obtenerVariables, agregarVariable, actualizarVariables, eliminarVariable } from '../api/adminVariables';
 import ModalMessage from '../components/modalMessage';
+import { useVariables } from '../hooks/contextVariables';
 
 const AdminVariables = () => {
     const [variables, setVariables] = useState([]);
@@ -23,6 +24,7 @@ const AdminVariables = () => {
     const [deleteVariable, setDeleteVariable] = useState('');
     const [editableFields, setEditableFields] = useState({});
     const [changedVariables, setChangedVariables] = useState([]);
+    const { listVariables, setListVariables } = useVariables();
 
     const inputRefs = useRef({});
 
@@ -30,8 +32,31 @@ const AdminVariables = () => {
     const [message, setMessage] = useState('');
 
     useEffect(() => {
-        fetchVariables();
-    }, []);
+        const loadData = async () => {
+            try {
+                setLoading(true);
+                if (listVariables && listVariables.length > 0) {
+                    setVariables(listVariables);
+                    setOriginalVariables(JSON.parse(JSON.stringify(listVariables)));
+                    const editableState = {};
+                    listVariables.forEach(v => {
+                        editableState[v.Variable] = false;
+                    });
+                    setEditableFields(editableState);
+                } else {
+                    await fetchVariables();
+                }
+            } catch (error) {
+                console.error("Error loading variables:", error);
+                setMessage('Error al cargar las variables');
+                setOpenModalMessage(true);
+            } finally {
+                setLoading(false);
+            }
+        };
+        
+        loadData();
+    }, [listVariables]);
 
     const fetchVariables = async () => {
         try {
@@ -53,6 +78,7 @@ const AdminVariables = () => {
 
                 setVariables(formattedVariables);
                 setOriginalVariables(JSON.parse(JSON.stringify(formattedVariables)));
+                setListVariables(formattedVariables)
 
                 // Inicializar todos los campos como no editables
                 const editableState = {};
@@ -123,6 +149,7 @@ const AdminVariables = () => {
 
             setVariables(prev => [...prev, newVariable]);
             setOriginalVariables(prev => [...prev, newVariable]);
+            setListVariables(prev => [...prev, newVariable]);
 
             setVariable({ Variable: '', Valor: '' });
             setMessage(response.message || '¡Variable agregada correctamente!');
@@ -163,6 +190,7 @@ const AdminVariables = () => {
 
             setVariables(prev => prev.filter(v => v.Variable !== deleteVariable));
             setOriginalVariables(prev => prev.filter(v => v.Variable !== deleteVariable));
+            setListVariables(prev => prev.filter(v => v.Variable !== deleteVariable));
 
             setMessage(response.mensaje || '¡Variable eliminada correctamente!');
             setOpenModalMessageDelete(false);
