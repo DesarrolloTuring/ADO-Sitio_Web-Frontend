@@ -16,8 +16,11 @@
 
 .sync__selector {
     margin-bottom: 60px;
-}
 
+}
+.sync__dropdown{
+    width: 185px;
+}
 .sync__dropdown, .sync_tables-filter-select{
     padding: 3px 10px;
     border: 1px solid #000000;

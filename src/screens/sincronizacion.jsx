@@ -4,7 +4,7 @@ import '../css/sincronizacion.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import imgCheck from "../assets/images/check.png";
-import { obtenerFiltros } from '../api/sincronizacion';
+import { obtenerFiltros, obtenerTipoTablas } from '../api/sincronizacion';
 import ModalMessage from '../components/modalMessage';
 import imgFlecha from '../assets/images/flecha-abajo.png';
 import ModalProgress from '../components/modalProgress';
@@ -31,6 +31,7 @@ const Sincronizacion = () => {
     const [modalOpenMessage, setModalOpenMessage] = useState(false);
     const [localMessage, setLocalMessage] = useState('');
     const [loading, setLoading] = useState(false);
+    const [typeTables, setTypeTables] = useState([]);
 
     // Obtener estados y funciones del contexto de sincronización actualizado
     const {
@@ -42,6 +43,28 @@ const Sincronizacion = () => {
         startSync,
     } = useSync();
 
+    useEffect(() => {
+        const cargarTipoTablas = async () => {
+            try {
+                setLoading(true);
+                const data = await obtenerTipoTablas();
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                console.log('Tipo de tablas:', data);
+                setTypeTables(data); // Guardar los datos en el estado
+            } catch (error) {
+                console.error('Error al cargar los tipos de tablas:', error);
+                setLocalMessage(error.message);
+                setModalOpenMessage(true);
+            } finally {
+                setLoading(false);
+            }
+        };
+        cargarTipoTablas();
+    }, []);
+
     // Efecto para cargar los filtros cuando se selecciona el tipo de tabla y el tipo de selección
     useEffect(() => {
         if (selectedTableType === "fact" && selectionType === "custom") {
@@ -51,11 +74,11 @@ const Sincronizacion = () => {
                     const data = await obtenerFiltros();
 
                     if (data.error) {
-                        throw new Error(data.error); 
+                        throw new Error(data.error);
                     }
 
                     console.log('Filtros:', data);
-                    setNegocios(data.negocios || []); 
+                    setNegocios(data.negocios || []);
                     setUnidades(data.unidades || []);
                     setYears(data.anios || []);
                 } catch (error) {
@@ -80,7 +103,8 @@ const Sincronizacion = () => {
         }
     }, [message]);
 
-   
+
+
 
     const togglePeriodDropdown = () => {
         setIsPeriodDropdownOpen(!isPeriodDropdownOpen);
@@ -348,9 +372,11 @@ const Sincronizacion = () => {
                                     disabled={disabled || syncInProgress}
                                 >
                                     <option value="" disabled>Seleccionar</option>
-                                    <option value="dimension">Tablas de dimensiones</option>
-                                    <option value="fact">Tablas de hechos</option>
-                                    <option value="work">Tablas de trabajo</option>
+                                    {typeTables.map((tableType) => (
+                                        <option key={tableType.id} value={tableType.id}>
+                                            {tableType.descripcion}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
 

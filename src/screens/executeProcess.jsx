@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios } from "../api/process";
+import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios, getTipoExtraccionYCarga } from "../api/process";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from '../components/modalProgress';
 import "../css/executeProcess.css";
@@ -12,6 +12,7 @@ import imgFlecha from '../assets/images/flecha-abajo.png';
 import imgAdd from "../assets/images/add.png"
 import imgMenos from "../assets/images/menos.png";
 import { useProcess } from '../hooks/contextProcess';
+import LoadingSpinner from '../components/loading';
 
 const ExecuteProcess = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -20,8 +21,8 @@ const ExecuteProcess = () => {
     const [process, setProcess] = useState([]);
     const [tablasExtraccion, setTablasExtraccion] = useState([]);
     const [dimensions, setDimensions] = useState([]);
-    const [extractionType, setExtractionType] = useState("Default");
-    const [loadType, setLoadType] = useState("Actual");
+    const [extractionType, setExtractionType] = useState({ id: null, description: "Default" });
+    const [loadType, setLoadType] = useState({ id: null, description: "" });
     const [year, setYear] = useState("");
     const [years, setYears] = useState([]);
     const [selectedPeriods, setSelectedPeriods] = useState([]);
@@ -32,6 +33,10 @@ const ExecuteProcess = () => {
     const [selectedDimension, setSelectedDimension] = useState(null);
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
     const [selectedFilters, setSelectedFilters] = useState([]);
+    const [extractionOptions, setExtractionOptions] = useState([]); // Opciones de tipo de extracción
+    const [loadOptions, setLoadOptions] = useState([]);
+    const [isLoading, setIsLoading] = useState(false);
+
 
     const {
         ProcessInProgress,
@@ -86,11 +91,13 @@ const ExecuteProcess = () => {
         }
     }, [ProcessInProgress]);
 
+
     useEffect(() => {
         if (!selectedProcess) return;
 
         const fetchTablasExtraccion = async () => {
             try {
+                setIsLoading(true);
                 console.log("Fetching tables for process:", selectedProcess.id);
                 const tablas = await getTablasExtraccion(selectedProcess.id);
                 if (tablas.error) {
@@ -103,10 +110,39 @@ const ExecuteProcess = () => {
             } catch (error) {
                 console.error("Error al obtener tablas de extracción", error);
                 setTablasExtraccion([]);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchTablasExtraccion();
+
+    }, [selectedProcess]);
+
+    useEffect(() => {
+        if (!selectedProcess) return;
+
+        const fetchTipoExtraccionYCarga = async () => {
+            try {
+                console.log("Fetching extraction and load types for process:", selectedProcess.id);
+                const tipos = await getTipoExtraccionYCarga(selectedProcess.id);
+                console.log("Tipos de extracción y carga:", tipos);
+
+                if (tipos.error) {
+                    setLocalMessage(tipos.error);
+                    setModalMessageOpen(true);
+                } else {
+                    setExtractionOptions(tipos.tipos || []);
+                    // Guardar tipos de extracción
+                    setLoadOptions(tipos.tiposCarga || []); // Guardar tipos de carga
+                    setExtractionType(tipos.tipos[0]); // Establecer el primer tipo de extracción como predeterminado
+                    setLoadType(tipos.tiposCarga[0]); // Establecer el primer tipo de carga como predeterminado
+                }
+            } catch (error) {
+                console.error("Error al obtener tipos de extracción y carga", error);
             }
         };
 
-        fetchTablasExtraccion();
+        fetchTipoExtraccionYCarga();
     }, [selectedProcess]);
 
     useEffect(() => {
@@ -207,7 +243,7 @@ const ExecuteProcess = () => {
             setModalMessageOpen(true);
             return;
         }
-        if (extractionType === "Año y periodo") {
+        if (extractionType.description === "Año y periodo") {
             if (selectedPeriods.length === 0) {
                 setLocalMessage("Tienes que seleccionar al menos un periodo para realizar la ejecución.");
                 setModalMessageOpen(true);
@@ -238,6 +274,8 @@ const ExecuteProcess = () => {
             selectedPeriods,
             year,
         };
+
+        console.log("Datos a enviar:", data);
         await startProcess(data);
     };
 
@@ -335,9 +373,11 @@ const ExecuteProcess = () => {
             : text;
     };
 
+    // Modificar los manejadores para almacenar el objeto completo
     const handleExtractionTypeChange = (type) => {
-        setExtractionType(type);
-        console.log("Tipo de extracción seleccionado:", type);
+        const selectedOption = extractionOptions.find(option => option.description === type);
+        setExtractionType(selectedOption); // Guardar el objeto completo
+        console.log("Tipo de extracción seleccionado:", selectedOption);
 
         if (type === "Default") {
             setSelectedDimension(null);
@@ -348,6 +388,12 @@ const ExecuteProcess = () => {
             setYear(""); // Limpiar el año seleccionado
             setSelectedPeriods([]); // Limpiar los periodos seleccionados
         }
+    };
+
+    const handleLoadTypeChange = (type) => {
+        const selectedOption = loadOptions.find(option => option.description === type);
+        setLoadType(selectedOption); // Guardar el objeto completo
+        console.log("Tipo de carga seleccionado:", selectedOption);
     };
 
     const periods = [
@@ -439,49 +485,64 @@ const ExecuteProcess = () => {
                                                 )}
                                             </select>
                                         </div>
-                                        <div className='mt-15'>
+                                        <div className="mt-15">
                                             <h2 className="title">Selecciona el tipo de carga</h2>
-                                            {['Todos', 'Anterior', 'Actual', 'Presupuesto'].map(type => (
-                                                <label key={type} className="block mb-5 font-bold cursor-pointer">
-                                                    <input type="radio" name="loadType" value={type} disabled={disabled || ProcessInProgress} checked={loadType === type} onChange={() => setLoadType(type)} className="mr-2 cursor-pointer" />
-                                                    {type}
-                                                </label>
-                                            ))}
+                                            {!isLoading ? (
+                                                <>{loadOptions.map((option) => (
+                                                    <label key={option.id} className="block mb-5 font-bold cursor-pointer">
+                                                        <input
+                                                            type="radio"
+                                                            name="loadType"
+                                                            value={option.description}
+                                                            checked={loadType.description === option.description}
+                                                            onChange={() => handleLoadTypeChange(option.description)}
+                                                            className="mr-2 cursor-pointer"
+                                                            disabled={disabled || ProcessInProgress}
+                                                        />
+                                                        {option.description}
+                                                    </label>
+                                                ))}</>
+                                            ) : (
+                                                <div className='w-40'>
+                                                    <LoadingSpinner />
+                                                </div>
+                                            )}
                                         </div>
                                     </>
                                 )}
                             </div>
-
                             {selectedProcess && (
                                 <div className="">
                                     <div className='mt-1'>
                                         <h2 className="title">Selecciona el tipo de extracción</h2>
-                                        <div>
-                                            {['Default', '13 meses', '24 meses', 'Año y periodo'].map(type => {
-                                                const id = `extraction-${type.replace(/\s+/g, '-').toLowerCase()}`;
-
-                                                return (
-                                                    <div key={type} className="flex items-center  font-bold mb-5 ">
+                                        {!isLoading ? (
+                                            <div>
+                                                {extractionOptions.map((option) => (
+                                                    <div key={option.id} className="flex items-center font-bold mb-5">
                                                         <input
-                                                            id={id}
+                                                            id={`extraction-${option.id}`}
                                                             type="radio"
                                                             name="extractionType"
-                                                            value={type}
-                                                            checked={extractionType === type}
-                                                            onChange={() => handleExtractionTypeChange(type)}
+                                                            value={option.description}
+                                                            checked={extractionType.description === option.description}
+                                                            onChange={() => handleExtractionTypeChange(option.description)}
                                                             className="mr-2 cursor-pointer"
                                                             disabled={disabled || ProcessInProgress}
-                                                            
                                                         />
-                                                        <label htmlFor={id} className="cursor-pointer">{type}</label>
+                                                        <label htmlFor={`extraction-${option.id}`} className="cursor-pointer">
+                                                            {option.description}
+                                                        </label>
                                                     </div>
-                                                );
-                                            })}
-                                        </div>
+                                                ))}
+                                            </div>) :
+                                            (<div className='w-50'>
+                                                <LoadingSpinner />
+                                            </div>)
+                                        }
                                     </div>
 
                                     <AnimatePresence>
-                                        {extractionType === "Año y periodo" && (
+                                        {extractionType.description === "Año y periodo" && (
                                             <>
                                                 <motion.div
                                                     initial={{ opacity: 0, y: -10 }}
@@ -542,9 +603,9 @@ const ExecuteProcess = () => {
                                 </div>
                             )}
 
-                            {selectedProcess && (
+                            {selectedProcess && !isLoading && (
                                 <>
-                                    {(selectedTable != "todas" && extractionType != 'Default') && (
+                                    {(selectedTable != "todas" && extractionType.description != 'Default') && (
                                         <div>
                                             <div>
                                                 <h2 className="title">Filtros</h2>
@@ -581,9 +642,7 @@ const ExecuteProcess = () => {
                                                                         </option>
                                                                     ))
                                                                 ) : (
-                                                                    <option value="">
-                                                                        {selectedTable ? "Cargando dimensiones..." : "Seleccione una tabla primero"}
-                                                                    </option>
+                                                                    <option value="">Cargando dimensiones...</option>
                                                                 )}
                                                             </select>
                                                         </motion.div>
@@ -602,9 +661,9 @@ const ExecuteProcess = () => {
                                                                         tabIndex={0}
                                                                         onBlur={(e) => {
                                                                             if (
-                                                                                !e.currentTarget.contains(e.relatedTarget) 
+                                                                                !e.currentTarget.contains(e.relatedTarget)
                                                                             ) {
-                                                                                setIsFilterDropdownOpen(false); 
+                                                                                setIsFilterDropdownOpen(false);
                                                                             }
                                                                         }}
                                                                         className='sm:max-w-[172px] lg:max-w-[260px]'

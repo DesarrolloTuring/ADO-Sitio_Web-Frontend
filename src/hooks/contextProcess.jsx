@@ -136,7 +136,7 @@ export const ProcessProvider = ({ children }) => {
         }
 
         if (data.complete) {
-          setMessage(data.message || '¡Proceso realizado con éxito!<br>Se enviará correo con los detalles.');
+          setMessage(`${data.message} <br>Se enviará correo con los detalles.` || '¡Proceso realizado con éxito!<br>Se enviará correo con los detalles.');
           setSyncInProgress(false);
           setModalOpenProgress(false);
           setDisabled(false);
