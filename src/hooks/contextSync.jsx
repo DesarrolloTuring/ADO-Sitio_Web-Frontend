@@ -47,9 +47,8 @@ export const SyncProvider = ({ children }) => {
       }
 
       if (!response.ok) {
-        throw new Error(result.error || "Error al iniciar la sincronización.<br>Favor de ponerse en contacto con el administrador del servicio.");
+        throw new Error(`${result.error }<br>Favor de ponerse en contacto con el administrador del servicio.` || `${result.exist }<br>Ya existe una sincronización activa para tablas de tipo ${data.tableType}`|| `${result.message}<br>Actualmente hay un proceso en ejecución.` ||  "Error al iniciar la sincronización.<br>Favor de ponerse en contacto con el administrador del servicio.");
       }
-
       console.log('Sincronización registrada:', result);
       return result;
     } catch (error) {
@@ -106,7 +105,7 @@ export const SyncProvider = ({ children }) => {
         const data = JSON.parse(event.data);
 
         if (data.error) {
-          setMessage(data.error);
+          setMessage(`${data.error}<br>Se enviará correo con los detalles.<br>Favor de ponerse en contacto con el administrador del servicio.`);
           setSyncInProgress(false);
           setModalOpenProgress(false);
           setDisabled(false);
@@ -137,7 +136,7 @@ export const SyncProvider = ({ children }) => {
         }
 
         if (data.complete) {
-          setMessage(data.message || 'Sincronización realizada con éxito!<br>Se enviará correo con los detalles.');
+          setMessage(`${data.message}<br>Se enviará correo con los detalles.` || 'Sincronización realizada con éxito!<br>Se enviará correo con los detalles.');
           setSyncInProgress(false);
           setModalOpenProgress(false);
           setDisabled(false);

@@ -4,7 +4,7 @@ import '../css/sincronizacion.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import imgCheck from "../assets/images/check.png";
-import { obtenerFiltros, obtenerTipoTablas } from '../api/sincronizacion';
+import { obtenerFiltros, obtenerTipoTablas, obtenerTablas } from '../api/sincronizacion';
 import ModalMessage from '../components/modalMessage';
 import imgFlecha from '../assets/images/flecha-abajo.png';
 import ModalProgress from '../components/modalProgress';
@@ -19,19 +19,23 @@ const Sincronizacion = () => {
     const [selectedYear, setSelectedYear] = useState("");
     const [selectedPeriods, setSelectedPeriods] = useState([]);
     const [selectedBusinesses, setSelectedBusinesses] = useState([]);
-    const [selectedUnits, setSelectedUnits] = useState([]);
     const [isBusinessDropdownOpen, setIsBusinessDropdownOpen] = useState(false);
     const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
-    const [isUnitDropdownOpen, setIsUnitDropdownOpen] = useState(false);
     const [selectedTables, setSelectedTables] = useState([]);
     const [negocios, setNegocios] = useState([]);
+    const [lineasFinancieras, setLineasFinancieras] = useState([]);
+    const [indicadores, setIndicadores] = useState([]);
+    const [selectedLineasFinancieras, setSelectedLineasFinancieras] = useState([]);
+    const [selectedIndicadores, setSelectedIndicadores] = useState([]);
+    const [isLineasFinancierasDropdownOpen, setIsLineasFinancierasDropdownOpen] = useState(false);
+    const [isIndicadoresDropdownOpen, setIsIndicadoresDropdownOpen] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [years, setYears] = useState([]);
-    const [unidades, setUnidades] = useState([]);
     const [modalOpenMessage, setModalOpenMessage] = useState(false);
     const [localMessage, setLocalMessage] = useState('');
     const [loading, setLoading] = useState(false);
     const [typeTables, setTypeTables] = useState([]);
+    const [listTables, setListTables] = useState([]);
 
     // Obtener estados y funciones del contexto de sincronización actualizado
     const {
@@ -67,19 +71,21 @@ const Sincronizacion = () => {
 
     // Efecto para cargar los filtros cuando se selecciona el tipo de tabla y el tipo de selección
     useEffect(() => {
-        if (selectedTableType === "fact" && selectionType === "custom") {
+        console.log('selectedTableType:', selectedTableType);
+        if (selectedTableType && selectedTableType.id === 310 && selectionType === "custom") {
             const cargarFiltros = async () => {
                 try {
                     setLoading(true);
                     const data = await obtenerFiltros();
+                    console.log('Filtros:', data);
 
                     if (data.error) {
                         throw new Error(data.error);
                     }
 
-                    console.log('Filtros:', data);
-                    setNegocios(data.negocios || []);
-                    setUnidades(data.unidades || []);
+                    setNegocios(data.negociosDetalle || []);
+                    setLineasFinancieras(data.lineasFinancieras || []);
+                    setIndicadores(data.indicadores || []);
                     setYears(data.anios || []);
                 } catch (error) {
                     console.error('Error al cargar los filtros:', error);
@@ -92,7 +98,6 @@ const Sincronizacion = () => {
 
             cargarFiltros();
         }
-
     }, [selectedTableType, selectionType]);
 
     // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
@@ -103,7 +108,59 @@ const Sincronizacion = () => {
         }
     }, [message]);
 
+    const toggleLineasFinancierasDropdown = () => {
+        setIsLineasFinancierasDropdownOpen(!isLineasFinancierasDropdownOpen);
+    };
 
+    const handleSelectAllLineasFinancieras = () => {
+        if (selectedLineasFinancieras.length === lineasFinancieras.length) {
+            setSelectedLineasFinancieras([]);
+        } else {
+            setSelectedLineasFinancieras(lineasFinancieras);
+        }
+    };
+
+    const handleSelectLineaFinanciera = (linea) => {
+        setSelectedLineasFinancieras(prevSelected =>
+            prevSelected.some(selected => selected.id === linea.id)
+                ? prevSelected.filter(l => l.id !== linea.id)
+                : [...prevSelected, linea]
+        );
+    };
+
+    const getSelectedLineasFinancierasText = () => {
+        if (selectedLineasFinancieras.length === 0) return "Seleccionar";
+        if (selectedLineasFinancieras.length === lineasFinancieras.length) return "Todos seleccionados";
+        let text = selectedLineasFinancieras.map(linea => linea.descripcion).join(", ");
+        return text.length > 15 ? `${text.slice(0, 12)}… (${selectedLineasFinancieras.length})` : text;
+    };
+
+    const toggleIndicadoresDropdown = () => {
+        setIsIndicadoresDropdownOpen(!isIndicadoresDropdownOpen);
+    };
+
+    const handleSelectAllIndicadores = () => {
+        if (selectedIndicadores.length === indicadores.length) {
+            setSelectedIndicadores([]);
+        } else {
+            setSelectedIndicadores(indicadores);
+        }
+    };
+
+    const handleSelectIndicador = (indicador) => {
+        setSelectedIndicadores(prevSelected =>
+            prevSelected.some(selected => selected.id === indicador.id)
+                ? prevSelected.filter(i => i.id !== indicador.id)
+                : [...prevSelected, indicador]
+        );
+    };
+
+    const getSelectedIndicadoresText = () => {
+        if (selectedIndicadores.length === 0) return "Seleccionar";
+        if (selectedIndicadores.length === indicadores.length) return "Todos seleccionados";
+        let text = selectedIndicadores.map(indicador => indicador.descripcion).join(", ");
+        return text.length > 15 ? `${text.slice(0, 12)}… (${selectedIndicadores.length})` : text;
+    };
 
 
     const togglePeriodDropdown = () => {
@@ -128,35 +185,9 @@ const Sincronizacion = () => {
 
     const getSelectedPeriodsText = () => {
         if (selectedPeriods.length === 0) return "Seleccionar";
+        if (selectedPeriods.length === periods.length) return "Todos seleccionados";
         let text = selectedPeriods.map(period => period.name).join(", ");
         return text.length > 15 ? `${text.slice(0, 12)}… (${selectedPeriods.length})` : text;
-    };
-
-    // Handlers for units
-    const toggleUnitDropdown = () => {
-        setIsUnitDropdownOpen(!isUnitDropdownOpen);
-    };
-
-    const handleSelectAllUnits = () => {
-        if (selectedUnits.length === unidades.length) {
-            setSelectedUnits([]);
-        } else {
-            setSelectedUnits(unidades);
-        }
-    };
-
-    const handleSelectUnit = (unit) => {
-        setSelectedUnits(prevSelected =>
-            prevSelected.some(selected => selected.id === unit.id)
-                ? prevSelected.filter(u => u.id !== unit.id)
-                : [...prevSelected, unit]
-        );
-    };
-
-    const getSelectedUnitsText = () => {
-        if (selectedUnits.length === 0) return "Seleccionar";
-        let text = selectedUnits.map(unit => unit.descripcion).join(", ");
-        return text.length > 15 ? `${text.slice(0, 12)}… (${selectedUnits.length})` : text;
     };
 
     const handleTableSelection = (table) => {
@@ -189,6 +220,7 @@ const Sincronizacion = () => {
 
     const getSelectedBusinessesText = () => {
         if (selectedBusinesses.length === 0) return "Seleccionar";
+        if (selectedBusinesses.length === negocios.length) return "Todos seleccionados";
         let text = selectedBusinesses.map(business => business.descripcion).join(", ");
         return text.length > 15 ? `${text.slice(0, 12)}… (${selectedBusinesses.length})` : text;
     };
@@ -196,19 +228,34 @@ const Sincronizacion = () => {
     const handleSelectionChange = (e) => {
         const selection = e.target.value;
         setSelectionType(selection);
-
-        if (selection === "default") {
-            setSelectedTables([]); // Limpiar las tablas seleccionadas
-            setSelectedPeriods([]); // Limpiar los periodos seleccionados
-            setSelectedBusinesses([]); // Limpiar los negocios seleccionados
-            setSelectedUnits([]); // Limpiar las unidades seleccionadas
-            setSelectedYear(""); // Limpiar el año seleccionado
-        }
     };
 
-    const handleTableTypeChange = (e) => {
-        setSelectedTableType(e.target.value);
-        setSelectedTables([]);
+    const handleTableTypeChange = async (e) => {
+        const selectedId = parseInt(e.target.value, 10);
+        const selectedType = typeTables.find((tableType) => tableType.id === selectedId);
+        setSelectedTableType(selectedType || null);
+        setSelectedTables([]); // Limpiar las tablas seleccionadas
+        setListTables([]); // Limpiar las tablas cargadas previamente
+
+        if (selectedType) {
+            try {
+                setLoading(true);
+                const data = await obtenerTablas(selectedId);
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                console.log(`Tablas obtenidas para el tipo ${selectedType.descripcion}:`, data);
+                setListTables(data); // Guardar las tablas obtenidas en listTables
+            } catch (error) {
+                console.error('Error al cargar las tablas:', error);
+                setLocalMessage(error.message);
+                setModalOpenMessage(true);
+            } finally {
+                setLoading(false);
+            }
+        }
     };
 
     const handleSyncTypeChange = (e) => {
@@ -224,16 +271,7 @@ const Sincronizacion = () => {
     };
 
     const getSelectedTables = () => {
-        switch (selectedTableType) {
-            case "dimension":
-                return splitIntoColumns(dimensionTables);
-            case "fact":
-                return splitIntoColumns(factTables);
-            case "work":
-                return splitIntoColumns(workTables);
-            default:
-                return { column1: [], column2: [] };
-        }
+        return splitIntoColumns(listTables);
     };
 
     const handleSyncClick = () => {
@@ -253,7 +291,7 @@ const Sincronizacion = () => {
     // Actualizado para usar el contexto nuevo
     const handleConfirmSync = async () => {
 
-        if (selectedTableType === "fact" && selectionType === "custom" && (!selectedYear || selectedPeriods.length === 0)) {
+        if (selectedTableType.id === 310 && selectionType === "custom" && (!selectedYear || selectedPeriods.length === 0)) {
             setModalOpenMessage(true);
             setLocalMessage('Tienes que seleccionar un año y al menos un periodo para realizar la sincronización.');
             setModalOpen(false);
@@ -265,23 +303,52 @@ const Sincronizacion = () => {
             setModalOpen(false);
             return;
         }
+        // Ordenar tablas por "orden"
+        const orderedTables = [...selectedTables].sort((a, b) => a.orden - b.orden);
+
+        // Ordenar periodos por "id"
+        const orderedPeriods = [...selectedPeriods].sort((a, b) => a.id - b.id);
+
+        // Ordenar negocios por "orden" si existen
+        const orderedBusinesses = selectedBusinesses.length > 0
+            ? [...selectedBusinesses].sort((a, b) => a.orden - b.orden)
+            : [];
+
+        // Ordenar líneas financieras por "orden" si existen
+        const orderedLineasFinancieras = selectedLineasFinancieras.length > 0
+            ? [...selectedLineasFinancieras].sort((a, b) => a.orden - b.orden)
+            : [];
+
+        // Ordenar indicadores por "orden" si existen
+        const orderedIndicadores = selectedIndicadores.length > 0
+            ? [...selectedIndicadores].sort((a, b) => a.orden - b.orden)
+            : [];
+
         const syncParams = {
             clientId: 'gera35san@gmail.com',
             tableType: selectedTableType,
             selectionType,
             syncType,
-            selectedTables: selectionType === 'custom' ? JSON.stringify(selectedTables) : [],
-            filters: selectedTableType === 'fact' && selectionType === 'custom' ? JSON.stringify({
+            selectedTables: selectionType === 'custom' ? JSON.stringify(orderedTables) : JSON.stringify(listTables),
+            filters: selectedTableType.id === 310 && selectionType === 'custom' ? JSON.stringify({
                 year: selectedYear,
-                periods: selectedPeriods.map(p => ({ id: p.id, name: p.name })),
-                businesses: selectedBusinesses.map(b => ({ id: b.id, descripcion: b.descripcion })),
-                units: selectedUnits.map(u => ({ id: u.id, descripcion: u.descripcion }))
+                periods: orderedPeriods,
+                businesses: orderedBusinesses,
+                lineasFinancieras: orderedLineasFinancieras,
+                indicadores: orderedIndicadores
             }) : null
         };
 
-        //agrega un console.log donde listes todos los parametos a mandar uno por uno 
-        console.log(syncParams);
+        // Mostrar los parámetros ordenados en la consola
+        console.log("Parámetros a enviar:");
+        console.log("Client ID:", syncParams.clientId);
+        console.log("Table Type:", syncParams.tableType);
+        console.log("Selection Type:", syncParams.selectionType);
+        console.log("Sync Type:", syncParams.syncType);
+        console.log("Selected Tables:", syncParams.selectedTables);
+        console.log("Filters:", syncParams.filters);
 
+        // Enviar los parámetros a startSync
         await startSync(syncParams);
         setModalOpen(false);
     };
@@ -302,56 +369,6 @@ const Sincronizacion = () => {
         { id: 12, name: "Diciembre" }
     ];
 
-    const dimensionTables = [
-        { id: 1, name: "DI_Anio" },
-        { id: 2, name: "DI_Indicadores" },
-        { id: 3, name: "DI_LineasFinancieras" },
-        { id: 4, name: "DI_LineasFinancierasDetalle" },
-        { id: 5, name: "DI_LineasFinancierasDetalle_b" },
-        { id: 6, name: "DI_Medida" },
-        { id: 7, name: "DI_Negocio" },
-        { id: 8, name: "DI_NegocioDetalle" },
-        { id: 9, name: "DI_NegocioDetalleCascada" },
-        { id: 10, name: "DI_NegocioPrincipal" },
-        { id: 11, name: "DI_Periodo" },
-        { id: 12, name: "DI_Unidad" }
-    ];
-
-    const factTables = [
-        { id: 1, name: "FT_Comentarios" },
-        { id: 2, name: "FT_Indicadores" },
-        { id: 3, name: "FT_LineasFinancieras" },
-        { id: 4, name: "FT_LineasFinancierasCascada" },
-        { id: 5, name: "FT_LineasFinancierasDetalle" },
-        { id: 6, name: "FT_NegocioDetalleCascada" },
-        { id: 7, name: "FT_ResultadosCascada" }
-    ];
-
-    const workTables = [
-        { id: 1, name: "TT_EscenarioBRAIN" },
-        { id: 2, name: "TT_IndicadorCodigo" },
-        { id: 3, name: "TT_IndicadoresBRAIN" },
-        { id: 4, name: "TT_IndicadoresFormatoNumerico" },
-        { id: 5, name: "TT_IndicadorLineaFinanciera" },
-        { id: 6, name: "TT_IndicadorTendencia" },
-        { id: 7, name: "TT_IndicadorTendenciaLineaFinanciera" },
-        { id: 8, name: "TT_LineaFinancieraCascadaBRAIN" },
-        { id: 9, name: "TT_LineaFinancieraDetallePaso" },
-        { id: 10, name: "TT_LineaFinancieraUnidad" },
-        { id: 11, name: "TT_LineasFinancierasBRAIN" },
-        { id: 12, name: "TT_LineasFinancierasCascada" },
-        { id: 13, name: "TT_MetricasExtraccionEspecial" },
-        { id: 14, name: "TT_NegocioCodigo" },
-        { id: 15, name: "TT_NegocioDetalleCascadaBRAIN" },
-        { id: 16, name: "TT_NegocioDetalleCodigo" },
-        { id: 17, name: "TT_NegocioDetalleLFCascada" },
-        { id: 18, name: "TT_ReporteComentarios" },
-        { id: 19, name: "TT_RubroComentarios" },
-        { id: 20, name: "TT_TipoCambio" },
-        { id: 21, name: "TT_UNEsComentarios" },
-        { id: 22, name: "TT_Variables" }
-    ];
-
     const { column1, column2 } = getSelectedTables();
 
     return (
@@ -367,7 +384,7 @@ const Sincronizacion = () => {
                             <div className="sync__selector">
                                 <select
                                     className="sync__dropdown"
-                                    value={selectedTableType}
+                                    value={selectedTableType ? selectedTableType.id : ""}
                                     onChange={handleTableTypeChange}
                                     disabled={disabled || syncInProgress}
                                 >
@@ -410,19 +427,6 @@ const Sincronizacion = () => {
 
                                     <div className="sync__options">
                                         <h3 className="sync__title sync__title2">Tipo de sincronización</h3>
-                                        {selectedTableType != "dimension" && (
-                                            <label className="sync__radio">
-                                                <input
-                                                    type="radio"
-                                                    name="syncType"
-                                                    value="full"
-                                                    checked={syncType === "full"}
-                                                    onChange={handleSyncTypeChange}
-                                                    disabled={disabled || syncInProgress}
-                                                />
-                                                Full
-                                            </label>
-                                        )}
                                         <label className="sync__radio">
                                             <input
                                                 type="radio"
@@ -455,12 +459,10 @@ const Sincronizacion = () => {
                             <div className="sync__table-list">
                                 <h3 className="sync__table-title">Listado de tablas a sincronizar</h3>
                                 <div className="sync__tables">
-                                    <p>{selectedTableType === "dimension" ? "Tablas de dimensiones" :
-                                        selectedTableType === "fact" ? "Tablas de hechos" :
-                                            selectedTableType === "work" ? "Tablas de trabajo" :
-                                                "Seleccione un tipo de tabla"}</p>
+                                    <p>{selectedTableType !== "" ? `Tablas de ${selectedTableType.descripcion}` :
+                                        "Seleccione un tipo de tabla"}</p>
 
-                                    {selectedTableType === "fact" && selectionType === "custom" && !loading && (
+                                    {selectedTableType.id === 310 && selectionType === "custom" && !loading && (
                                         <div className="sync__tables-filter">
                                             <div className='sync_tables-filter-container'>
                                                 <h3 className='sync_tables-filter-title'>Filtros (obligatorios)</h3>
@@ -526,6 +528,47 @@ const Sincronizacion = () => {
                                             <div className='sync_tables-filter-container'>
                                                 <h3 className='sync_tables-filter-title'>Filtros (opcionales)</h3>
                                                 <div className="sync__tables-filter-list">
+                                                    {/* Líneas Financieras */}
+                                                    <div className='sync_tables-filter-option2'>
+                                                        <label className="sync_tables-filter-option2-name">Líneas Financieras</label>
+                                                        <div tabIndex={0} onBlur={(e) => {
+                                                            if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                                setIsLineasFinancierasDropdownOpen(false);
+                                                            }
+                                                        }}>
+                                                            <div
+                                                                className={`sync_tables-filter-option2 ${(disabled || syncInProgress) ? 'disabled' : ''}`}
+                                                                onClick={!disabled && !syncInProgress ? toggleLineasFinancierasDropdown : undefined}
+                                                            >
+                                                                <div className="sync_tables-filter-select2">
+                                                                    <label>{getSelectedLineasFinancierasText()}</label>
+                                                                    <img src={imgFlecha} alt="" />
+                                                                </div>
+                                                            </div>
+                                                            {isLineasFinancierasDropdownOpen && !disabled && !syncInProgress && (
+                                                                <div className="sync__tables-filter-all">
+                                                                    <label>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedLineasFinancieras.length === lineasFinancieras.length}
+                                                                            onChange={handleSelectAllLineasFinancieras}
+                                                                        />
+                                                                        Seleccionar todo
+                                                                    </label>
+                                                                    {lineasFinancieras.map((linea) => (
+                                                                        <label key={linea.id}>
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                checked={selectedLineasFinancieras.some(selected => selected.id === linea.id)}
+                                                                                onChange={() => handleSelectLineaFinanciera(linea)}
+                                                                            />
+                                                                            {linea.descripcion}
+                                                                        </label>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                     <div className='sync_tables-filter-option2'>
                                                         <label className="sync_tables-filter-option2-name">Negocio</label>
                                                         <div tabIndex={0} onBlur={(e) => {
@@ -559,47 +602,49 @@ const Sincronizacion = () => {
                                                                                 checked={selectedBusinesses.some(selected => selected.id === negocio.id)}
                                                                                 onChange={() => handleSelectBusiness(negocio)}
                                                                             />
-                                                                            {negocio.descripcion}
+                                                                            {negocio.descripcion.trim()}
                                                                         </label>
                                                                     ))}
                                                                 </div>
                                                             )}
                                                         </div>
                                                     </div>
+
+                                                    {/* Indicadores */}
                                                     <div className='sync_tables-filter-option2'>
-                                                        <label className="sync_tables-filter-option2-name">Unidad</label>
+                                                        <label className="sync_tables-filter-option2-name">Indicadores</label>
                                                         <div tabIndex={0} onBlur={(e) => {
                                                             if (!e.currentTarget.contains(e.relatedTarget)) {
-                                                                setIsUnitDropdownOpen(false);
+                                                                setIsIndicadoresDropdownOpen(false);
                                                             }
                                                         }}>
                                                             <div
                                                                 className={`sync_tables-filter-option2 ${(disabled || syncInProgress) ? 'disabled' : ''}`}
-                                                                onClick={!disabled && !syncInProgress ? toggleUnitDropdown : undefined}
+                                                                onClick={!disabled && !syncInProgress ? toggleIndicadoresDropdown : undefined}
                                                             >
                                                                 <div className="sync_tables-filter-select2">
-                                                                    <label>{getSelectedUnitsText()}</label>
+                                                                    <label>{getSelectedIndicadoresText()}</label>
                                                                     <img src={imgFlecha} alt="" />
                                                                 </div>
                                                             </div>
-                                                            {isUnitDropdownOpen && !disabled && !syncInProgress && (
+                                                            {isIndicadoresDropdownOpen && !disabled && !syncInProgress && (
                                                                 <div className="sync__tables-filter-all">
                                                                     <label>
                                                                         <input
                                                                             type="checkbox"
-                                                                            checked={selectedUnits.length === unidades.length}
-                                                                            onChange={handleSelectAllUnits}
+                                                                            checked={selectedIndicadores.length === indicadores.length}
+                                                                            onChange={handleSelectAllIndicadores}
                                                                         />
                                                                         Seleccionar todo
                                                                     </label>
-                                                                    {unidades.map((unidad) => (
-                                                                        <label key={unidad.id}>
+                                                                    {indicadores.map((indicador) => (
+                                                                        <label key={indicador.id}>
                                                                             <input
                                                                                 type="checkbox"
-                                                                                checked={selectedUnits.some(selected => selected.id === unidad.id)}
-                                                                                onChange={() => handleSelectUnit(unidad)}
+                                                                                checked={selectedIndicadores.some(selected => selected.id === indicador.id)}
+                                                                                onChange={() => handleSelectIndicador(indicador)}
                                                                             />
-                                                                            {unidad.descripcion}
+                                                                            {indicador.descripcion}
                                                                         </label>
                                                                     ))}
                                                                 </div>
@@ -628,7 +673,7 @@ const Sincronizacion = () => {
                                                             ) : (
                                                                 <img src={imgCheck} className='imgcheck' alt="" />
                                                             )}
-                                                            <span>{table.name}</span>
+                                                            <span>{table.descripcion || table.name}</span>
                                                         </label>
                                                     ))}
                                                 </div>
@@ -647,12 +692,13 @@ const Sincronizacion = () => {
                                                             ) : (
                                                                 <img src={imgCheck} className='imgcheck' alt="" />
                                                             )}
-                                                            <span>{table.name}</span>
+                                                            <span>{table.descripcion || table.name}</span>
                                                         </label>
                                                     ))}
                                                 </div>
                                             </div>
-                                        </div>)}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )}

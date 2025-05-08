@@ -74,6 +74,43 @@ export const obtenerFiltros = async () => {
     }
 };
 
+export const obtenerTablas = async (idTipoTabla) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/list-tablas/${idTipoTabla}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            // Intentar obtener el mensaje de error del backend
+            let errorMessage = "Error al obtener las tablas.";
+            try {
+                const errorData = await response.json();
+                console.log("Error data:", errorData); // Log para depuración
+                errorMessage = `${errorData.error} <br>Favor de ponerse en contacto con el administrador del servicio.` || errorMessage;
+            } catch (jsonError) {
+                console.error("No se pudo parsear el error del backend:", jsonError);
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error al obtener tablas:', error.message);
+
+        if (error.message.includes("Failed to fetch") ||
+            error.message.includes("NetworkError") ||
+            error.message.includes("ERR_CONNECTION_REFUSED")) {
+            return { error: "Error al obtener las tablas. Verifique su conexión e inténtelo nuevamente.<br>Si el problema persiste, comuníquese con el administrador del servicio." };
+        }
+
+        return { error: error.message || "Error desconocido al obtener las tablas." };
+    }
+};
+
 
 
 
