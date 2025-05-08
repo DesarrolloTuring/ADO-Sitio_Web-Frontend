@@ -47,8 +47,19 @@ export const SyncProvider = ({ children }) => {
       }
 
       if (!response.ok) {
-        throw new Error(`${result.error }<br>Favor de ponerse en contacto con el administrador del servicio.` || `${result.exist }<br>Ya existe una sincronización activa para tablas de tipo ${data.tableType}`|| `${result.message}<br>Actualmente hay un proceso en ejecución.` ||  "Error al iniciar la sincronización.<br>Favor de ponerse en contacto con el administrador del servicio.");
+        let errorMessage = "Error al iniciar la sincronización.<br>Favor de ponerse en contacto con el administrador del servicio.";
+      
+        if (result.error) {
+          errorMessage = `${result.error}<br>Favor de ponerse en contacto con el administrador del servicio.`;
+        } else if (result.exist) {
+          errorMessage = `${result.exist}<br>Ya existe una sincronización activa para tablas de tipo ${data.tableType}`;
+        } else if (result.message) {
+          errorMessage = `${result.message}<br>Actualmente hay un proceso en ejecución.`;
+        }
+      
+        throw new Error(errorMessage);
       }
+      
       console.log('Sincronización registrada:', result);
       return result;
     } catch (error) {

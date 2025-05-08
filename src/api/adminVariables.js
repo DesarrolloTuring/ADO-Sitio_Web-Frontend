@@ -15,7 +15,7 @@ const handleFetchError = async (error, recurso, response = null) => {
       try {
           const errorData = await response.json();
           return { 
-              error: errorData.error || errorData.message || `Error inesperado al obtener ${recurso}.`
+              error: `${errorData.error}<br>Favor de ponerse en contacto con el administrador del servicio.` || errorData.message || `Error inesperado al obtener ${recurso}.`
           };
       } catch (parseError) {
           return { 
@@ -23,7 +23,6 @@ const handleFetchError = async (error, recurso, response = null) => {
           };
       }
   }
-
   return { 
       error: error.message || `Error inesperado al obtener ${recurso}.` 
   };

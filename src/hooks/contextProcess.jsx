@@ -47,7 +47,17 @@ export const ProcessProvider = ({ children }) => {
       }
 
       if (!response.ok) {
-        throw new Error(result.error || "Error al iniciar el proceso.<br>Favor de ponerse en contacto con el administrador del servicio.");
+        let errorMessage = "Error al iniciar el proceso.<br>Favor de ponerse en contacto con el administrador del servicio.";
+      
+        if (result.error) {
+          errorMessage = `${result.error}<br>Favor de ponerse en contacto con el administrador del servicio.`;
+        } else if (result.exist) {
+          errorMessage = `${result.exist}<br> Acrtualmente hay un proceso en ejecución`;
+        } else if (result.message) {
+          errorMessage = `${result.message}<br>Actualmente hay una sincronización en curso.`;
+        }
+      
+        throw new Error(errorMessage);
       }
 
       console.log('proceso registrado:', result);
