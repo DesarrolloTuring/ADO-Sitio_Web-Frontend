@@ -329,7 +329,7 @@ const Sincronizacion = () => {
             tableType: selectedTableType,
             selectionType,
             syncType,
-            selectedTables: selectionType === 'custom' ? JSON.stringify(orderedTables) : JSON.stringify(listTables),
+            selectedTables: selectionType === 'custom' ? orderedTables : listTables,
             filters: selectedTableType.id === 310 && selectionType === 'custom' ? JSON.stringify({
                 year: selectedYear,
                 periods: orderedPeriods,
@@ -340,13 +340,8 @@ const Sincronizacion = () => {
         };
 
         // Mostrar los parámetros ordenados en la consola
-        console.log("Parámetros a enviar:");
-        console.log("Client ID:", syncParams.clientId);
-        console.log("Table Type:", syncParams.tableType);
-        console.log("Selection Type:", syncParams.selectionType);
-        console.log("Sync Type:", syncParams.syncType);
-        console.log("Selected Tables:", syncParams.selectedTables);
-        console.log("Filters:", syncParams.filters);
+        console.log("Parámetros a enviar:", syncParams);
+        
 
         // Enviar los parámetros a startSync
         await startSync(syncParams);

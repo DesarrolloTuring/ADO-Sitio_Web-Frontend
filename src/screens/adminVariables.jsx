@@ -32,69 +32,46 @@ const AdminVariables = () => {
     const [message, setMessage] = useState('');
 
     useEffect(() => {
-        const loadData = async () => {
+        const fetchVariables = async () => {
             try {
                 setLoading(true);
-                if (listVariables && listVariables.length > 0) {
-                    setVariables(listVariables);
-                    setOriginalVariables(JSON.parse(JSON.stringify(listVariables)));
+                const response = await obtenerVariables();
+    
+                if (response.error) {
+                    setMessage(response.error);
+                    setOpenModalMessage(true);
+                    return;
+                }
+    
+                if (response && response.variables) {
+                    const formattedVariables = response.variables.map(item => ({
+                        Variable: item.Variable,
+                        label: item.Variable,
+                        value: item.Valor || ''
+                    }));
+    
+                    setVariables(formattedVariables);
+                    setOriginalVariables(JSON.parse(JSON.stringify(formattedVariables)));
+                    setListVariables(formattedVariables)
+    
+                    // Inicializar todos los campos como no editables
                     const editableState = {};
-                    listVariables.forEach(v => {
+                    formattedVariables.forEach(v => {
                         editableState[v.Variable] = false;
                     });
                     setEditableFields(editableState);
-                } else {
-                    await fetchVariables();
                 }
             } catch (error) {
-                console.error("Error loading variables:", error);
-                setMessage('Error al cargar las variables');
+                console.error('Error al obtener las variables:', error);
+                setMessage('Error desconocido al obtener las variables');
                 setOpenModalMessage(true);
             } finally {
                 setLoading(false);
             }
         };
-        
-        loadData();
-    }, [listVariables]);
+         fetchVariables();
+    }, []);
 
-    const fetchVariables = async () => {
-        try {
-            setLoading(true);
-            const response = await obtenerVariables();
-
-            if (response.error) {
-                setMessage(response.error);
-                setOpenModalMessage(true);
-                return;
-            }
-
-            if (response && response.variables) {
-                const formattedVariables = response.variables.map(item => ({
-                    Variable: item.Variable,
-                    label: item.Variable,
-                    value: item.Valor || ''
-                }));
-
-                setVariables(formattedVariables);
-                setOriginalVariables(JSON.parse(JSON.stringify(formattedVariables)));
-                setListVariables(formattedVariables)
-
-                // Inicializar todos los campos como no editables
-                const editableState = {};
-                formattedVariables.forEach(v => {
-                    editableState[v.Variable] = false;
-                });
-                setEditableFields(editableState);
-            }
-        } catch (error) {
-            console.error('Error al obtener las variables:', error);
-            setMessage('Error desconocido al obtener las variables');
-            setOpenModalMessage(true);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     // Detectar cambios en las variables
     useEffect(() => {
