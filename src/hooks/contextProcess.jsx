@@ -1,9 +1,11 @@
 import React, { createContext, useState, useContext, useEffect, useRef, useMemo } from 'react';
 import { EventSource } from 'eventsource';
+import { useAuth } from '../context/AuthContext';
 
 const ProcessContext = createContext();
 
 export const ProcessProvider = ({ children }) => {
+  const { isAuthenticated, isLoading, user } = useAuth();
   const [ProcessInProgress, setSyncInProgress] = useState(false);
   const [clientId, setClientId] = useState(null);
   const [message, setMessage] = useState('');
@@ -22,12 +24,14 @@ export const ProcessProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    const checkExistingSession = async () => {
-      getInfoProcess({ clientId: 'gera35san@gmail.com' });
-    };
+    if (isAuthenticated && !isLoading) {
+      const checkExistingSession = async () => {
+        getInfoProcess({ clientId: 'gera35san@gmail.com' });
+      };
 
-    checkExistingSession();
-  }, []);
+      checkExistingSession();
+    }
+  }, [isAuthenticated, isLoading]);
 
   const validarProceso = async (data) => {
     try {
@@ -48,7 +52,7 @@ export const ProcessProvider = ({ children }) => {
 
       if (!response.ok) {
         let errorMessage = "Error al iniciar el proceso.<br>Favor de ponerse en contacto con el administrador del servicio.";
-      
+
         if (result.error) {
           errorMessage = `${result.error}<br>Favor de ponerse en contacto con el administrador del servicio.`;
         } else if (result.exist) {
@@ -56,7 +60,7 @@ export const ProcessProvider = ({ children }) => {
         } else if (result.message) {
           errorMessage = `${result.message}<br>Actualmente hay una sincronización en curso.`;
         }
-      
+
         throw new Error(errorMessage);
       }
 
@@ -141,7 +145,7 @@ export const ProcessProvider = ({ children }) => {
             setModalOpenProgress(false);
             setDisabled(false);
             eventSource.close();
-            
+
           }
         }
 

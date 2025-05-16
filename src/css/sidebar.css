@@ -3,32 +3,94 @@
   width: 150px;
   border-right: 1px solid #e5e7eb;
   overflow-y: auto;
-  background-color: rgba(255, 255, 255, 0.4);
+  background: linear-gradient(90deg, #5f2167, #000000);
   transition: transform 0.3s ease-in-out;
   position: relative;
+  color: white;
+}
+
+.sidebar,
+.sidebar-2 {
+  overflow: visible;
+}
+
+.sidebar-2 {
+  width: 50px;
+  border-right: 1px solid #e5e7eb;
+  overflow-y: auto;
+  background: linear-gradient(90deg, #5f2167, #000000);
+  transition: transform 0.3s ease-in-out;
+  position: relative;
+  z-index: 10; /* Add z-index to ensure sidebar is above other elements */
+  color: white;
 }
 
 .sidebar-item-header {
   padding: 18px 0 12px 9px;
   text-decoration: underline;
   font-weight: bold;
-  font-size: 16px;
 }
 
 .submenu-item {
-  padding: 9px 0 9px 9px;
+  padding: 9px 0 9px 6px;
+  display: flex;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
   font-family: Arial, sans-serif;
+}
+
+.submenu-item-2 {
+  padding: 11px 0 11px 0px;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+  position: relative; 
 }
 
 .submenu-item:hover {
   background-color: rgba(153, 159, 166, 0.2);
 }
 
+/* Tooltip container */
+.tooltip-container {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Tooltip text */
+.tooltip-text {
+  visibility: hidden;
+  width: max-content;
+  background-color: #000000;
+  color: #fff;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  position: absolute;
+  left: 49px; /* Position tooltip to start after the sidebar */
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 9999;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s, visibility 0.3s;
+  height: 49.2px; 
+  width: 200px; 
+}
 
 
+/* Show tooltip on hover */
+.tooltip-container:hover .tooltip-text {
+  visibility: visible;
+  opacity: 1;
+}
 
+.main-container {
+  overflow: visible !important; 
+}
 
-  
+.main-container > nav.sidebar-2 {
+  overflow: visible !important;
+}

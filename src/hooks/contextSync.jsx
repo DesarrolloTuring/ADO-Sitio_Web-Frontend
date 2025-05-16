@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useRef, useMemo } from 'react';
 import { EventSource } from 'eventsource';
-
+import { useAuth } from '../context/AuthContext';
 const SyncContext = createContext();
 
 export const SyncProvider = ({ children }) => {
@@ -10,6 +10,7 @@ export const SyncProvider = ({ children }) => {
   const [modalOpenProgress, setModalOpenProgress] = useState(false);
   const [disabled, setDisabled] = useState(false);
   const eventSourceRef = useRef(null);
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   const API_BASE_URL = import.meta.env.VITE_API_URL;
   useEffect(() => {
@@ -22,12 +23,13 @@ export const SyncProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    const checkExistingSession = async () => {
-      getInfoSync({ clientId: 'gera35san@gmail.com' });
-    };
-
-    checkExistingSession();
-  }, []);
+    if (isAuthenticated && !isLoading) {
+      const checkExistingSession = async () => {
+        getInfoSync({ clientId: 'gera35san@gmail.com' });
+      };
+      checkExistingSession();
+    }
+  }, [isAuthenticated, isLoading]);
 
   const validarSincronizacion = async (data) => {
     try {
@@ -48,7 +50,7 @@ export const SyncProvider = ({ children }) => {
 
       if (!response.ok) {
         let errorMessage = "Error al iniciar la sincronización.<br>Favor de ponerse en contacto con el administrador del servicio.";
-      
+
         if (result.error) {
           errorMessage = `${result.error}<br>Favor de ponerse en contacto con el administrador del servicio.`;
         } else if (result.exist) {
@@ -56,10 +58,10 @@ export const SyncProvider = ({ children }) => {
         } else if (result.message) {
           errorMessage = `${result.message}<br>Actualmente hay un proceso en ejecución.`;
         }
-      
+
         throw new Error(errorMessage);
       }
-      
+
       console.log('Sincronización registrada:', result);
       return result;
     } catch (error) {
@@ -135,14 +137,14 @@ export const SyncProvider = ({ children }) => {
           setDisabled(true);
           return;
         }
-        
+
         if (data.connection) {
           if (data.connection === 'closed') {
             setSyncInProgress(false);
             setModalOpenProgress(false);
             setDisabled(false);
             eventSource.close();
-            
+
           }
         }
 

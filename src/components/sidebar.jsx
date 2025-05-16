@@ -1,109 +1,89 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import '../css/sidebar.css';
+import '../css/sidebar.css'; // Asegúrate que la ruta a tu CSS es correcta
 import { useSidebar } from '../hooks/sidebarContext';
 import { useSync } from '../hooks/contextSync';
 import { useProcess } from '../hooks/contextProcess';
+import { BsCloudUpload, BsFileEarmarkText } from "react-icons/bs";
+import { GrCycle, GrDocument } from "react-icons/gr";
+import { BiNotepad } from "react-icons/bi";
+import { FiEdit3 } from "react-icons/fi";
+import { ImTable2 } from "react-icons/im";
 
 const Sidebar = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { isSidebarOpen } = useSidebar();
-    const { syncInProgress } = useSync(); 
+    const { syncInProgress } = useSync();
     const { ProcessInProgress } = useProcess();
 
-
     const navigateTo = (path) => {
+        // Tu lógica de navigateTo existente sin cambios
         if (syncInProgress && (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
             return;
         }
-        if (ProcessInProgress && path === '/sincronizacion' || path === '/administradorCatalogos') {
+        if (ProcessInProgress && (path === '/sincronizacion' || path === '/administradorCatalogos')) {
             return;
-            }
+        }
         navigate(path);
     };
 
+    const menuItems = [
+        { pathString: '/executeStoreProcedure', icon: GrCycle, text: 'Ejecutar procesos', checkPathAgainst: '/executeStoreProcedure', disabledCondition: syncInProgress },
+        { pathString: '/sincronizacion', icon: BsCloudUpload, text: 'Sincronización', checkPathAgainst: '/sincronizacion', disabledCondition: ProcessInProgress },
+        { pathString: '/adminVariables', icon: BsFileEarmarkText, text: 'Admin. variables', checkPathAgainst: '/adminVariables' },
+        { pathString: '/editorDeRegistros', icon: FiEdit3, text: 'Editor de registros', checkPathAgainst: '/editorDeRegistros', disabledCondition: syncInProgress },
+        { pathString: '/cargarInformacion', icon: GrDocument, text: 'Carga de registros', checkPathAgainst: '/cargarInformacion' },
+        { pathString: '/administradorCatalogos', icon: ImTable2, text: 'Admin. catálogos', checkPathAgainst: '/administradorCatalogos', disabledCondition: ProcessInProgress },
+        { pathString: '/registroLogs', icon: BiNotepad, text: 'Logs', checkPathAgainst: '/registroLogs' },
+    ];
+
     return (
-        isSidebarOpen && (
-            <nav className="sidebar">
+        <nav className={isSidebarOpen ? "sidebar" : "sidebar-2"}>
+            {isSidebarOpen && (
                 <div className="sidebar-item selected">
                     <div className="sidebar-item-header">Admin Web</div>
                 </div>
-                <div className="sidebar-item">
-                    <div className="submenu">
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname.includes('/executeStoreProcedure') ? 'rgba(153, 159, 166, 0.5)' : '',
-                                color: syncInProgress ? 'rgb(168, 168, 168)' : '',
-                            }}
-                            onClick={() => navigateTo('/executeStoreProcedure')}
-                        >
-                            Ejecutar procesos
-                        </div>
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname.includes('/sincronizacion') ? 'rgba(153, 159, 166, 0.5)' : '',
-                                color: ProcessInProgress ? 'rgb(168, 168, 168)' : '',
-                            }}
-                            onClick={() => navigateTo('/sincronizacion')}
-                        >
-                            Sincronización
-                        </div>
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname === '/adminVariables' ? 'rgba(153, 159, 166, 0.5)' : '',
-                            }}
-                            onClick={() => navigateTo('/adminVariables')}
-                        >
-                            Admin. variables
-                        </div>
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname === '/editorDeRegistros' ? 'rgba(153, 159, 166, 0.5)' : '',
-                                color: syncInProgress ? 'rgb(168, 168, 168)' : '',
-                            }}
-                            onClick={() => navigateTo('/editorDeRegistros')}
-                        >
-                            Editar registros
-                        </div>
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname === '/cargarInformacion' ? 'rgba(153, 159, 166, 0.5)' : '',
-                            }}
-                            onClick={() => navigateTo('/cargarInformacion')}
-                        >
-                            Cargar indicadores
-                        </div>
+            )}
+            <div className="sidebar-item">
+                <div className="submenu">
+                    {menuItems.map(item => {
+                        const IconComponent = item.icon;
+                        // Determina si el ítem está activo (para el fondo)
+                        const isActive = location.pathname.includes(item.checkPathAgainst);
+                        // Determina si el ítem está deshabilitado (para el color del texto/icono)
+                        const isDisabled = item.disabledCondition;
 
+                        return (
+                            <div
+                                key={item.pathString}
+                                className={isSidebarOpen ? "submenu-item text-sm flex gap-2 items-center text-center" : "submenu-item-2 tooltip-container"}
+                                style={{
+                                    backgroundColor: isActive ? 'rgba(153, 159, 166, 0.30)' : '',
+                                    color: isDisabled ? 'rgb(168, 168, 168)' : '',
+                                    cursor: isDisabled ? 'not-allowed' : 'pointer',
+                                }}
+                                onClick={() => !isDisabled && navigateTo(item.pathString)}
+                            >
+                                {isSidebarOpen ? (
+                                    <IconComponent className="icon h-5" />
+                                ) : (
+                                    <div >
+                                        <IconComponent className="h-6 w-6" />
+                                        {!isSidebarOpen && (
+                                            <span className="tooltip-text text-sm">{item.text}</span>
+                                        )}
+                                    </div>
 
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname === '/administradorCatalogos' ? 'rgba(153, 159, 166, 0.5)' : '',
-                                color: ProcessInProgress ? 'rgb(168, 168, 168)' : '',
-                            }}
-                            onClick={() => navigateTo('/administradorCatalogos')}
-                        >
-                            Admin. catálogos
-                        </div>
-
-                        <div
-                            className="submenu-item"
-                            style={{
-                                backgroundColor: location.pathname === '/registroLogs' ? 'rgba(153, 159, 166, 0.5)' : '',
-                            }}
-                            onClick={() => navigateTo('/registroLogs')}
-                        >
-                            Registro de logs
-                        </div>
-                    </div>
+                                )}
+                                {isSidebarOpen && (
+                                    <span className="submenu-item-text">{item.text}</span>
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
-            </nav>
-        )
+            </div>
+        </nav>
     );
 };
 

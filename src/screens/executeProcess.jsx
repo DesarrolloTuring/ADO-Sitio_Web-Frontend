@@ -642,7 +642,9 @@ const ExecuteProcess = () => {
                                                                         </option>
                                                                     ))
                                                                 ) : (
-                                                                    <option value="">Cargando dimensiones...</option>
+                                                                    <option value="">
+                                                                        {!isLoading && !hasDimensions ? 'No hay dimensiones' : 'Cargando dimensiones...'}
+                                                                    </option>
                                                                 )}
                                                             </select>
                                                         </motion.div>
@@ -707,7 +709,13 @@ const ExecuteProcess = () => {
                                                                                         ))}
                                                                                     </>
                                                                                 ) : (
-                                                                                    <div>Cargando filtros...</div>
+                                                                                    <>
+                                                                                    {!isLoading && !hasDimensionFilters ? (
+                                                                                        <div>No hay filtros</div>
+                                                                                    ) : (
+                                                                                        <div>Cargando filtros...</div>
+                                                                                    )}
+                                                                                    </>
                                                                                 )}
 
                                                                             </div>

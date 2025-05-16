@@ -13,26 +13,9 @@
   height: 100vh;
   overflow: hidden;
   position: relative;
-  background-image: url('../assets/images/autobusADO.png');
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-}
-
-.main-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(255, 255, 255, 0.6);
-  z-index: 1;
-}
-
-.main-container>* {
-  position: relative;
-  z-index: 2;
 }
 
 /* Main Content */
@@ -45,8 +28,7 @@
   width: 100%;
   height: 99.99%;
   background-color: rgba(255, 255, 255, 0.6);
-  border: 1px solid #525252c9;
-  border-radius: 16px;
+  border: 1px solid #52525221;
   padding: 5px 15px;
   overflow: hidden;
   box-sizing: border-box;

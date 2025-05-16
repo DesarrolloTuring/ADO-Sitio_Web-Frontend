@@ -1,21 +1,25 @@
-import React from "react";
-import { Navigate } from "react-router-dom";
+// src/components/ProtectedRoute.js
+import React, { useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 
-const isAuthenticated = () => {
-    const tokenData = localStorage.getItem("authToken");
-    if (!tokenData) return false;
+const ProtectedRoute = ({ children }) => {
+  const { isAuthenticated, isLoading, login } = useAuth();
 
-    const { token, expiresAt } = JSON.parse(tokenData);
-    if (!token || Date.now() > expiresAt) {
-        localStorage.removeItem("authToken");
-        return false;
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      login(); 
+    }else{
+      
     }
+  }, [isLoading, isAuthenticated, login]);
+  if (isLoading) {
+    return null;
+  }
 
-    return true;
-};
-
-const ProtectedRoute = ({ element }) => {
-    return isAuthenticated() ? element : <Navigate to="/" replace />;
+  if (!isAuthenticated) {
+    return null;
+  }
+  return children;
 };
 
 export default ProtectedRoute;

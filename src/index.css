@@ -1,9 +1,10 @@
 @import "tailwindcss";
-
-body {
-  margin: 0;
+:root {
   font-family: Arial, sans-serif;
-  overflow-x: hidden;
+}
+
+* {
+  font-family: Arial, sans-serif;
 }
 
 select {
