@@ -35,7 +35,9 @@ const handleFetchError = async (error, recurso, response = null) => {
 
 export const getJobs = async () => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/jobs`);
+        const response = await fetch(`${API_BASE_URL}/api/jobs`, {
+            credentials: 'include',
+        });
 
         if (!response.ok) {
             return handleFetchError(new Error(`HTTP error! status: ${response.status}`), "los procesos", response);
@@ -49,7 +51,9 @@ export const getJobs = async () => {
 
 export const getTablasExtraccion = async (idJob) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/tablas-extraccion/${idJob}`);
+        const response = await fetch(`${API_BASE_URL}/api/tablas-extraccion/${idJob}`, {
+            credentials: 'include',
+        });
 
         if (!response.ok) {
             return handleFetchError(new Error(`HTTP error! status: ${response.status}`), "las tablas de extracción", response);
@@ -63,7 +67,9 @@ export const getTablasExtraccion = async (idJob) => {
 
 export const getDimensiones = async (idTabla) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/dimensiones-por-tabla/${idTabla}`);
+        const response = await fetch(`${API_BASE_URL}/api/dimensiones-por-tabla/${idTabla}`, {
+            credentials: 'include',
+        });
 
         if (!response.ok) {
             return handleFetchError(new Error(`HTTP error! status: ${response.status}`), "las dimensiones", response);
@@ -77,7 +83,9 @@ export const getDimensiones = async (idTabla) => {
 
 export const getFiltrosDimensiones = async (nameDimension) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/filtros-por-dimension/${nameDimension}`);
+        const response = await fetch(`${API_BASE_URL}/api/filtros-por-dimension/${nameDimension}`, {
+            credentials: 'include',
+        });
 
         if (!response.ok) {
             return handleFetchError(new Error(`HTTP error! status: ${response.status}`), "los filtros de dimensiones", response);
@@ -91,7 +99,9 @@ export const getFiltrosDimensiones = async (nameDimension) => {
 
 export const getAnios = async () => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/anios`);
+        const response = await fetch(`${API_BASE_URL}/api/anios`, {
+            credentials: 'include',
+        });
 
         if (!response.ok) {
             return handleFetchError(new Error(`HTTP error! status: ${response.status}`), "los años", response);
@@ -105,7 +115,9 @@ export const getAnios = async () => {
 
 export const getTipoExtraccionYCarga = async (idJob) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/tipo-extraccion-y-carga/${idJob}`);
+        const response = await fetch(`${API_BASE_URL}/api/tipo-extraccion-y-carga/${idJob}`, {
+            credentials: 'include',
+        });
         if (!response.ok) {
             return handleFetchError(new Error(`HTTP error! status: ${response.status}`), "los tipos de extracción y carga", response);
         }
@@ -115,5 +127,4 @@ export const getTipoExtraccionYCarga = async (idJob) => {
         return handleFetchError(error, "los tipos de extracción y carga");
     }
 };
-
 

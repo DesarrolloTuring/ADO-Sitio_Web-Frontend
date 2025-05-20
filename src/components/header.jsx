@@ -3,11 +3,13 @@ import LogoAdo from '../assets/images/logo-ado.png';
 import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useState } from 'react'; 
+import { useAuth } from '../context/AuthContext';
 
 const Header = () => {
     const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
     const [showLogout, setShowLogout] = useState(false);
     const navigate = useNavigate();
+    const { logout } = useAuth();
 
     const handleNavigate = () => {
         navigate('/home')
@@ -18,8 +20,8 @@ const Header = () => {
     };
 
     const handleLogout = () => {
-        localStorage.removeItem('authToken');
-        navigate('/');
+        logout();
+        setShowLogout(false);
     };
 
     return (

@@ -4,7 +4,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 const AuthContext = createContext(null);
 
 // Obtiene la URL base de la API desde las variables de entorno de Vite
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+const API_BASE_URL = import.meta.env.VITE_API_URL; // Ej: http://localhost:8080
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -13,12 +13,15 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const checkAuthStatus = async () => {
+      if (!API_BASE_URL) {
+        console.error("VITE_API_URL no está definida. No se puede verificar el estado de autenticación.");
+        setIsLoading(false);
+        return;
+      }
       setIsLoading(true);
       try {
-        // Llama al endpoint /auth/me para verificar la sesión
-        // ¡IMPORTANTE! Añadir credentials: 'include' para enviar cookies
         const response = await fetch(`${API_BASE_URL}/auth/me`, {
-          credentials: 'include', // Permite el envío de cookies en solicitudes cross-origin
+          credentials: 'include', 
         });
 
         if (response.ok) {
@@ -44,27 +47,43 @@ export const AuthProvider = ({ children }) => {
     };
 
     checkAuthStatus();
-  }, []); // El array vacío asegura que se ejecute solo una vez al montar el componente
+  }, []);
 
   const login = () => {
-    // Redirige al endpoint del backend que INICIA el flujo OIDC.
-    // La URL completa será, por ejemplo: http://localhost:8080/auth/cyberark/login
+    if (!API_BASE_URL) {
+      console.error("VITE_API_URL no está definida. No se puede iniciar el login.");
+      return;
+    }
     window.location.href = `${API_BASE_URL}/auth/cyberark/login`;
   };
 
   const logout = async () => {
-    try {
-      // Llama al endpoint de logout de tu backend
-      // ¡IMPORTANTE! Añadir credentials: 'include' también aquí
-      await fetch(`${API_BASE_URL}/auth/logout`, { // Asumiendo que tu endpoint de logout es /auth/logout
-        method: 'POST',
-        credentials: 'include', // Permite el envío de cookies
-      });
-    } catch (error) {
-      console.error("Error al cerrar sesión en el backend:", error);
-    } finally {
+    if (!API_BASE_URL) {
+      console.error("VITE_API_URL no está definida. No se puede completar el proceso de logout con el backend.");
       setUser(null);
       setIsAuthenticated(false);
+      return;
+    }
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include', 
+      });
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Respuesta del backend para logout:', data.message);
+        if (data.logoutUrl) {
+          console.log('Redirigiendo a la URL de logout del proveedor OIDC:', data.logoutUrl);
+          window.location.href = data.logoutUrl;
+        } else {
+          console.warn("Logout local exitoso, pero no se proporcionó URL de logout del proveedor OIDC.");
+        }
+      } else {
+        console.error("Error en la respuesta del backend al cerrar sesión:", response.status, response.statusText);
+      }
+    } catch (error) {
+      console.error("Error de red al intentar cerrar sesión:", error);
+
     }
   };
 

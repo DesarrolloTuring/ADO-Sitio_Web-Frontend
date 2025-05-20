@@ -40,6 +40,7 @@ export const ProcessProvider = ({ children }) => {
         headers: {
           'Content-Type': 'application/json'
         },
+        credentials: 'include',
         body: JSON.stringify(data)
       });
 
@@ -105,11 +106,7 @@ export const ProcessProvider = ({ children }) => {
           fetch: (input, init) =>
             fetch(input, {
               ...init,
-              headers: {
-                ...init.headers,
-                'Authorization': `Bearer ${authToken}`,
-                // Puedes agregar otros headers si los necesitas
-              },
+              credentials: 'include',
             }),
         }
       );
