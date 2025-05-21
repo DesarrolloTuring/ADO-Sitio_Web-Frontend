@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import '../css/generalModulos.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
@@ -6,67 +6,17 @@ import ModalMessage from '../components/modalMessage';
 import imgEdit from '../assets/images/editar.png';
 import { FaLink, FaShieldAlt, FaSearch } from "react-icons/fa";
 import imgCerrar from '../assets/images/cerrar.png';
-
-// Mock data
-const MOCK_GROUPS = [
-  {
-    name: "Admin_Global",
-    users: ["example@mobilityado.com", "example@mobilityado.com"],
-    permisos: ["Extracción", "Sincronización", "Ver_Logs"]
-  },
-  {
-    name: "Auditor",
-    users: ["example@mobilityado.com"],
-    permisos: ["Ver_Logs", "Descargar_Logs"]
-  },
-  {
-    name: "users_nivel1",
-    users: ["example@mobilityado.com", "example@mobilityado.com"],
-    permisos: ["Ver_Variables", "Editar_Variables"]
-  }
-];
-
-const MOCK_PERMISOS = [
-  "Ejecutar_Procesos",
-  "Sincronizar",
-  "Ver_logs",
-  "Editar_variables",
-  "Eliminar_Variables",
-  "Editar_Historicos",
-  "Ejemplo_permiso",
-  "Ejemplo_permiso",
-  "Ejemplo_permiso",
-  "Ejemplo_permiso"
-];
-
-// Mock permisos detalle para la sección de permisos
-const MOCK_PERMISOS_DETALLE = [
-  {
-    permiso: "Crear_Variables",
-    descripcion: "Permite crear variables en el módulo de Administración de Variables",
-    grupos: ["Admin_Global"]
-  },
-  {
-    permiso: "Descargar_Logs",
-    descripcion: "Permite descargar los Logs consultados en archivo excel en el módulo de Logs",
-    grupos: ["Auditor", "Admin_Global"]
-  },
-  {
-    permiso: "Editar_Variables",
-    descripcion: "Permite editar variables en el módulo de Administración de Variables",
-    grupos: ["Admin_Global", "Users_nivel1"]
-  },
-  {
-    permiso: "Eliminar_Variables",
-    descripcion: "Permite eliminar variables en el módulo de Administración de Variables",
-    grupos: ["Admin_Global"]
-  }
-];
+import {
+  obtenerGruposUsuariosPermisos,
+  obtenerPermisos,
+  obtenerPermisosConGrupos,
+  actualizarPermisosGrupo
+} from '../api/adminPermisos';
 
 const AdminPermisos = () => {
   const [tab, setTab] = useState('asignaciones');
   const [searchGroup, setSearchGroup] = useState('');
-  const [groups, setGroups] = useState(MOCK_GROUPS);
+  const [groups, setGroups] = useState([]);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState('');
@@ -74,53 +24,71 @@ const AdminPermisos = () => {
 
   // Modal permisos
   const [searchPermiso, setSearchPermiso] = useState('');
-  const [allPermisos] = useState(MOCK_PERMISOS);
+  const [allPermisos, setAllPermisos] = useState([]);
   const [checkedPermisos, setCheckedPermisos] = useState([]);
 
   // Permisos tab
   const [searchPermisoTab, setSearchPermisoTab] = useState('');
+  const [permisosDetalle, setPermisosDetalle] = useState([]);
+
+  // Cargar datos al iniciar
+  useEffect(() => {
+    obtenerGruposUsuariosPermisos().then(res => {
+      setGroups(res?.grupos || []);
+    });
+    obtenerPermisos().then(res => {
+      setAllPermisos(res?.permisos || []);
+    });
+    obtenerPermisosConGrupos().then(res => {
+      setPermisosDetalle(res?.permisos || []);
+    });
+  }, []);
 
   // Abrir modal de edición de permisos
   const handleEditPermisos = (group) => {
     setSelectedGroup(group);
-    setCheckedPermisos(group.permisos || []);
+    setCheckedPermisos(group.permisos.map(p => p.id));
     setModalOpen(true);
   };
 
   // Guardar cambios de permisos
-  const handleGuardarCambios = () => {
-    setGroups(prev =>
-      prev.map(g =>
-        g.name === selectedGroup.name
-          ? { ...g, permisos: checkedPermisos }
-          : g
-      )
-    );
+  const handleGuardarCambios = async () => {
+    await actualizarPermisosGrupo({
+      grupo_id: selectedGroup.grupo,
+      permisos: checkedPermisos
+    });
+    // Refrescar grupos y permisos con grupos
+    const [resGrupos, resPermisosConGrupos] = await Promise.all([
+      obtenerGruposUsuariosPermisos(),
+      obtenerPermisosConGrupos()
+    ]);
+    setGroups(resGrupos?.grupos || []);
+    setPermisosDetalle(resPermisosConGrupos?.permisos || []);
     setModalOpen(false);
     setModalMessage('Permisos actualizados correctamente');
     setModalMessageOpen(true);
   };
 
   // Checkbox permisos
-  const handleCheckPermiso = (permiso) => {
+  const handleCheckPermiso = (permisoId) => {
     setCheckedPermisos(prev =>
-      prev.includes(permiso)
-        ? prev.filter(p => p !== permiso)
-        : [...prev, permiso]
+      prev.includes(permisoId)
+        ? prev.filter(p => p !== permisoId)
+        : [...prev, permisoId]
     );
   };
 
   // Filtros de búsqueda
   const filteredGroups = groups.filter(g =>
-    g.name.toLowerCase().includes(searchGroup.toLowerCase())
+    g.grupo?.toLowerCase().includes(searchGroup.toLowerCase())
   );
 
   const filteredPermisos = allPermisos.filter(p =>
-    p.toLowerCase().includes(searchPermiso.toLowerCase())
+    p.nombre.toLowerCase().includes(searchPermiso.toLowerCase())
   );
 
-  const filteredPermisosDetalle = MOCK_PERMISOS_DETALLE.filter(p =>
-    p.permiso.toLowerCase().includes(searchPermisoTab.toLowerCase())
+  const filteredPermisosDetalle = permisosDetalle.filter(p =>
+    p.nombre.toLowerCase().includes(searchPermisoTab.toLowerCase())
   );
 
   const onClose = () => {
@@ -148,8 +116,8 @@ const AdminPermisos = () => {
                 <button
                   className="tab-btn"
                   style={{
-                    border: '1px solid #a191c5',
-                    borderRight: 'none',
+                    border: '1px solid #8f8f9c',
+                    // borderRight: 'none',
                     borderRadius: '8px 0 0 8px',
                     padding: '7px 28px 7px 18px',
                     background: tab === 'asignaciones' ? '#fff' : '#fff',
@@ -159,7 +127,7 @@ const AdminPermisos = () => {
                     position: 'relative',
                     outline: 'none',
                     boxShadow: tab === 'asignaciones' ? '0 2px 0 0 #a191c5' : 'none',
-                    borderBottom: tab === 'asignaciones' ? '3px solid #a191c5' : '1px solid #a191c5',
+                    borderBottom: tab === 'asignaciones' ? '3px solid #a191c5' : '1px solid #8f8f9c',
                     zIndex: tab === 'asignaciones' ? 2 : 1,
                     display: 'flex',
                     alignItems: 'center',
@@ -174,7 +142,7 @@ const AdminPermisos = () => {
                 <button
                   className="tab-btn"
                   style={{
-                    border: '1px solid #a191c5',
+                    border: '1px solid #8f8f9c',
                     borderLeft: 'none',
                     borderRadius: '0 8px 8px 0',
                     padding: '7px 28px 7px 18px',
@@ -185,7 +153,7 @@ const AdminPermisos = () => {
                     position: 'relative',
                     outline: 'none',
                     boxShadow: tab === 'permisos' ? '0 2px 0 0 #a191c5' : 'none',
-                    borderBottom: tab === 'permisos' ? '3px solid #a191c5' : '1px solid #a191c5',
+                    borderBottom: tab === 'permisos' ? '3px solid #a191c5' : '1px solid #8f8f9c',
                     zIndex: tab === 'permisos' ? 2 : 1,
                     display: 'flex',
                     alignItems: 'center',
@@ -208,9 +176,10 @@ const AdminPermisos = () => {
                     onChange={e => setSearchGroup(e.target.value)}
                     style={{
                       width: '100%',
+                      height: 40,
                       padding: '8px 38px 8px 16px',
                       borderRadius: 24,
-                      border: '1px solid #a191c5',
+                      border: '1px solid #8f8f9c',
                       fontSize: 15,
                       background: '#fff'
                     }}
@@ -235,9 +204,10 @@ const AdminPermisos = () => {
                     onChange={e => setSearchPermisoTab(e.target.value)}
                     style={{
                       width: '100%',
+                      height: 40,
                       padding: '8px 38px 8px 16px',
                       borderRadius: 24,
-                      border: '1px solid #a191c5',
+                      border: '1px solid #8f8f9c',
                       fontSize: 15,
                       background: '#fff'
                     }}
@@ -264,10 +234,10 @@ const AdminPermisos = () => {
                   </thead>
                   <tbody>
                     {filteredGroups.map(group => (
-                      <tr key={group.name} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                        <td style={{ padding: 12, fontWeight: 'bold' }}>{group.name}</td>
+                      <tr key={group.grupo} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                        <td style={{ padding: 12, fontWeight: 'bold' }}>{group.grupo}</td>
                         <td style={{ padding: 12 }}>
-                          {group.users.map((u, i) => (
+                          {group.usuarios.map((u, i) => (
                             <div key={i} style={{ fontSize: 14 }}>{u}</div>
                           ))}
                         </td>
@@ -281,22 +251,23 @@ const AdminPermisos = () => {
                           >
                             <img src={imgEdit} alt="Editar" style={{ width: 20, verticalAlign: 'middle', marginBottom: 10 }} />
                           </span>
-                          {group.permisos.map((permiso, i) => (
-                            <span
-                              key={i}
-                              style={{
-                                background: '#ede9fe',
-                                color: '#6d28d9',
-                                borderRadius: 8,
-                                padding: '3px 10px',
-                                marginRight: 6,
-                                fontSize: 14,
-                                display: 'inline-block',
-                              }}
-                            >
-                              {permiso}
-                            </span>
-                          ))}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 8px' }}>
+                            {group.permisos.map((permiso, i) => (
+                              <span
+                                key={i}
+                                style={{
+                                  background: '#ede9fe',
+                                  color: '#6d28d9',
+                                  borderRadius: 8,
+                                  padding: '3px 10px',
+                                  fontSize: 14,
+                                  display: 'inline-block',
+                                }}
+                              >
+                                {permiso.nombre}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -314,27 +285,28 @@ const AdminPermisos = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredPermisosDetalle.map((permiso, idx) => (
-                      <tr key={permiso.permiso} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                        <td style={{ padding: 12, fontWeight: 'bold' }}>{permiso.permiso}</td>
+                    {filteredPermisosDetalle.map((permiso) => (
+                      <tr key={permiso.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                        <td style={{ padding: 12, fontWeight: 'bold' }}>{permiso.nombre}</td>
                         <td style={{ padding: 12, fontSize: 15 }}>{permiso.descripcion}</td>
                         <td style={{ padding: 12 }}>
-                          {permiso.grupos.map((g, i) => (
-                            <span
-                              key={i}
-                              style={{
-                                background: '#ede9fe',
-                                color: '#6d28d9',
-                                borderRadius: 8,
-                                padding: '3px 10px',
-                                marginRight: 6,
-                                fontSize: 14,
-                                display: 'inline-block'
-                              }}
-                            >
-                              {g}
-                            </span>
-                          ))}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 8px' }}>
+                            {permiso.grupos.map((g, i) => (
+                              <span
+                                key={i}
+                                style={{
+                                  background: '#ede9fe',
+                                  color: '#6d28d9',
+                                  borderRadius: 8,
+                                  padding: '3px 10px',
+                                  fontSize: 14,
+                                  display: 'inline-block'
+                                }}
+                              >
+                                {g}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -352,7 +324,7 @@ const AdminPermisos = () => {
                 </div>
                 <div className="modal__header" style={{ textAlign: 'center', marginBottom: 18 }}>
                   <h2 className="modal__title" style={{ color: '#6b76a0', fontWeight: 'bold', fontSize: 18 }}>
-                    Permisos: {selectedGroup?.name}
+                    Permisos: {selectedGroup?.grupo}
                   </h2>
                 </div>
                 <div style={{ marginBottom: 12 }}>
@@ -382,16 +354,16 @@ const AdminPermisos = () => {
                   overflowY: 'auto',
                   marginBottom: 18
                 }}>
-                  {filteredPermisos.map((permiso, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+                  {filteredPermisos.map((permiso) => (
+                    <div key={permiso.id} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
                       <input
                         type="checkbox"
-                        checked={checkedPermisos.includes(permiso)}
-                        onChange={() => handleCheckPermiso(permiso)}
+                        checked={checkedPermisos.includes(permiso.id)}
+                        onChange={() => handleCheckPermiso(permiso.id)}
                         style={{ marginRight: 10, width: 18, height: 18 }}
-                        id={`permiso-${i}`}
+                        id={`permiso-${permiso.id}`}
                       />
-                      <label htmlFor={`permiso-${i}`} style={{ fontSize: 16, cursor: 'pointer' }}>{permiso}</label>
+                      <label htmlFor={`permiso-${permiso.id}`} style={{ fontSize: 16, cursor: 'pointer' }}>{permiso.nombre}</label>
                     </div>
                   ))}
                 </div>

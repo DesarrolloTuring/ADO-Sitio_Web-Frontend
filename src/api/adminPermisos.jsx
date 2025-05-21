@@ -1,41 +1,40 @@
 import { customFetch } from "../../utils/apiUtils";
 
-export const obtenerVariables = async () => {
-    return customFetch('/api/variables', { method: 'GET' }, "las variables");
-};
-
-export const agregarVariable = async (variableData) => {
+// Obtener grupos con usuarios y permisos
+export const obtenerGruposUsuariosPermisos = async () => {
     return customFetch(
-        '/api/variables',
-        {
-            method: 'POST',
-            body: variableData,
-        },
-        "la variable"
+        '/api/grupos-usuarios-permisos',
+        { method: 'GET' },
+        "los grupos, usuarios y permisos"
     );
 };
 
-export const actualizarVariables = async (data) => {
-    if (!data || !data.variables || !Array.isArray(data.variables)) {
-        return { error: 'Datos incompletos para actualizar variables.' };
-    }
+// Obtener todos los permisos
+export const obtenerPermisos = async () => {
     return customFetch(
-        '/api/variables',
+        '/api/permisos',
+        { method: 'GET' },
+        "los permisos"
+    );
+};
+
+// Obtener permisos con descripción y grupos (para la tabla de permisos)
+export const obtenerPermisosConGrupos = async () => {
+    return customFetch(
+        '/api/permisos-con-grupos',
+        { method: 'GET' },
+        "los permisos con grupos"
+    );
+};
+
+// Actualizar permisos de un grupo
+export const actualizarPermisosGrupo = async ({ grupo_id, permisos }) => {
+    return customFetch(
+        '/api/grupo-permisos',
         {
             method: 'PUT',
-            body: data,
+            body: { grupo_id, permisos }
         },
-        "las variables"
-    );
-};
-
-export const eliminarVariable = async (variableName) => {
-    return customFetch(
-        '/api/variables',
-        {
-            method: 'DELETE',
-            body: { Variable: variableName }, 
-        },
-        "la variable"
+        "los permisos del grupo"
     );
 };
