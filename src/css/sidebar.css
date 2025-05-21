@@ -1,12 +1,13 @@
 /* Sidebar */
 .sidebar {
-  width: 150px;
+  width: 180px;
   border-right: 1px solid #e5e7eb;
   overflow-y: auto;
-  background: linear-gradient(90deg, #5f2167, #000000);
+  background: #FFFFFF;
   transition: transform 0.3s ease-in-out;
   position: relative;
-  color: white;
+  color: #5F2167;
+  font-weight: bold;
 }
 
 .sidebar,
@@ -18,11 +19,11 @@
   width: 50px;
   border-right: 1px solid #e5e7eb;
   overflow-y: auto;
-  background: linear-gradient(90deg, #5f2167, #000000);
+  background: #FFFFFF;
   transition: transform 0.3s ease-in-out;
   position: relative;
   z-index: 10; /* Add z-index to ensure sidebar is above other elements */
-  color: white;
+  color: #5F2167;
 }
 
 .sidebar-item-header {
