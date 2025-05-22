@@ -7,6 +7,7 @@ import CargarInformacion from "./screens/cargarInformacion";
 import EditorDeRegistros from "./screens/editorDeRegistros";
 import Sincronizacion from "./screens/sincronizacion";
 import RegistroLogs from "./screens/registroLogs";
+import AdminPermisos from "./screens/adminPermisos";
 import AdminVariables from "./screens/adminVariables";
 import Home from "./screens/home";
 import Login from './screens/login';
@@ -95,6 +96,14 @@ const appRoutes = [
   //       <RegistroLogs />
   //     </ProtectedRoute>
   //   ),
+  },
+  {
+    path: '/adminPermisos',
+    element: (
+      <ProtectedRoute>
+        <AdminPermisos />
+      </ProtectedRoute>
+    ),
   // }
 ];
 

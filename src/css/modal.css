@@ -34,7 +34,6 @@
 .modal__close img{
     width: 25px;
     cursor: pointer;
-    margin-bottom: 15px
 }
 
 .modal__title {
@@ -103,4 +102,17 @@
 .modal__button:focus {
     outline: none;
     box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
+}
+
+/* Estilos base */
+.modalx {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Clase que activa la transición */
+.modalx--visible {
+  opacity: 1;
+  pointer-events: auto;
 }

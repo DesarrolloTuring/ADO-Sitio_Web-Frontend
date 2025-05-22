@@ -35,13 +35,14 @@ const Sidebar = () => {
         { pathString: '/cargarInformacion', icon: GrDocument, text: 'Carga de registros', checkPathAgainst: '/cargarInformacion' },
         { pathString: '/administradorCatalogos', icon: ImTable2, text: 'Admin. catálogos', checkPathAgainst: '/administradorCatalogos', disabledCondition: ProcessInProgress },
         { pathString: '/registroLogs', icon: BiNotepad, text: 'Logs', checkPathAgainst: '/registroLogs' },
+        { pathString: '/adminPermisos', icon: BiNotepad, text: 'Administración', checkPathAgainst: '/adminPermisos' },
     ];
 
     return (
         <nav className={isSidebarOpen ? "sidebar" : "sidebar-2"}>
             {isSidebarOpen && (
                 <div className="sidebar-item selected">
-                    <div className="sidebar-item-header">Admin Web</div>
+                    <div className="sidebar-item-header">Aplicativo Web</div>
                 </div>
             )}
             <div className="sidebar-item">
@@ -58,8 +59,9 @@ const Sidebar = () => {
                                 key={item.pathString}
                                 className={isSidebarOpen ? "submenu-item text-sm flex gap-2 items-center text-center" : "submenu-item-2 tooltip-container"}
                                 style={{
-                                    backgroundColor: isActive ? 'rgba(153, 159, 166, 0.30)' : '',
-                                    color: isDisabled ? 'rgb(168, 168, 168)' : '',
+                                    backgroundColor: isActive ? '#5F2167' : '',
+                                    color: isActive ? '#FFFFFF' : '',
+                                    // color: isDisabled ? 'rgb(168, 168, 168)' : '',
                                     cursor: isDisabled ? 'not-allowed' : 'pointer',
                                 }}
                                 onClick={() => !isDisabled && navigateTo(item.pathString)}
