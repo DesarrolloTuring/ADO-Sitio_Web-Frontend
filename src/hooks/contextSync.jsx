@@ -24,6 +24,7 @@ export const SyncProvider = ({ children }) => {
 
   useEffect(() => {
     if (isAuthenticated && !isLoading) {
+      console.log('Usuario autenticado:', user);
       const checkExistingSession = async () => {
         getInfoSync({ clientId: 'gera35san@gmail.com' });
       };
@@ -93,7 +94,6 @@ export const SyncProvider = ({ children }) => {
 
   const getInfoSync = async (syncParams) => {
     try {
-      const authToken = "Este es mi token 123"
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
       }

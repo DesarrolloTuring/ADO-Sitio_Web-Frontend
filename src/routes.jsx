@@ -1,4 +1,3 @@
-import React from 'react'; // Necesario si usas JSX
 import { Navigate } from 'react-router-dom';
 
 // Importa tus componentes de pantalla
@@ -11,7 +10,7 @@ import RegistroLogs from "./screens/registroLogs";
 import AdminVariables from "./screens/adminVariables";
 import Home from "./screens/home";
 import Login from './screens/login';
-
+import PageError from './screens/pageError';
 import ProtectedRoute from './components/protectedRoute';
 
 const appRoutes = [
@@ -36,17 +35,23 @@ const appRoutes = [
     ),
   },
   {
+    path: '/unauthorized',
+    element: (
+        <PageError />
+    ),
+  },
+  {
     path: '/executeStoreProcedure',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['Ejecutar_Procesos']}>
         <ExecuteProcess />
       </ProtectedRoute>
     ),
   },
   {
-    path: '/sincronizacion',
+    path: '/sincronizacion' ,
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={["Sincronizar"]}>
         <Sincronizacion />
       </ProtectedRoute>
     ),
@@ -54,43 +59,43 @@ const appRoutes = [
   {
     path: '/adminVariables',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']}>
         <AdminVariables />
       </ProtectedRoute>
     ),
   },
-  {
-    path: '/administradorCatalogos',
-    element: (
-      <ProtectedRoute>
-        <AdministradorCatalogos />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/cargarInformacion',
-    element: (
-      <ProtectedRoute>
-        <CargarInformacion />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/editorDeRegistros',
-    element: (
-      <ProtectedRoute>
-        <EditorDeRegistros />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/registroLogs',
-    element: (
-      <ProtectedRoute>
-        <RegistroLogs />
-      </ProtectedRoute>
-    ),
-  }
+  // {
+  //   path: '/administradorCatalogos',
+  //   element: (
+  //     <ProtectedRoute>
+  //       <AdministradorCatalogos />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: '/cargarInformacion',
+  //   element: (
+  //     <ProtectedRoute>
+  //       <CargarInformacion />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: '/editorDeRegistros',
+  //   element: (
+  //     <ProtectedRoute>
+  //       <EditorDeRegistros />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: '/registroLogs',
+  //   element: (
+  //     <ProtectedRoute>
+  //       <RegistroLogs />
+  //     </ProtectedRoute>
+  //   ),
+  // }
 ];
 
 export default appRoutes;
