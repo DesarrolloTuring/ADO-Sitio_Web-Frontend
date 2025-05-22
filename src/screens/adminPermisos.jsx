@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import '../css/generalModulos.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from '../components/modalMessage';
@@ -93,11 +92,10 @@ const AdminPermisos = () => {
 
   const onClose = () => {
     setModalOpen(false);
-    setModalMessageOpen(false);
   };
 
   const handleBackgroundClick = (e) => {
-    if (e.target.className === 'modal') {
+    if (e.target.classList.contains('modalx')) {
       onClose();
     }
   };
@@ -316,76 +314,74 @@ const AdminPermisos = () => {
             </div>
           </div>
           {/* Modal de edición de permisos */}
-          {modalOpen && (
-            <div className="modal" style={{ zIndex: 2000 }} onClick={handleBackgroundClick}>
-              <div className="modal__container" style={{ maxWidth: 480, width: '95%' }}>
-                <div className='modal__close'>
-                  <img src={imgCerrar} alt="Cerrar" onClick={onClose} />
-                </div>
-                <div className="modal__header" style={{ textAlign: 'center', marginBottom: 18 }}>
-                  <h2 className="modal__title" style={{ color: '#6b76a0', fontWeight: 'bold', fontSize: 18 }}>
-                    Permisos: {selectedGroup?.grupo}
-                  </h2>
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <input
-                    type="text"
-                    placeholder="Buscar permiso"
-                    value={searchPermiso}
-                    onChange={e => setSearchPermiso(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: 24,
-                      border: '1px solid #a191c5',
-                      fontSize: 15,
-                      marginBottom: 8
-                    }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12, color: '#333', fontSize: 15 }}>
-                  Seleccione los permisos que desea agregar al grupo
-                </div>
-                <div style={{
-                  border: '1px solid #a191c5',
-                  borderRadius: 24,
-                  padding: 18,
-                  maxHeight: 320,
-                  overflowY: 'auto',
-                  marginBottom: 18
-                }}>
-                  {filteredPermisos.map((permiso) => (
-                    <div key={permiso.id} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                      <input
-                        type="checkbox"
-                        checked={checkedPermisos.includes(permiso.id)}
-                        onChange={() => handleCheckPermiso(permiso.id)}
-                        style={{ marginRight: 10, width: 18, height: 18 }}
-                        id={`permiso-${permiso.id}`}
-                      />
-                      <label htmlFor={`permiso-${permiso.id}`} style={{ fontSize: 16, cursor: 'pointer' }}>{permiso.nombre}</label>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    className="sync__button"
-                    style={{
-                      background: '#a191c5',
-                      color: '#fff',
-                      fontWeight: 'bold',
-                      fontSize: 16,
-                      borderRadius: 8,
-                      padding: '8px 24px'
-                    }}
-                    onClick={handleGuardarCambios}
-                  >
-                    Guardar cambios
-                  </button>
-                </div>
+          <div className={`modal modalx ${modalOpen ? 'modalx--visible' : ''}`} style={{ zIndex: 2000 }} onClick={handleBackgroundClick}>
+            <div className="modal__container" style={{ maxWidth: 480, width: '95%' }}>
+              <div className='modal__close'>
+                <img src={imgCerrar} alt="Cerrar" onClick={onClose} />
+              </div>
+              <div className="modal__header" style={{ textAlign: 'center', marginBottom: 18 }}>
+                <h2 className="modal__title" style={{ color: '#6b76a0', fontWeight: 'bold', fontSize: 18 }}>
+                  Permisos: {selectedGroup?.grupo}
+                </h2>
+              </div>
+              <div style={{ marginBottom: 12 }}>
+                <input
+                  type="text"
+                  placeholder="Buscar permiso"
+                  value={searchPermiso}
+                  onChange={e => setSearchPermiso(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    borderRadius: 24,
+                    border: '1px solid #8f8f9c',
+                    fontSize: 15,
+                    marginBottom: 8
+                  }}
+                />
+              </div>
+              <div style={{ marginBottom: 12, color: '#333', fontSize: 15 }}>
+                Seleccione los permisos que desea agregar al grupo
+              </div>
+              <div style={{
+                border: '1px solid #8f8f9c',
+                borderRadius: 24,
+                padding: 18,
+                maxHeight: 320,
+                overflowY: 'auto',
+                marginBottom: 18
+              }}>
+                {filteredPermisos.map((permiso) => (
+                  <div key={permiso.id} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={checkedPermisos.includes(permiso.id)}
+                      onChange={() => handleCheckPermiso(permiso.id)}
+                      style={{ marginRight: 10, width: 18, height: 18 }}
+                      id={`permiso-${permiso.id}`}
+                    />
+                    <label htmlFor={`permiso-${permiso.id}`} style={{ fontSize: 16, cursor: 'pointer' }}>{permiso.nombre}</label>
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  className="sync__button"
+                  style={{
+                    background: '#a191c5',
+                    color: '#fff',
+                    fontWeight: 'bold',
+                    fontSize: 16,
+                    borderRadius: 8,
+                    padding: '8px 24px'
+                  }}
+                  onClick={handleGuardarCambios}
+                >
+                  Guardar cambios
+                </button>
               </div>
             </div>
-          )}
+          </div>
           {/* Modal de mensaje */}
           <ModalMessage
             isOpen={modalMessageOpen}
@@ -393,6 +389,7 @@ const AdminPermisos = () => {
             message={modalMessage}
             textBtn1="Aceptar"
             btn1={() => setModalMessageOpen(false)}
+            disable={false}
           />
         </main>
       </div>
