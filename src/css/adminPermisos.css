@@ -1,0 +1,201 @@
+.permits__title{
+    color: #6b76a0;
+    font-size: 15px;
+    font-weight: bold;
+    font-family: Arial, sans-serif;
+    margin: 2px 0 18px;
+}
+
+.adminpermisos__tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 18px;
+}
+
+.adminpermisos__tab-btn {
+  border: 1px solid #8f8f9c;
+  padding: 5px 18px 5px 12px;
+  font-weight: bold;
+  font-size: 14px;
+  position: relative;
+  outline: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  background: #fff;
+  color: #22223b;
+  border-radius: 0;
+  border-bottom: 1px solid #8f8f9c;
+  z-index: 1;
+  box-shadow: none;
+}
+
+.adminpermisos__tab-btn:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.adminpermisos__tab-btn:last-child {
+  border-radius: 0 8px 8px 0;
+  border-left: none;
+}
+
+.adminpermisos__tab-btn.active {
+  color: #6d28d9;
+  border-bottom: 3px solid #a191c5;
+  z-index: 2;
+  box-shadow: 0 2px 0 0 #a191c5;
+}
+
+.adminpermisos__tab-icon {
+  font-size: 18px;
+}
+
+.adminpermisos__searchbar {
+  width: 270px;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.adminpermisos__input-search {
+  width: 100%;
+  height: 32px;
+  padding: 6px 32px 6px 12px;
+  border-radius: 16px;
+  border: 1px solid #8f8f9c;
+  font-size: 13px;
+  background: #fff;
+}
+
+.adminpermisos__search-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #a191c5;
+  font-size: 15px;
+}
+
+/* Tablas y etiquetas de permisos */
+.adminpermisos__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.adminpermisos__table thead tr {
+  background: #f3f4f6;
+}
+
+.adminpermisos__table th,
+.adminpermisos__table td {
+  padding: 8px 22px; /* Aumenta el espacio horizontal entre columnas */
+  font-size: 14px;
+  text-align: left;
+}
+
+.adminpermisos__table-row {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.adminpermisos__permiso-label {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 14px;
+  display: inline-block;
+  margin-right: 5px;
+  margin-bottom: 5px;
+}
+
+.adminpermisos__usuario-label {
+  font-size: 14px;
+}
+
+.adminpermisos__table-cell--bold {
+  font-weight: bold;
+}
+.adminpermisos__edit-icon {
+  cursor: pointer;
+  vertical-align: middle;
+}
+.adminpermisos__img-edit {
+  width: 20px;
+  vertical-align: middle;
+  margin-bottom: 12px;
+}
+.adminpermisos__permisos-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 8px;
+}
+
+/* --- Modal de edición de permisos --- */
+.adminpermisos__modal-container {
+  max-width: 480px;
+  width: 95%;
+}
+
+.adminpermisos__modal-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.adminpermisos__modal-title {
+  color: #6b76a0;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.adminpermisos__modal-search {
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.adminpermisos__modal-input-search {
+  width: 100%;
+  padding: 6px 32px 6px 12px;
+  border-radius: 16px;
+  border: 1px solid #8f8f9c;
+  font-size: 15px;
+  background: #fff;
+}
+
+.adminpermisos__modal-desc {
+  margin-bottom: 12px;
+  color: #333;
+  font-size: 15px;
+}
+
+.adminpermisos__modal-list {
+  border: 1px solid #8f8f9c;
+  border-radius: 24px;
+  padding: 18px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: 18px;
+}
+
+.adminpermisos__modal-list-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.adminpermisos__checkbox {
+  margin-right: 10px;
+  width: 18px;
+  height: 18px;
+}
+
+.adminpermisos__checkbox-label {
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.adminpermisos__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -31,10 +31,10 @@ const Sidebar = () => {
         { pathString: '/executeStoreProcedure', icon: GrCycle, text: 'Ejecutar procesos', checkPathAgainst: '/executeStoreProcedure', disabledCondition: syncInProgress },
         { pathString: '/sincronizacion', icon: BsCloudUpload, text: 'Sincronización', checkPathAgainst: '/sincronizacion', disabledCondition: ProcessInProgress },
         { pathString: '/adminVariables', icon: BsFileEarmarkText, text: 'Admin. variables', checkPathAgainst: '/adminVariables' },
-        { pathString: '/editorDeRegistros', icon: FiEdit3, text: 'Editor de registros', checkPathAgainst: '/editorDeRegistros', disabledCondition: syncInProgress },
-        { pathString: '/cargarInformacion', icon: GrDocument, text: 'Carga de registros', checkPathAgainst: '/cargarInformacion' },
-        { pathString: '/administradorCatalogos', icon: ImTable2, text: 'Admin. catálogos', checkPathAgainst: '/administradorCatalogos', disabledCondition: ProcessInProgress },
-        { pathString: '/registroLogs', icon: BiNotepad, text: 'Logs', checkPathAgainst: '/registroLogs' },
+        // { pathString: '/editorDeRegistros', icon: FiEdit3, text: 'Editor de registros', checkPathAgainst: '/editorDeRegistros', disabledCondition: syncInProgress },
+        // { pathString: '/cargarInformacion', icon: GrDocument, text: 'Carga de registros', checkPathAgainst: '/cargarInformacion' },
+        // { pathString: '/administradorCatalogos', icon: ImTable2, text: 'Admin. catálogos', checkPathAgainst: '/administradorCatalogos', disabledCondition: ProcessInProgress },
+        // { pathString: '/registroLogs', icon: BiNotepad, text: 'Logs', checkPathAgainst: '/registroLogs' },
         { pathString: '/adminPermisos', icon: BiNotepad, text: 'Administración', checkPathAgainst: '/adminPermisos' },
     ];
 

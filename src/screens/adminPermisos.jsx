@@ -11,6 +11,8 @@ import {
   obtenerPermisosConGrupos,
   actualizarPermisosGrupo
 } from '../api/adminPermisos';
+import LoadingSpinner from '../components/loading';
+import '../css/adminPermisos.css';
 
 const AdminPermisos = () => {
   const [tab, setTab] = useState('asignaciones');
@@ -20,6 +22,8 @@ const AdminPermisos = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState('');
   const [modalMessageOpen, setModalMessageOpen] = useState(false);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   // Modal permisos
   const [searchPermiso, setSearchPermiso] = useState('');
@@ -32,15 +36,16 @@ const AdminPermisos = () => {
 
   // Cargar datos al iniciar
   useEffect(() => {
-    obtenerGruposUsuariosPermisos().then(res => {
-      setGroups(res?.grupos || []);
-    });
-    obtenerPermisos().then(res => {
-      setAllPermisos(res?.permisos || []);
-    });
-    obtenerPermisosConGrupos().then(res => {
-      setPermisosDetalle(res?.permisos || []);
-    });
+    const fetchData = async () => {
+      setLoading(true);
+      await Promise.all([
+        obtenerGruposUsuariosPermisos().then(res => setGroups(res?.grupos || [])),
+        obtenerPermisos().then(res => setAllPermisos(res?.permisos || [])),
+        obtenerPermisosConGrupos().then(res => setPermisosDetalle(res?.permisos || [])),
+      ]);
+      setLoading(false);
+    };
+    fetchData();
   }, []);
 
   // Abrir modal de edición de permisos
@@ -52,6 +57,8 @@ const AdminPermisos = () => {
 
   // Guardar cambios de permisos
   const handleGuardarCambios = async () => {
+    setConfirmModalOpen(false);
+    setLoading(true);
     await actualizarPermisosGrupo({
       grupo_id: selectedGroup.grupo,
       permisos: checkedPermisos
@@ -64,6 +71,7 @@ const AdminPermisos = () => {
     setGroups(resGrupos?.grupos || []);
     setPermisosDetalle(resPermisosConGrupos?.permisos || []);
     setModalOpen(false);
+    setLoading(false);
     setModalMessage('Permisos actualizados correctamente');
     setModalMessageOpen(true);
   };
@@ -100,6 +108,86 @@ const AdminPermisos = () => {
     }
   };
 
+  const renderVariablesContent = () => {
+    if (tab === 'asignaciones') {
+      return (
+        <table className="adminpermisos__table">
+          <thead>
+            <tr>
+              <th>Grupo</th>
+              <th>Usuarios</th>
+              <th>Permisos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredGroups.map(group => (
+              <tr key={group.grupo} className="adminpermisos__table-row">
+                <td className="adminpermisos__table-cell adminpermisos__table-cell--bold">{group.grupo}</td>
+                <td className="adminpermisos__table-cell">
+                  {group.usuarios.map((u, i) => (
+                    <div key={i} className="adminpermisos__usuario-label">{u}</div>
+                  ))}
+                </td>
+                <td className="adminpermisos__table-cell">
+                  <span
+                    className="adminpermisos__edit-icon"
+                    onClick={() => handleEditPermisos(group)}
+                  >
+                    <img src={imgEdit} alt="Editar" className="adminpermisos__img-edit" />
+                  </span>
+                  <div className="adminpermisos__permisos-list">
+                    {group.permisos.map((permiso, i) => (
+                      <span
+                        key={i}
+                        className="adminpermisos__permiso-label"
+                      >
+                        {permiso.nombre}
+                      </span>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+    if (tab === 'permisos') {
+      return (
+        <table className="adminpermisos__table">
+          <thead>
+            <tr>
+              <th>Permiso</th>
+              <th>Descripción</th>
+              <th>Grupos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredPermisosDetalle.map((permiso) => (
+              <tr key={permiso.id} className="adminpermisos__table-row">
+                <td className="adminpermisos__table-cell adminpermisos__table-cell--bold">{permiso.nombre}</td>
+                <td className="adminpermisos__table-cell adminpermisos__table-cell--desc">{permiso.descripcion}</td>
+                <td className="adminpermisos__table-cell">
+                  <div className="adminpermisos__permisos-list">
+                    {permiso.grupos.map((g, i) => (
+                      <span
+                        key={i}
+                        className="adminpermisos__permiso-label"
+                      >
+                        {g}
+                      </span>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+    return null;
+  };
+
   return (
     <div className="app-container">
       <Header />
@@ -107,275 +195,104 @@ const AdminPermisos = () => {
         <Sidebar />
         <main className="main-content">
           <div className="content_base">
-            <div style={{ width: '100%' }}>
-              <h2 style={{ color: '#6b76a0', fontSize: 18, fontWeight: 'bold', marginBottom: 18 }}>Panel de administración</h2>
+            <div>
+              <h2 className="permits__title">Panel de administración</h2>
               {/* Tabs */}
-              <div style={{ display: 'flex', gap: 0, marginBottom: 18 }}>
+              <div className="adminpermisos__tabs">
                 <button
-                  className="tab-btn"
-                  style={{
-                    border: '1px solid #8f8f9c',
-                    // borderRight: 'none',
-                    borderRadius: '8px 0 0 8px',
-                    padding: '7px 28px 7px 18px',
-                    background: tab === 'asignaciones' ? '#fff' : '#fff',
-                    color: tab === 'asignaciones' ? '#6d28d9' : '#22223b',
-                    fontWeight: 'bold',
-                    fontSize: 16,
-                    position: 'relative',
-                    outline: 'none',
-                    boxShadow: tab === 'asignaciones' ? '0 2px 0 0 #a191c5' : 'none',
-                    borderBottom: tab === 'asignaciones' ? '3px solid #a191c5' : '1px solid #8f8f9c',
-                    zIndex: tab === 'asignaciones' ? 2 : 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    cursor: 'pointer'
-                  }}
+                  className={`tab-btn adminpermisos__tab-btn ${tab === 'asignaciones' ? 'active' : ''}`}
                   onClick={() => setTab('asignaciones')}
                 >
-                  <FaLink style={{ fontSize: 18 }} />
+                  <FaLink className="adminpermisos__tab-icon" />
                   Asignaciones
                 </button>
                 <button
-                  className="tab-btn"
-                  style={{
-                    border: '1px solid #8f8f9c',
-                    borderLeft: 'none',
-                    borderRadius: '0 8px 8px 0',
-                    padding: '7px 28px 7px 18px',
-                    background: tab === 'permisos' ? '#fff' : '#fff',
-                    color: tab === 'permisos' ? '#6d28d9' : '#22223b',
-                    fontWeight: 'bold',
-                    fontSize: 16,
-                    position: 'relative',
-                    outline: 'none',
-                    boxShadow: tab === 'permisos' ? '0 2px 0 0 #a191c5' : 'none',
-                    borderBottom: tab === 'permisos' ? '3px solid #a191c5' : '1px solid #8f8f9c',
-                    zIndex: tab === 'permisos' ? 2 : 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    cursor: 'pointer'
-                  }}
+                  className={`tab-btn adminpermisos__tab-btn ${tab === 'permisos' ? 'active' : ''}`}
                   onClick={() => setTab('permisos')}
                 >
-                  <FaShieldAlt style={{ fontSize: 18 }} />
+                  <FaShieldAlt className="adminpermisos__tab-icon" />
                   Permisos
                 </button>
               </div>
               {/* Barra de búsqueda */}
               {tab === 'asignaciones' && (
-                <div style={{ marginBottom: 18, position: 'relative', width: 340 }}>
+                <div className="adminpermisos__searchbar">
                   <input
                     type="text"
-                    placeholder="Buscar Grupo"
+                    placeholder="Buscar grupo"
                     value={searchGroup}
                     onChange={e => setSearchGroup(e.target.value)}
-                    style={{
-                      width: '100%',
-                      height: 40,
-                      padding: '8px 38px 8px 16px',
-                      borderRadius: 24,
-                      border: '1px solid #8f8f9c',
-                      fontSize: 15,
-                      background: '#fff'
-                    }}
+                    className="adminpermisos__input-search"
                   />
-                  <FaSearch style={{
-                    position: 'absolute',
-                    right: 16,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#a191c5',
-                    fontSize: 18,
-                  }} />
-                  <br />
+                  <FaSearch className="adminpermisos__search-icon" />
                 </div>
               )}
               {tab === 'permisos' && (
-                <div style={{ marginBottom: 18, position: 'relative', width: 340 }}>
+                <div className="adminpermisos__searchbar">
                   <input
                     type="text"
-                    placeholder="Buscar Permiso"
+                    placeholder="Buscar permiso"
                     value={searchPermisoTab}
                     onChange={e => setSearchPermisoTab(e.target.value)}
-                    style={{
-                      width: '100%',
-                      height: 40,
-                      padding: '8px 38px 8px 16px',
-                      borderRadius: 24,
-                      border: '1px solid #8f8f9c',
-                      fontSize: 15,
-                      background: '#fff'
-                    }}
+                    className="adminpermisos__input-search"
                   />
-                  <FaSearch style={{
-                    position: 'absolute',
-                    right: 16,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#a191c5',
-                    fontSize: 18
-                  }} />
+                  <FaSearch className="adminpermisos__search-icon" />
                 </div>
               )}
-              {/* Sección de asignaciones */}
-              {tab === 'asignaciones' && (
-                <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff', borderRadius: 8 }}>
-                  <thead>
-                    <tr style={{ background: '#f3f4f6' }}>
-                      <th style={{ padding: 12, textAlign: 'left' }}>Grupo</th>
-                      <th style={{ padding: 12, textAlign: 'left' }}>Usuarios</th>
-                      <th style={{ padding: 12, textAlign: 'left' }}>Permisos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredGroups.map(group => (
-                      <tr key={group.grupo} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                        <td style={{ padding: 12, fontWeight: 'bold' }}>{group.grupo}</td>
-                        <td style={{ padding: 12 }}>
-                          {group.usuarios.map((u, i) => (
-                            <div key={i} style={{ fontSize: 14 }}>{u}</div>
-                          ))}
-                        </td>
-                        <td style={{ padding: 12 }}>
-                          <span
-                            style={{
-                              cursor: 'pointer',
-                              verticalAlign: 'middle'
-                            }}
-                            onClick={() => handleEditPermisos(group)}
-                          >
-                            <img src={imgEdit} alt="Editar" style={{ width: 20, verticalAlign: 'middle', marginBottom: 10 }} />
-                          </span>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 8px' }}>
-                            {group.permisos.map((permiso, i) => (
-                              <span
-                                key={i}
-                                style={{
-                                  background: '#ede9fe',
-                                  color: '#6d28d9',
-                                  borderRadius: 8,
-                                  padding: '3px 10px',
-                                  fontSize: 14,
-                                  display: 'inline-block',
-                                }}
-                              >
-                                {permiso.nombre}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              {/* Sección de permisos */}
-              {tab === 'permisos' && (
-                <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff', borderRadius: 8 }}>
-                  <thead>
-                    <tr style={{ background: '#f3f4f6' }}>
-                      <th style={{ padding: 12, textAlign: 'left' }}>Permiso</th>
-                      <th style={{ padding: 12, textAlign: 'left' }}>Descripción</th>
-                      <th style={{ padding: 12, textAlign: 'left' }}>Grupos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredPermisosDetalle.map((permiso) => (
-                      <tr key={permiso.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                        <td style={{ padding: 12, fontWeight: 'bold' }}>{permiso.nombre}</td>
-                        <td style={{ padding: 12, fontSize: 15 }}>{permiso.descripcion}</td>
-                        <td style={{ padding: 12 }}>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 8px' }}>
-                            {permiso.grupos.map((g, i) => (
-                              <span
-                                key={i}
-                                style={{
-                                  background: '#ede9fe',
-                                  color: '#6d28d9',
-                                  borderRadius: 8,
-                                  padding: '3px 10px',
-                                  fontSize: 14,
-                                  display: 'inline-block'
-                                }}
-                              >
-                                {g}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              {loading ? (
+                <div className="flex justify-center items-center h-40">
+                  <LoadingSpinner />
+                </div>
+              ) : (
+                renderVariablesContent()
               )}
             </div>
           </div>
           {/* Modal de edición de permisos */}
           <div className={`modal modalx ${modalOpen ? 'modalx--visible' : ''}`} style={{ zIndex: 2000 }} onClick={handleBackgroundClick}>
-            <div className="modal__container" style={{ maxWidth: 480, width: '95%' }}>
+            <div className="modal__container adminpermisos__modal-container">
               <div className='modal__close'>
                 <img src={imgCerrar} alt="Cerrar" onClick={onClose} />
               </div>
-              <div className="modal__header" style={{ textAlign: 'center', marginBottom: 18 }}>
-                <h2 className="modal__title" style={{ color: '#6b76a0', fontWeight: 'bold', fontSize: 18 }}>
+              <div className="modal__header adminpermisos__modal-header">
+                <h2 className="modal__title adminpermisos__modal-title">
                   Permisos: {selectedGroup?.grupo}
                 </h2>
               </div>
-              <div style={{ marginBottom: 12 }}>
+              <div className="adminpermisos__modal-search">
                 <input
                   type="text"
                   placeholder="Buscar permiso"
                   value={searchPermiso}
                   onChange={e => setSearchPermiso(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: 24,
-                    border: '1px solid #8f8f9c',
-                    fontSize: 15,
-                    marginBottom: 8
-                  }}
+                  className="adminpermisos__modal-input-search"
                 />
+                <FaSearch className="adminpermisos__search-icon" />
               </div>
-              <div style={{ marginBottom: 12, color: '#333', fontSize: 15 }}>
+              <div className="adminpermisos__modal-desc">
                 Seleccione los permisos que desea agregar al grupo
               </div>
-              <div style={{
-                border: '1px solid #8f8f9c',
-                borderRadius: 24,
-                padding: 18,
-                maxHeight: 320,
-                overflowY: 'auto',
-                marginBottom: 18
-              }}>
+              <div className="adminpermisos__modal-list">
                 {filteredPermisos.map((permiso) => (
-                  <div key={permiso.id} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+                  <div key={permiso.id} className="adminpermisos__modal-list-item">
                     <input
                       type="checkbox"
                       checked={checkedPermisos.includes(permiso.id)}
                       onChange={() => handleCheckPermiso(permiso.id)}
-                      style={{ marginRight: 10, width: 18, height: 18 }}
+                      className="adminpermisos__checkbox"
                       id={`permiso-${permiso.id}`}
                     />
-                    <label htmlFor={`permiso-${permiso.id}`} style={{ fontSize: 16, cursor: 'pointer' }}>{permiso.nombre}</label>
+                    <label htmlFor={`permiso-${permiso.id}`} className="adminpermisos__checkbox-label">{permiso.nombre}</label>
                   </div>
                 ))}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="adminpermisos__modal-actions">
                 <button
                   className="sync__button"
-                  style={{
-                    background: '#a191c5',
-                    color: '#fff',
-                    fontWeight: 'bold',
-                    fontSize: 16,
-                    borderRadius: 8,
-                    padding: '8px 24px'
+                  onClick={() => {
+                    setConfirmModalOpen(true);
+                    onClose();
                   }}
-                  onClick={handleGuardarCambios}
                 >
                   Guardar cambios
                 </button>
@@ -390,6 +307,17 @@ const AdminPermisos = () => {
             textBtn1="Aceptar"
             btn1={() => setModalMessageOpen(false)}
             disable={false}
+          />
+          {/* Modal de confirmación */}
+          <ModalMessage
+            isOpen={confirmModalOpen}
+            onClose={() => setConfirmModalOpen(false)}
+            message="Presiona <strong>Continuar</strong> para confirmar que deseas guardar los cambios"
+            textBtn1="Continuar"
+            textBtn2="Cancelar"
+            btn1={handleGuardarCambios}
+            btn2={() => setConfirmModalOpen(false)}
+            disable={loading}
           />
         </main>
       </div>
