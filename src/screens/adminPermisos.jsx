@@ -195,7 +195,7 @@ const AdminPermisos = () => {
         <Sidebar />
         <main className="main-content">
           <div className="content_base">
-            <div>
+            <div style={{ width: '100%' }}>
               <h2 className="permits__title">Panel de administración</h2>
               {/* Tabs */}
               <div className="adminpermisos__tabs">

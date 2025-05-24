@@ -90,7 +90,7 @@
 
 .adminpermisos__table th,
 .adminpermisos__table td {
-  padding: 8px 22px; /* Aumenta el espacio horizontal entre columnas */
+  padding: 10px 22px; /* Aumenta el espacio horizontal entre columnas */
   font-size: 14px;
   text-align: left;
 }
