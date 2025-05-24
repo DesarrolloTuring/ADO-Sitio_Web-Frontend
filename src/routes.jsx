@@ -1,7 +1,6 @@
-import React from 'react'; // Necesario si usas JSX
+import React from 'react';
 import { Navigate } from 'react-router-dom';
 
-// Importa tus componentes de pantalla
 import ExecuteProcess from "./screens/executeProcess";
 import AdministradorCatalogos from "./screens/administradorCatalogos";
 import CargarInformacion from "./screens/cargarInformacion";
@@ -12,16 +11,18 @@ import AdminPermisos from "./screens/adminPermisos";
 import AdminVariables from "./screens/adminVariables";
 import Home from "./screens/home";
 import Login from './screens/login';
-
 import ProtectedRoute from './components/protectedRoute';
+
+export const contextpath = 'sitiowebFront';
+export const withContext = (route) => `/${contextpath}${route}`;
 
 const appRoutes = [
   {
     path: '/',
-    element: <Navigate to="/login" replace />,
+    element: <Navigate to={withContext('/login')} replace />,
   },
   {
-    path: '/login',
+    path: withContext('/login'),
     element: (
       <ProtectedRoute>
         <Login />
@@ -29,7 +30,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/home',
+    path: withContext('/home'),
     element: (
       <ProtectedRoute>
         <Home />
@@ -37,7 +38,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/executeStoreProcedure',
+    path: withContext('/executeStoreProcedure'),
     element: (
       <ProtectedRoute>
         <ExecuteProcess />
@@ -45,7 +46,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/sincronizacion',
+    path: withContext('/sincronizacion'),
     element: (
       <ProtectedRoute>
         <Sincronizacion />
@@ -53,7 +54,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/adminVariables',
+    path: withContext('/adminVariables'),
     element: (
       <ProtectedRoute>
         <AdminVariables />
@@ -61,7 +62,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/administradorCatalogos',
+    path: withContext('/administradorCatalogos'),
     element: (
       <ProtectedRoute>
         <AdministradorCatalogos />
@@ -69,7 +70,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/cargarInformacion',
+    path: withContext('/cargarInformacion'),
     element: (
       <ProtectedRoute>
         <CargarInformacion />
@@ -77,7 +78,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/editorDeRegistros',
+    path: withContext('/editorDeRegistros'),
     element: (
       <ProtectedRoute>
         <EditorDeRegistros />
@@ -85,7 +86,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/registroLogs',
+    path: withContext('/registroLogs'),
     element: (
       <ProtectedRoute>
         <RegistroLogs />
@@ -93,7 +94,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/adminPermisos',
+    path: withContext('/adminPermisos'),
     element: (
       <ProtectedRoute>
         <AdminPermisos />

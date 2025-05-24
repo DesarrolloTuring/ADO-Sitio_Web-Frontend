@@ -65,7 +65,9 @@ const AdminPermisos = () => {
     setPermisosDetalle(resPermisosConGrupos?.permisos || []);
     setModalOpen(false);
     setModalMessage('Permisos actualizados correctamente');
-    setModalMessageOpen(true);
+    setTimeout(() => {
+      setModalMessageOpen(true);
+    }, 300); // tiempo de la animación de cierre
   };
 
   // Checkbox permisos

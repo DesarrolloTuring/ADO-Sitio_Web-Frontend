@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useState } from 'react'; 
 import { useAuth } from '../context/AuthContext';
+import { withContext } from '../routes';
 
 const Header = () => {
     const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
@@ -12,7 +13,7 @@ const Header = () => {
     const { logout } = useAuth();
 
     const handleNavigate = () => {
-        navigate('/home')
+        navigate(withContext('/home'));
     }
 
     const wrapSidebar = () => {

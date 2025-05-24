@@ -13,7 +13,8 @@ export const ProcessProvider = ({ children }) => {
   const [disabled, setDisabled] = useState(false);
   const eventSourceRef = useRef(null);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL;
+  const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
+  
   useEffect(() => {
     return () => {
       if (eventSourceRef.current) {
