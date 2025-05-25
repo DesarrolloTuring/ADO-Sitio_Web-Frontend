@@ -10,6 +10,7 @@ import imgFlecha from '../assets/images/flecha-abajo.png';
 import ModalProgress from '../components/modalProgress';
 import { useSync } from '../hooks/contextSync';
 import LoadingSpinner from '../components/loading';
+import { useAuth } from '../context/AuthContext';
 
 const Sincronizacion = () => {
     // Estados del componente
@@ -36,6 +37,7 @@ const Sincronizacion = () => {
     const [loading, setLoading] = useState(false);
     const [typeTables, setTypeTables] = useState([]);
     const [listTables, setListTables] = useState([]);
+    const { user } = useAuth();
 
     // Obtener estados y funciones del contexto de sincronización actualizado
     const {
@@ -55,7 +57,6 @@ const Sincronizacion = () => {
                 if (data.error) {
                     throw new Error(data.error);
                 }
-
                 console.log('Tipo de tablas:', data);
                 setTypeTables(data); // Guardar los datos en el estado
             } catch (error) {
@@ -325,7 +326,7 @@ const Sincronizacion = () => {
             : [];
 
         const syncParams = {
-            clientId: 'gera35san@gmail.com',
+            clientId: user.email,
             tableType: selectedTableType,
             selectionType,
             syncType,

@@ -1,10 +1,12 @@
 // src/components/ProtectedRoute.js
 import React, { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import PageError from '../screens/pageError';
+import NotFound from '../screens/error404';
+import { Navigate } from 'react-router-dom';
 
 const ProtectedRoute = ({ children, requiredPermissions }) => {
   const { isAuthenticated, isLoading, login, user } = useAuth();
+  
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -32,12 +34,7 @@ const ProtectedRoute = ({ children, requiredPermissions }) => {
     if (!hasAllPermissions) {
       // Si el usuario tiene permisos, pero no los específicos para *esta* ruta,
       // muestra un mensaje de "no encontrado" en la URL actual.
-      return (
-        <div style={{ padding: '20px', textAlign: 'center', marginTop: '50px' }}>
-          <h1>Página no encontrada</h1>
-          <p>La URL solicitada no fue encontrada en este servidor o no tienes los permisos específicos necesarios para acceder a este recurso.</p>
-        </div>
-      );
+      return <NotFound />;
     }
   }
 

@@ -13,6 +13,7 @@ import imgAdd from "../assets/images/add.png"
 import imgMenos from "../assets/images/menos.png";
 import { useProcess } from '../hooks/contextProcess';
 import LoadingSpinner from '../components/loading';
+import { useAuth } from '../context/AuthContext';
 
 const ExecuteProcess = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,6 +37,8 @@ const ExecuteProcess = () => {
     const [extractionOptions, setExtractionOptions] = useState([]); // Opciones de tipo de extracción
     const [loadOptions, setLoadOptions] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
+
+    const { user } = useAuth();
 
 
     const {
@@ -264,7 +267,7 @@ const ExecuteProcess = () => {
         }
 
         const data = {
-            clientId: 'gera35san@gmail.com',
+            clientId: user.email,
             selectedProcess,
             selectedTable: selectedTable === "todas" ? tablasExtraccion : selectedTable,
             extractionType,

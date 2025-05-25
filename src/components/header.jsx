@@ -2,14 +2,14 @@ import '../css/Header.css';
 import LogoAdo from '../assets/images/logo-ado.png';
 import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../hooks/sidebarContext';
-import { useState } from 'react'; 
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
 const Header = () => {
     const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
     const [showLogout, setShowLogout] = useState(false);
     const navigate = useNavigate();
-    const { logout } = useAuth();
+    const { logout, user } = useAuth();
 
     const handleNavigate = () => {
         navigate('/home')
@@ -59,9 +59,9 @@ const Header = () => {
             </div>
             <h1 className='header__title'>Sitio Web Administrador de Tableau</h1>
             <div className="header__logo-wrapper">
-                
-                <div 
-                    className="header__logo-container" 
+
+                <div
+                    className="header__logo-container"
                     onClick={() => setShowLogout(!showLogout)}
                 >
                     <img
@@ -70,9 +70,11 @@ const Header = () => {
                         alt="Logo ADO"
                     />
                 </div>
-                <div className={`header__logout-menu ${showLogout ? 'show' : ''}`}>
+                <div className={`header__logout-menu ${showLogout ? 'show' : ''} flex gap-2 text-sm`}>
+                    <span className="text-black whitespace-nowrap">{user?.email}</span>
                     <button onClick={handleLogout}>Cerrar sesión</button>
                 </div>
+
             </div>
         </header>
     );

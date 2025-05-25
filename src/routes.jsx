@@ -11,7 +11,7 @@ import AdminPermisos from "./screens/adminPermisos";
 import AdminVariables from "./screens/adminVariables";
 import Home from "./screens/home";
 import Login from './screens/login';
-import PageError from './screens/pageError';
+import Unauthorized from './screens/errorUnauthorized';
 import ProtectedRoute from './components/protectedRoute';
 
 const appRoutes = [
@@ -38,7 +38,7 @@ const appRoutes = [
   {
     path: '/unauthorized',
     element: (
-        <PageError />
+        <Unauthorized />
     ),
   },
   {
@@ -65,46 +65,47 @@ const appRoutes = [
       </ProtectedRoute>
     ),
   },
-  // {
-  //   path: '/administradorCatalogos',
-  //   element: (
-  //     <ProtectedRoute>
-  //       <AdministradorCatalogos />
-  //     </ProtectedRoute>
-  //   ),
-  // },
-  // {
-  //   path: '/cargarInformacion',
-  //   element: (
-  //     <ProtectedRoute>
-  //       <CargarInformacion />
-  //     </ProtectedRoute>
-  //   ),
-  // },
-  // {
-  //   path: '/editorDeRegistros',
-  //   element: (
-  //     <ProtectedRoute>
-  //       <EditorDeRegistros />
-  //     </ProtectedRoute>
-  //   ),
-  // },
-  // {
-  //   path: '/registroLogs',
-  //   element: (
-  //     <ProtectedRoute>
-  //       <RegistroLogs />
-  //     </ProtectedRoute>
-  //   ),
-  },
   {
     path: '/adminPermisos',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['Administración']}>
         <AdminPermisos />
       </ProtectedRoute>
     ),
-  // }
+  },
+
+  {
+    path: '/administradorCatalogos',
+    element: (
+      <ProtectedRoute>
+        <AdministradorCatalogos />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/cargarInformacion',
+    element: (
+      <ProtectedRoute>
+        <CargarInformacion />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/editorDeRegistros',
+    element: (
+      <ProtectedRoute>
+        <EditorDeRegistros />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/registroLogs',
+    element: (
+      <ProtectedRoute>
+        <RegistroLogs />
+      </ProtectedRoute>
+    ),
+  }
 ];
 
 export default appRoutes;

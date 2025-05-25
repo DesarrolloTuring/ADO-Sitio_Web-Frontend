@@ -1,25 +1,28 @@
-/* Bloque principal */
+/* Header.css */
+
+/* Bloque principal del Header */
 .header {
-  /* background-color: rgba(102, 88, 151, 255); */
   background-color: #5f2167;
   color: white;
-  padding: 0.5rem 9px 0.5rem 9px;
+  padding: 0.5rem 1rem; /* Aumentado un poco el padding lateral */
   display: flex;
   align-items: center;
   justify-content: space-between;
-  position: relative;
+  position: relative; /* Necesario para elementos posicionados absolutamente dentro */
+  height: 60px; /* Altura fija para el header como referencia */
 }
 
-/* Elementos del bloque */
+/* Sección izquierda del Header (iconos de home y sidebar) */
 .header__left {
   display: flex;
   align-items: center;
   gap: 1rem;
+  /* overflow: hidden; */ /* Quitado a menos que sea estrictamente necesario para contenido interno de header__left */
 }
 
 .header__home {
   display: flex;
-  width: 240px;
+  align-items: center; /* Centra los iconos verticalmente */
   gap: 1rem;
 }
 
@@ -27,34 +30,9 @@
   width: 30px;
   height: 30px;
   cursor: pointer;
-}
-
-/* Contenedor del logo */
-.header__logo-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 35px; 
-  height: 35px;
-  border-radius: 50%;
-  border: 1px solid white;
-}
-.header__title {
-  font-size: 16px;
-  font-weight: bold;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-/* Logo dentro del contenedor */
-.header__logo {
-  width: 25px;
-  height: 25px;
-  object-fit: contain;
-}
-
-.header__icon {
+  stroke: currentColor; /* Hereda el color del texto (blanco) */
+  stroke-width: 2;
+  fill: none;
   transition: transform 0.3s ease-in-out;
 }
 
@@ -62,53 +40,97 @@
   transform: rotate(180deg);
 }
 
-.header__logo-container {
-  cursor: pointer;
+/* Título del Header */
+.header__title {
+  font-weight: bold;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%); /* Centrado absoluto horizontal y vertical */
+  white-space: nowrap; 
 }
-/* Wrapper for logo and dropdown */
+
+/* Contenedor del logo y menú desplegable */
 .header__logo-wrapper {
-    position: relative;
+  position: relative; /* Ancla para el menú de logout posicionado absolutamente */
+  display: flex;
+  align-items: center;
 }
 
-/* Logo container modifications */
+/* Contenedor circular del logo */
 .header__logo-container {
-    cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; 
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid white; 
+  cursor: pointer;
+  transition: background-color 0.2s ease; 
 }
 
-/* Logout menu styles */
+.header__logo-container:hover {
+  background-color: rgba(255, 255, 255, 0.1); 
+}
+
+/* Imagen del logo */
+.header__logo {
+  width: 28px; /* Ajustado para el nuevo tamaño del contenedor */
+  height: 28px;
+  object-fit: contain;
+}
+
+/* Estilos para el Menú de Logout */
 .header__logout-menu {
   position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
+  top: calc(100% + 10px); 
+  right: -15px; 
   background-color: white;
-  border-radius: 4px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  border-radius: 6px; 
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); 
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-10px);
-  transition: all 0.3s ease;
-  z-index: 3;
+  transform: translateY(-10px) scale(0.95);
+  transform-origin: top right; 
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease; 
+  z-index: 1000; 
+  display: flex;
+  flex-direction: column;
+  padding: 8px; 
+  min-width: 200px; 
+  overflow: hidden; 
 }
 
 .header__logout-menu.show {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
-  transform: translateX(10px);
+  transform: translateY(0) scale(1);
 }
 
+/* Estilo para el email del usuario en el menú */
+.header__logout-menu span { 
+  white-space: nowrap; 
+  overflow: hidden;
+}
+
+/* Botón dentro del menú de logout */
 .header__logout-menu button {
   display: block;
   width: 100%;
-  padding: 5px 5px;
+  padding: 5px; 
   border: none;
   background: none;
-  color: #333;
+  color: #d32f2f;
+  font-weight: 500; /* Ligeramente más bold */
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
+  border-radius: 4px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .header__logout-menu button:hover {
-  background-color: #f5f5f5;
+  background-color: #ffebee; /* Fondo rojo muy claro al pasar el mouse */
+  color: #c62828; /* Rojo más oscuro al pasar el mouse */
 }

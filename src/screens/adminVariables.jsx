@@ -10,6 +10,7 @@ import LoadingSpinner from '../components/loading';
 import { obtenerVariables, agregarVariable, actualizarVariables, eliminarVariable } from '../api/adminVariables';
 import ModalMessage from '../components/modalMessage';
 import { useVariables } from '../hooks/contextVariables';
+import { useAuth } from '../context/AuthContext';
 
 const AdminVariables = () => {
     const [variables, setVariables] = useState([]);
@@ -24,7 +25,8 @@ const AdminVariables = () => {
     const [deleteVariable, setDeleteVariable] = useState('');
     const [editableFields, setEditableFields] = useState({});
     const [changedVariables, setChangedVariables] = useState([]);
-    const { listVariables, setListVariables } = useVariables();
+    const {setListVariables } = useVariables();
+    const { user } = useAuth();
 
     const inputRefs = useRef({});
 
@@ -360,8 +362,9 @@ const AdminVariables = () => {
                                     ref={el => inputRefs.current[Variable] = el}
                                 />
                                 <div className="flex items-center space-x-1">
-                                    <button
-                                        className="flex items-center justify-center w-6 h-6"
+                                    {user?.permisos?.includes('Editar_Variables') && (
+                                        <button
+                                        className="flex items-center justify-center w-6 h-6 cursor-pointer"
                                         onClick={() => handleEditVariable(Variable)}
                                     >
                                         <img
@@ -370,9 +373,11 @@ const AdminVariables = () => {
                                             className="h-5 w-5"
                                         />
                                     </button>
-                                    <button
+                                    )}
+                                    {user?.permisos?.includes('Eliminar_Variables') && (
+                                        <button
                                         onClick={() => handleOpenModalDelete({ Variable })}
-                                        className="flex items-center justify-center w-6 h-6"
+                                        className="flex items-center justify-center w-6 h-6 cursor-pointer"
                                     >
                                         <img
                                             src={imgDelete}
@@ -380,6 +385,7 @@ const AdminVariables = () => {
                                             className="h-5 w-5"
                                         />
                                     </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -411,7 +417,8 @@ const AdminVariables = () => {
                                     ref={el => inputRefs.current[Variable] = el}
                                 />
                                 <div className="flex items-center flex-shrink-0 space-x-1">
-                                    <button
+                                    {user?.permisos?.includes('Editar_Variables') && (
+                                        <button
                                         className="flex items-center justify-center w-6 h-6  cursor-pointer "
                                         onClick={() => handleEditVariable(Variable)}
                                     >
@@ -421,6 +428,8 @@ const AdminVariables = () => {
                                             className="h-5 w-5"
                                         />
                                     </button>
+                                    )}
+                                    {user?.permisos?.includes('Eliminar_Variables') && (
                                     <button
                                         onClick={() => handleOpenModalDelete({ Variable })}
                                         className="flex items-center justify-center w-6 h-6 cursor-pointer"
@@ -431,6 +440,7 @@ const AdminVariables = () => {
                                             className="h-5 w-5"
                                         />
                                     </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -458,7 +468,7 @@ const AdminVariables = () => {
                                 renderVariablesContent()
                             )}
 
-                            {changedVariables.length > 0 && (
+                            {changedVariables.length > 0 && user?.permisos?.includes('Editar_Variables') &&(
                                 <button
                                     onClick={handleOpenModalUpdate}
                                     className="bg-[#6d28d9] text-white px-3 h-8 flex font-bold rounded text-sm hover:bg-[#5a21b4] w-40 mt-10 flex items-center justify-center self-center"
@@ -467,7 +477,8 @@ const AdminVariables = () => {
                                 </button>
                             )}
 
-                            <div className="mt-10">
+                            {user?.permisos?.includes('Agregar_Variables') && (
+                                <div className="mt-10">
                                 <h3 className="var-title">Agregar variable</h3>
                                 <div className="flex flex-wrap items-center gap-10 mt-2">
                                     <div className="flex items-center gap-3 min-w-0">
@@ -494,6 +505,7 @@ const AdminVariables = () => {
                                     </button>
                                 </div>
                             </div>
+                            )}
                         </div>
                     </div>
                 </main>
