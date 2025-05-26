@@ -12,6 +12,17 @@
   height: 60px; /* Altura fija para el header como referencia */
 }
 
+.unauthenticated-header {
+  background-color: #5f2167;
+  color: white;
+  padding: 0.5rem 1rem; /* Aumentado un poco el padding lateral */
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  position: relative; /* Necesario para elementos posicionados absolutamente dentro */
+  height: 60px; /* Altura fija para el header como referencia */
+}
+
 /* Sección izquierda del Header (iconos de home y sidebar) */
 .header__left {
   display: flex;
@@ -56,6 +67,7 @@
   display: flex;
   align-items: center;
 }
+
 
 /* Contenedor circular del logo */
 .header__logo-container {

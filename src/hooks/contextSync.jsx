@@ -14,7 +14,7 @@ export const SyncProvider = ({ children }) => {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL;
   useEffect(() => {
-    if (!isLoading && isAuthenticated && user && user.permisos && user.permisos.includes("Sincronizar")) {
+    if (user && !isLoading && isAuthenticated && user.permisos && user.permisos.includes("Sincronizar")) {
       return () => {
         if (eventSourceRef.current) {
           eventSourceRef.current.close();

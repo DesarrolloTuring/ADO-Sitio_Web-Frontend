@@ -11,7 +11,7 @@ export const VariablesProvider = ({ children }) => {
 
   useEffect(() => {
     const permisosValidos = ['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']
-    if (isAuthenticated && !isLoading  && user.permisos && user.permisos.length > 0 && user.permisos.some(permiso => permisosValidos.includes(permiso))) {
+    if (isAuthenticated && !isLoading && user && user.permisos && user.permisos.length > 0 && user.permisos.some(permiso => permisosValidos.includes(permiso))) {
       const fetchVariables = async () => {
         try {
           const response = await obtenerVariables();

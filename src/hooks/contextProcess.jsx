@@ -15,7 +15,7 @@ export const ProcessProvider = ({ children }) => {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL;
   useEffect(() => {
-    if(user.permissions && user && user.permissions.includes("Ejecutar_Proceso")) {
+    if( user && user.permissions  && user.permissions.includes("Ejecutar_Proceso")) {
     return () => {
       if (eventSourceRef.current) {
         eventSourceRef.current.close();

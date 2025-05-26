@@ -17,7 +17,13 @@ import ProtectedRoute from './components/protectedRoute';
 const appRoutes = [
   {
     path: '/',
-    element: <Navigate to="/login" replace />,
+    element: 
+    (
+      <ProtectedRoute>
+      <Navigate to="/login" replace />
+      </ProtectedRoute>
+    )
+    
   },
   {
     path: '/login',
