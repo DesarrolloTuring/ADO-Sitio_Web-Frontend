@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import '../css/sidebar.css'; // Asegúrate que la ruta a tu CSS es correcta
+import '../css/sidebar.css'; 
 import { useSidebar } from '../hooks/sidebarContext';
 import { useSync } from '../hooks/contextSync';
 import { useProcess } from '../hooks/contextProcess';
@@ -8,6 +8,8 @@ import { GrCycle, GrDocument } from "react-icons/gr";
 import { BiNotepad } from "react-icons/bi";
 import { FiEdit3 } from "react-icons/fi";
 import { ImTable2 } from "react-icons/im";
+import { useAuth } from '../context/AuthContext';
+import { RiBriefcase4Line } from "react-icons/ri";
 
 const Sidebar = () => {
     const navigate = useNavigate();
@@ -15,9 +17,9 @@ const Sidebar = () => {
     const { isSidebarOpen } = useSidebar();
     const { syncInProgress } = useSync();
     const { ProcessInProgress } = useProcess();
+    const { user } = useAuth(); 
 
     const navigateTo = (path) => {
-        // Tu lógica de navigateTo existente sin cambios
         if (syncInProgress && (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
             return;
         }
@@ -28,15 +30,79 @@ const Sidebar = () => {
     };
 
     const menuItems = [
-        { pathString: '/executeStoreProcedure', icon: GrCycle, text: 'Ejecutar procesos', checkPathAgainst: '/executeStoreProcedure', disabledCondition: syncInProgress },
-        { pathString: '/sincronizacion', icon: BsCloudUpload, text: 'Sincronización', checkPathAgainst: '/sincronizacion', disabledCondition: ProcessInProgress },
-        { pathString: '/adminVariables', icon: BsFileEarmarkText, text: 'Admin. variables', checkPathAgainst: '/adminVariables' },
-        // { pathString: '/editorDeRegistros', icon: FiEdit3, text: 'Editor de registros', checkPathAgainst: '/editorDeRegistros', disabledCondition: syncInProgress },
-        // { pathString: '/cargarInformacion', icon: GrDocument, text: 'Carga de registros', checkPathAgainst: '/cargarInformacion' },
-        // { pathString: '/administradorCatalogos', icon: ImTable2, text: 'Admin. catálogos', checkPathAgainst: '/administradorCatalogos', disabledCondition: ProcessInProgress },
-        // { pathString: '/registroLogs', icon: BiNotepad, text: 'Logs', checkPathAgainst: '/registroLogs' },
-        { pathString: '/adminPermisos', icon: BiNotepad, text: 'Administración', checkPathAgainst: '/adminPermisos' },
+        {
+            pathString: '/executeStoreProcedure',
+            icon: GrCycle,
+            text: 'Ejecutar procesos',
+            checkPathAgainst: '/executeStoreProcedure',
+            disabledCondition: syncInProgress,
+            requiredPermissions: ['Ejecutar_Procesos']
+        },
+        {
+            pathString: '/sincronizacion',
+            icon: BsCloudUpload,
+            text: 'Sincronización',
+            checkPathAgainst: '/sincronizacion',
+            disabledCondition: ProcessInProgress,
+            requiredPermissions: ['Sincronizar']
+        },
+        {
+            pathString: '/adminVariables',
+            icon: BsFileEarmarkText,
+            text: 'Admin. variables',
+            checkPathAgainst: '/adminVariables',
+            requiredPermissions: ['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']
+        },
+        // {
+        //     pathString: '/editorDeRegistros',
+        //     icon: FiEdit3,
+        //     text: 'Editor de registros',
+        //     checkPathAgainst: '/editorDeRegistros',
+        //     disabledCondition: syncInProgress,
+           
+        //     requiredPermissions: []
+        // },
+        // {
+        //     pathString: '/cargarInformacion',
+        //     icon: GrDocument,
+        //     text: 'Carga de registros',
+        //     checkPathAgainst: '/cargarInformacion',
+        //     requiredPermissions: []
+        // },
+        // {
+        //     pathString: '/administradorCatalogos',
+        //     icon: ImTable2,
+        //     text: 'Admin. catálogos',
+        //     checkPathAgainst: '/administradorCatalogos',
+        //     disabledCondition: ProcessInProgress,
+        //     requiredPermissions: []
+        // },
+        // {
+        //     pathString: '/registroLogs',
+        //     icon: BiNotepad,
+        //     text: 'Logs',
+        //     checkPathAgainst: '/registroLogs',
+        //     requiredPermissions: []
+        // },
+        {
+            pathString: '/adminPermisos',
+            icon: RiBriefcase4Line, 
+            text: 'Administración',
+            checkPathAgainst: '/adminPermisos',
+            requiredPermissions: ['Administración']
+        },
     ];
+
+   
+    const checkUserPermissions = (itemPermissions) => {
+        if (!itemPermissions || itemPermissions.length === 0) {
+            return true; 
+        }
+        if (!user || !user.permisos || !Array.isArray(user.permisos)) {
+            return false; 
+        }
+        return itemPermissions.some(permission => user.permisos.includes(permission));
+    };
 
     return (
         <nav className={isSidebarOpen ? "sidebar" : "sidebar-2"}>
@@ -48,10 +114,15 @@ const Sidebar = () => {
             <div className="sidebar-item">
                 <div className="submenu">
                     {menuItems.map(item => {
+                        // Verificar si el usuario tiene permiso para este item
+                        const hasPermission = checkUserPermissions(item.requiredPermissions);
+
+                        if (!hasPermission) {
+                            return null; // No renderizar este item si no tiene permiso
+                        }
+
                         const IconComponent = item.icon;
-                        // Determina si el ítem está activo (para el fondo)
                         const isActive = location.pathname.includes(item.checkPathAgainst);
-                        // Determina si el ítem está deshabilitado (para el color del texto/icono)
                         const isDisabled = item.disabledCondition;
 
                         return (
@@ -60,25 +131,23 @@ const Sidebar = () => {
                                 className={isSidebarOpen ? "submenu-item text-sm flex gap-2 items-center text-center" : "submenu-item-2 tooltip-container"}
                                 style={{
                                     backgroundColor: isActive ? '#5F2167' : '',
-                                    color: isActive ? '#FFFFFF' : '',
-                                    // color: isDisabled ? 'rgb(168, 168, 168)' : '',
+                                    color: isActive ? '#FFFFFF' : (isDisabled ? 'rgb(168, 168, 168)' : ''), // Aplicar color deshabilitado si es necesario
                                     cursor: isDisabled ? 'not-allowed' : 'pointer',
                                 }}
                                 onClick={() => !isDisabled && navigateTo(item.pathString)}
                             >
                                 {isSidebarOpen ? (
-                                    <IconComponent className="icon h-5" />
+                                    <>
+                                        <IconComponent className="icon h-5" style={isDisabled ? { color: 'rgb(168, 168, 168)' } : {}} />
+                                        <span className="submenu-item-text">{item.text}</span>
+                                    </>
                                 ) : (
-                                    <div >
-                                        <IconComponent className="h-6 w-6" />
+                                    <div>
+                                        <IconComponent className="h-6 w-6" style={isDisabled ? { color: 'rgb(168, 168, 168)' } : {}} />
                                         {!isSidebarOpen && (
                                             <span className="tooltip-text text-sm">{item.text}</span>
                                         )}
                                     </div>
-
-                                )}
-                                {isSidebarOpen && (
-                                    <span className="submenu-item-text">{item.text}</span>
                                 )}
                             </div>
                         );

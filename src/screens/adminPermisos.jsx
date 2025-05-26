@@ -11,6 +11,7 @@ import {
   obtenerPermisosConGrupos,
   actualizarPermisosGrupo
 } from '../api/adminPermisos';
+import { useAuth } from '../context/AuthContext';
 import LoadingSpinner from '../components/loading';
 import '../css/adminPermisos.css';
 
@@ -29,6 +30,7 @@ const AdminPermisos = () => {
   const [searchPermiso, setSearchPermiso] = useState('');
   const [allPermisos, setAllPermisos] = useState([]);
   const [checkedPermisos, setCheckedPermisos] = useState([]);
+  const { user, setUser } = useAuth();
 
   // Permisos tab
   const [searchPermisoTab, setSearchPermisoTab] = useState('');
@@ -51,38 +53,76 @@ const AdminPermisos = () => {
   // Abrir modal de edición de permisos
   const handleEditPermisos = (group) => {
     setSelectedGroup(group);
-    setCheckedPermisos(group.permisos.map(p => p.id));
+    // Asumimos que group.permisos es un array de objetos {id, nombre, ...}
+    setCheckedPermisos(group.permisos || []); // Inicializa con los objetos de permiso del grupo
     setModalOpen(true);
   };
 
-  // Guardar cambios de permisos
+  // Guardar cambios de permisos - Modificada para enviar {id, nombre}
   const handleGuardarCambios = async () => {
     setConfirmModalOpen(false);
     setLoading(true);
-    await actualizarPermisosGrupo({
-      grupo_id: selectedGroup.grupo,
-      permisos: checkedPermisos
-    });
-    // Refrescar grupos y permisos con grupos
-    const [resGrupos, resPermisosConGrupos] = await Promise.all([
-      obtenerGruposUsuariosPermisos(),
-      obtenerPermisosConGrupos()
-    ]);
-    setGroups(resGrupos?.grupos || []);
-    setPermisosDetalle(resPermisosConGrupos?.permisos || []);
-    setModalOpen(false);
+    if (!selectedGroup) {
+      console.error("No hay un grupo seleccionado para guardar cambios.");
+      setModalMessage('Error: No se ha seleccionado ningún grupo.');
+      setModalMessageOpen(true);
+      return;
+    }
+
+    const permisosParaEnviar = checkedPermisos.map(p => ({
+      id: p.id,
+      nombre: p.nombre
+    }));
+
+    try {
+      await actualizarPermisosGrupo({
+        grupo_id: selectedGroup.grupo,
+        permisos: permisosParaEnviar
+      });
+
+      if (user && user.group === selectedGroup.grupo) {
+        setUser(prevUser => ({
+          ...prevUser,
+          permisos: permisosParaEnviar.map(p => p.nombre)
+        }));
+      }
+      setModalMessage('¡Permisos actualizados correctamente!');
+      setModalMessageOpen(true);
+      setModalOpen(false);
+
+      const [resGrupos, resPermisosConGrupos] = await Promise.all([
+        obtenerGruposUsuariosPermisos(),
+        obtenerPermisosConGrupos()
+      ]);
+      setGroups(resGrupos?.grupos || []);
+      setPermisosDetalle(resPermisosConGrupos?.permisos || []);
+
+    } catch (error) {
+      console.error("Error al actualizar permisos del grupo:", error);
+      const errorMessage = error.response?.data?.error || error.message || 'Ocurrió un error al actualizar los permisos.';
+      setModalMessage(errorMessage);
+      setModalMessageOpen(true);
+    }
     setLoading(false);
-    setModalMessage('Permisos actualizados correctamente');
-    setModalMessageOpen(true);
   };
 
-  // Checkbox permisos
-  const handleCheckPermiso = (permisoId) => {
-    setCheckedPermisos(prev =>
-      prev.includes(permisoId)
-        ? prev.filter(p => p !== permisoId)
-        : [...prev, permisoId]
-    );
+  // Checkbox permisos - Modificada para trabajar con objetos
+  const handleCheckPermiso = (permisoObjectToToggle) => {
+    setCheckedPermisos(prevCheckedPermisos => {
+      const isAlreadyChecked = prevCheckedPermisos.some(
+        p => p.id === permisoObjectToToggle.id
+      );
+      if (isAlreadyChecked) {
+        // Si ya está marcado, se desmarca: filtrar para quitarlo
+        return prevCheckedPermisos.filter(
+          p => p.id !== permisoObjectToToggle.id
+        );
+      } else {
+        // Si no está marcado, se marca: añadir el objeto de permiso completo
+        // 'permisoObjectToToggle' es el objeto de 'allPermisos'
+        return [...prevCheckedPermisos, permisoObjectToToggle];
+      }
+    });
   };
 
   // Filtros de búsqueda
@@ -91,11 +131,11 @@ const AdminPermisos = () => {
   );
 
   const filteredPermisos = allPermisos.filter(p =>
-    p.nombre.toLowerCase().includes(searchPermiso.toLowerCase())
+    p.nombre?.toLowerCase().includes(searchPermiso.toLowerCase())
   );
 
   const filteredPermisosDetalle = permisosDetalle.filter(p =>
-    p.nombre.toLowerCase().includes(searchPermisoTab.toLowerCase())
+    p.nombre?.toLowerCase().includes(searchPermisoTab.toLowerCase())
   );
 
   const onClose = () => {
@@ -273,12 +313,12 @@ const AdminPermisos = () => {
                 Seleccione los permisos que desea agregar al grupo
               </div>
               <div className="adminpermisos__modal-list">
-                {filteredPermisos.map((permiso) => (
+                {filteredPermisos.map((permiso) => ( // 'permiso' es un objeto {id, nombre, ...} de allPermiso
                   <div key={permiso.id} className="adminpermisos__modal-list-item">
                     <input
                       type="checkbox"
-                      checked={checkedPermisos.includes(permiso.id)}
-                      onChange={() => handleCheckPermiso(permiso.id)}
+                      checked={checkedPermisos.some(checkedP => checkedP.id === permiso.id)}
+                      onChange={() => handleCheckPermiso(permiso)} // Se pasa el objeto 'permiso' completo
                       className="adminpermisos__checkbox"
                       id={`permiso-${permiso.id}`}
                     />
