@@ -14,18 +14,23 @@ export const SyncProvider = ({ children }) => {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL;
   useEffect(() => {
-    return () => {
-      if (eventSourceRef.current) {
-        eventSourceRef.current.close();
-        eventSourceRef.current = null;
-      }
-    };
+    if (user && !isLoading && isAuthenticated && user.permisos && user.permisos.includes("Sincronizar")) {
+      return () => {
+        if (eventSourceRef.current) {
+          eventSourceRef.current.close();
+          eventSourceRef.current = null;
+        }
+      };
+    }
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated && !isLoading) {
+    if (!isLoading && isAuthenticated && user && user.permisos && user.permisos.includes("Sincronizar")) {
       const checkExistingSession = async () => {
-        getInfoSync({ clientId: 'gera35san@gmail.com' });
+        if(user.email){
+          getInfoSync({ clientId: user.email });
+        }
+        
       };
       checkExistingSession();
     }
@@ -86,14 +91,13 @@ export const SyncProvider = ({ children }) => {
       setMessage(resultado.error);
     } else {
       // si resultado no tubo error continuar con la funcion getInfoSync
-      getInfoSync({ clientId: 'gera35san@gmail.com' });
+      getInfoSync({ clientId: user.email });
     }
 
   };
 
   const getInfoSync = async (syncParams) => {
     try {
-      const authToken = "Este es mi token 123"
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
       }

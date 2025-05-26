@@ -15,18 +15,22 @@ export const ProcessProvider = ({ children }) => {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL;
   useEffect(() => {
+    if( user && user.permissions  && user.permissions.includes("Ejecutar_Proceso")) {
     return () => {
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
         eventSourceRef.current = null;
       }
     };
+  }
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated && !isLoading) {
+    if (isAuthenticated && !isLoading && user && user.permissions && user.permissions.includes("Ejecutar_Proceso")) {
       const checkExistingSession = async () => {
-        getInfoProcess({ clientId: 'gera35san@gmail.com' });
+        if (user.email) {
+        getInfoProcess({ clientId: user.email });
+        }
       };
 
       checkExistingSession();
@@ -88,7 +92,7 @@ export const ProcessProvider = ({ children }) => {
       setMessage(resultado.error);
     } else {
       // si resultado no tubo error continuar con la funcion getInfoSync
-      getInfoProcess({ clientId: 'gera35san@gmail.com' });
+      getInfoProcess({ clientId: user.email });
     }
 
   };

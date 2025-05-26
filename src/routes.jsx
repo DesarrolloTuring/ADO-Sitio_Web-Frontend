@@ -1,4 +1,3 @@
-import React from 'react'; // Necesario si usas JSX
 import { Navigate } from 'react-router-dom';
 
 // Importa tus componentes de pantalla
@@ -12,13 +11,19 @@ import AdminPermisos from "./screens/adminPermisos";
 import AdminVariables from "./screens/adminVariables";
 import Home from "./screens/home";
 import Login from './screens/login';
-
+import Unauthorized from './screens/errorUnauthorized';
 import ProtectedRoute from './components/protectedRoute';
 
 const appRoutes = [
   {
     path: '/',
-    element: <Navigate to="/login" replace />,
+    element: 
+    (
+      <ProtectedRoute>
+      <Navigate to="/login" replace />
+      </ProtectedRoute>
+    )
+    
   },
   {
     path: '/login',
@@ -37,17 +42,23 @@ const appRoutes = [
     ),
   },
   {
+    path: '/unauthorized',
+    element: (
+        <Unauthorized />
+    ),
+  },
+  {
     path: '/executeStoreProcedure',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['Ejecutar_Procesos']}>
         <ExecuteProcess />
       </ProtectedRoute>
     ),
   },
   {
-    path: '/sincronizacion',
+    path: '/sincronizacion' ,
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={["Sincronizar"]}>
         <Sincronizacion />
       </ProtectedRoute>
     ),
@@ -55,11 +66,20 @@ const appRoutes = [
   {
     path: '/adminVariables',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']}>
         <AdminVariables />
       </ProtectedRoute>
     ),
   },
+  {
+    path: '/adminPermisos',
+    element: (
+      <ProtectedRoute requiredPermissions={['Administración']}>
+        <AdminPermisos />
+      </ProtectedRoute>
+    ),
+  },
+
   {
     path: '/administradorCatalogos',
     element: (
@@ -89,14 +109,6 @@ const appRoutes = [
     element: (
       <ProtectedRoute>
         <RegistroLogs />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/adminPermisos',
-    element: (
-      <ProtectedRoute>
-        <AdminPermisos />
       </ProtectedRoute>
     ),
   }
