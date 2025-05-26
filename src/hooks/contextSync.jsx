@@ -12,7 +12,8 @@ export const SyncProvider = ({ children }) => {
   const eventSourceRef = useRef(null);
   const { isAuthenticated, isLoading, user } = useAuth();
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL;
+  const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
+  
   useEffect(() => {
     if (user && !isLoading && isAuthenticated && user.permisos && user.permisos.includes("Sincronizar")) {
       return () => {

@@ -1,6 +1,5 @@
 import { Navigate } from 'react-router-dom';
 
-// Importa tus componentes de pantalla
 import ExecuteProcess from "./screens/executeProcess";
 import AdministradorCatalogos from "./screens/administradorCatalogos";
 import CargarInformacion from "./screens/cargarInformacion";
@@ -14,19 +13,20 @@ import Login from './screens/login';
 import Unauthorized from './screens/errorUnauthorized';
 import ProtectedRoute from './components/protectedRoute';
 
+export const contextpath = 'sitiowebFront';
+export const withContext = (route) => `/${contextpath}${route}`;
+
 const appRoutes = [
   {
-    path: '/',
-    element: 
-    (
+    path: withContext('/'),
+    element: (
       <ProtectedRoute>
-      <Navigate to="/login" replace />
+        <Navigate to={withContext('/login')} replace />
       </ProtectedRoute>
-    )
-    
+    ),
   },
   {
-    path: '/login',
+    path: withContext('/login'),
     element: (
       <ProtectedRoute>
         <Login />
@@ -34,7 +34,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/home',
+    path: withContext('/home'),
     element: (
       <ProtectedRoute>
         <Home />
@@ -42,13 +42,13 @@ const appRoutes = [
     ),
   },
   {
-    path: '/unauthorized',
+    path: withContext('/unauthorized'),
     element: (
-        <Unauthorized />
+      <Unauthorized />
     ),
   },
   {
-    path: '/executeStoreProcedure',
+    path: withContext('/executeStoreProcedure'),
     element: (
       <ProtectedRoute requiredPermissions={['Ejecutar_Procesos']}>
         <ExecuteProcess />
@@ -56,7 +56,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/sincronizacion' ,
+    path: withContext('/sincronizacion'),
     element: (
       <ProtectedRoute requiredPermissions={["Sincronizar"]}>
         <Sincronizacion />
@@ -64,7 +64,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/adminVariables',
+    path: withContext('/adminVariables'),
     element: (
       <ProtectedRoute requiredPermissions={['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']}>
         <AdminVariables />
@@ -72,7 +72,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/adminPermisos',
+    path: withContext('/adminPermisos'),
     element: (
       <ProtectedRoute requiredPermissions={['Administración']}>
         <AdminPermisos />
@@ -81,7 +81,16 @@ const appRoutes = [
   },
 
   {
-    path: '/administradorCatalogos',
+    path: withContext('/adminPermisos'),
+    element: (
+      <ProtectedRoute requiredPermissions={['Administración']}>
+        <AdminPermisos />
+      </ProtectedRoute>
+    ),
+  },
+
+  {
+    path: withContext('/administradorCatalogos'),
     element: (
       <ProtectedRoute>
         <AdministradorCatalogos />
@@ -89,7 +98,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/cargarInformacion',
+    path: withContext('/cargarInformacion'),
     element: (
       <ProtectedRoute>
         <CargarInformacion />
@@ -97,7 +106,7 @@ const appRoutes = [
     ),
   },
   {
-    path: '/editorDeRegistros',
+    path: withContext('/editorDeRegistros'),
     element: (
       <ProtectedRoute>
         <EditorDeRegistros />
@@ -105,10 +114,18 @@ const appRoutes = [
     ),
   },
   {
-    path: '/registroLogs',
+    path: withContext('/registroLogs'),
     element: (
       <ProtectedRoute>
         <RegistroLogs />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: withContext('/adminPermisos'),
+    element: (
+      <ProtectedRoute>
+        <AdminPermisos />
       </ProtectedRoute>
     ),
   }

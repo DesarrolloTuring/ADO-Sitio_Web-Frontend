@@ -4,7 +4,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 const AuthContext = createContext(null);
 
 // Obtiene la URL base de la API desde las variables de entorno de Vite
-const API_BASE_URL = import.meta.env.VITE_API_URL; // Ej: http://localhost:8080
+const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
