@@ -13,10 +13,18 @@ import Login from './screens/login';
 import Unauthorized from './screens/errorUnauthorized';
 import ProtectedRoute from './components/protectedRoute';
 
-export const contextpath = 'sitiowebFront';
+export const contextpath = 'sitioweb';
 export const withContext = (route) => `/${contextpath}${route}`;
 
 const appRoutes = [
+  // {
+  //   path: '/',
+  //   element: (
+  //     <ProtectedRoute>
+  //       <Navigate to={withContext('/login')} replace />
+  //     </ProtectedRoute>
+  //   ),
+  // },
   {
     path: withContext('/'),
     element: (

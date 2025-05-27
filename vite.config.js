@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/sitioweb/', // context path
   plugins: [
     react(),
     tailwindcss(),
