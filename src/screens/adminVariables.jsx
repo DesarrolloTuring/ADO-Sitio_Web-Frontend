@@ -113,6 +113,13 @@ const AdminVariables = () => {
             setDisabled(true);
             const response = await agregarVariable(variable);
 
+            if (response.exist) {
+                setMessage(`${response.exist}<br>La variable <strong>${variable.Variable}</strong> ya existe.`);
+                setOpenModalMessage(true);
+                setOpenModalMessageAdd(false);
+                return;
+            }
+
             if (response.error) {
                 setMessage(response.error);
                 setOpenModalMessage(true);
@@ -210,7 +217,7 @@ const AdminVariables = () => {
             setMessage(`Presiona <strong>Continuar</strong> si deseas actualizar la variable <strong>${changedVariables[0].Variable}</strong>`);
         }
         else {
-            setMessage(`Se editaron <strong>${changedVariables.length}</strong> variables, presiona <strong>Continuar</strong> para guardar los cambios`);
+            setMessage(`Se actualizaron <strong>${changedVariables.length}</strong> variables, presiona <strong>Continuar</strong> para guardar los cambios`);
         }
         setOpenModalMessageUpdate(true);
     };

@@ -16,7 +16,7 @@ export const ProcessProvider = ({ children }) => {
   const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
   
   useEffect(() => {
-    if( user && user.permissions  && user.permissions.includes("Ejecutar_Proceso")) {
+    if( user && user.permissions  && user.permissions.includes("Ejecutar_Procesos")) {
     return () => {
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
@@ -27,7 +27,10 @@ export const ProcessProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated && !isLoading && user && user.permissions && user.permissions.includes("Ejecutar_Proceso")) {
+    if(user){
+      console.log('user', user);
+    }
+    if (!isLoading && isAuthenticated && user && user.permisos && user.permisos.includes("Ejecutar_Procesos")) {
       const checkExistingSession = async () => {
         if (user.email) {
         getInfoProcess({ clientId: user.email });
@@ -62,7 +65,7 @@ export const ProcessProvider = ({ children }) => {
         if (result.error) {
           errorMessage = `${result.error}<br>Favor de ponerse en contacto con el administrador del servicio.`;
         } else if (result.exist) {
-          errorMessage = `${result.exist}<br> Acrtualmente hay un proceso en ejecución`;
+          errorMessage = `${result.exist}<br> Actualmente hay un proceso en ejecución`;
         } else if (result.message) {
           errorMessage = `${result.message}<br>Actualmente hay una sincronización en curso.`;
         }

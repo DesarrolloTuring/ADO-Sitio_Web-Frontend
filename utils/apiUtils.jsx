@@ -1,7 +1,7 @@
 const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
 
 const redirectToLogin = () => {
-    window.location.href = '/login';
+    window.location.href = '/sitioweb/login';
 };
 
 /**
@@ -19,6 +19,8 @@ export const handleError = async (error, recurso, response = null) => {
         return { error: 'Sesión expirada.' };
     }
 
+    
+
     if (error.message && (
         error.message.includes("Failed to fetch") ||
         error.message.includes("NetworkError") ||
@@ -34,7 +36,16 @@ export const handleError = async (error, recurso, response = null) => {
             const errorData = await response.json();
             // Usamos errorData.error si existe, sino errorData.message, sino un fallback.
             // Esta lógica de || es para asegurar que se tome el primer mensaje disponible.
-            const backendMessage = errorData.error || errorData.message || `Error inesperado del servidor al obtener ${recurso}.`;
+            const backendMessage = errorData.exist || errorData.error || errorData.message || `Error inesperado del servidor al obtener ${recurso}.`;
+
+            if (response.status === 400) {
+                if (errorData.exist) {
+                     return { exist: backendMessage};
+                }
+                return { error: backendMessage};
+                
+            }
+
             return {
                 error: `${backendMessage}<br>Favor de ponerse en contacto con el administrador del servicio.`
             };
