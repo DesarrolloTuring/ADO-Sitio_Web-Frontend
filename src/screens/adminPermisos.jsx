@@ -1,15 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from '../components/modalMessage';
 import imgEdit from '../assets/images/editar.png';
-import { FaLink, FaShieldAlt, FaSearch } from "react-icons/fa";
+import imgAdd from '../assets/images/add.png'; // Icono agregar
+import imgDelete from '../assets/images/eliminar.png'; // Icono eliminar
+import { FaLink, FaShieldAlt, FaSearch, FaUsers } from "react-icons/fa";
 import imgCerrar from '../assets/images/cerrar.png';
 import {
   obtenerGruposUsuariosPermisos,
   obtenerPermisos,
   obtenerPermisosConGrupos,
-  actualizarPermisosGrupo
+  actualizarPermisosGrupo,
+  agregarGrupo,
+  editarGrupo,
+  eliminarGrupo
 } from '../api/adminPermisos';
 import { useAuth } from '../context/AuthContext';
 import LoadingSpinner from '../components/loading';
@@ -36,6 +41,14 @@ const AdminPermisos = () => {
   const [searchPermisoTab, setSearchPermisoTab] = useState('');
   const [permisosDetalle, setPermisosDetalle] = useState([]);
 
+  const [groupTabSearch, setGroupTabSearch] = useState('');
+  const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [groupModalMode, setGroupModalMode] = useState('add'); // 'add' | 'edit'
+  const [groupForm, setGroupForm] = useState({ nombre: '', descripcion: '' });
+  const [groupToDelete, setGroupToDelete] = useState(null);
+  const [confirmGroupModalOpen, setConfirmGroupModalOpen] = useState(false);
+  const [confirmDeleteModalOpen, setConfirmDeleteModalOpen] = useState(false);
+
   // Cargar datos al iniciar
   useEffect(() => {
     const fetchData = async () => {
@@ -49,6 +62,10 @@ const AdminPermisos = () => {
     };
     fetchData();
   }, []);
+
+  useEffect(() => {
+    console.log('grupos', groups);
+  }, [groups]);
 
   // Abrir modal de edición de permisos
   const handleEditPermisos = (group) => {
@@ -124,6 +141,11 @@ const AdminPermisos = () => {
       }
     });
   };
+
+  // Filtrado para la pestaña de grupos
+  const filteredGroupsTab = groups.filter(g =>
+    g.grupo?.toLowerCase().includes(groupTabSearch.toLowerCase())
+  );
 
   // Filtros de búsqueda
   const filteredGroups = groups.filter(g =>
@@ -228,6 +250,154 @@ const AdminPermisos = () => {
     return null;
   };
 
+  // Funciones para abrir modales
+  const openAddGroupModal = () => {
+    setGroupForm({ nombre: '', descripcion: '' });
+    setGroupModalMode('add');
+    setGroupModalOpen(true);
+  };
+
+  const openEditGroupModal = (group) => {
+    setGroupForm({ nombre: group.grupo, descripcion: group.descripcion || '' });
+    setSelectedGroup(group);
+    setGroupModalMode('edit');
+    setGroupModalOpen(true);
+  };
+
+  const openDeleteGroupModal = (group) => {
+    setGroupToDelete(group);
+    setConfirmDeleteModalOpen(true);
+  };
+
+  // Funciones para confirmar acciones
+  const handleGroupModalSubmit = () => {
+    setGroupModalOpen(false);
+    setConfirmGroupModalOpen(true);
+  };
+
+  const handleConfirmGroupModal = async () => {
+    setConfirmGroupModalOpen(false);
+    setLoading(true);
+    try {
+      if (groupModalMode === 'add') {
+        await agregarGrupo({ nombre: groupForm.nombre, descripcion: groupForm.descripcion });
+      } else {
+        await editarGrupo({ id: selectedGroup.grupo, nombre: groupForm.nombre, descripcion: groupForm.descripcion });
+      }
+      const resGrupos = await obtenerGruposUsuariosPermisos();
+      setGroups(resGrupos?.grupos || []);
+      setModalMessage(groupModalMode === 'add' ? '¡Grupo agregado!' : '¡Grupo editado!');
+      setModalMessageOpen(true);
+    } catch (error) {
+      setModalMessage('Error al guardar el grupo:', error.message || 'Ocurrió un error al guardar el grupo.');
+      console.error("Error al guardar el grupo:", error);
+      setModalMessageOpen(true);
+    }
+    setLoading(false);
+  };
+
+  const handleConfirmDeleteGroup = async () => {
+    setConfirmDeleteModalOpen(false);
+    setLoading(true);
+    try {
+      await eliminarGrupo({ id: groupToDelete.grupo });
+      const resGrupos = await obtenerGruposUsuariosPermisos();
+      setGroups(resGrupos?.grupos || []);
+      setModalMessage('¡Grupo eliminado!');
+      setModalMessageOpen(true);
+    } catch (error) {
+      setModalMessage('Error al eliminar el grupo:', error.message || 'Ocurrió un error al eliminar el grupo.');
+      console.error("Error al eliminar el grupo:", error);
+      setModalMessageOpen(true);
+    }
+    setLoading(false);
+  };
+
+  // Renderizado de la pestaña de grupos
+  const renderGroupsTab = () => (
+    <div>
+      <div
+        className="adminpermisos__tabs-header"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 16
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+          <div className="adminpermisos__searchbar" style={{ width: 270, marginBottom: 0 }}>
+            <input
+              type="text"
+              placeholder="Buscar Grupo"
+              value={groupTabSearch}
+              onChange={e => setGroupTabSearch(e.target.value)}
+              className="adminpermisos__input-search"
+            />
+            <FaSearch className="adminpermisos__search-icon" />
+          </div>
+          {/* Espacio flexible para empujar el botón a la derecha */}
+          {/* <div style={{ flex: 1 }} /> */}
+        </div>
+        <button
+          className="adminpermisos__add-group-btn"
+          onClick={openAddGroupModal}
+        >
+          <img src={imgAdd} alt="Agregar" style={{ width: 20, height: 20 }} />
+          Agregar grupo
+        </button>
+      </div>
+      <table className="adminpermisos__table">
+        <thead>
+          <tr>
+            <th>Grupo</th>
+            <th>Descripción</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filteredGroupsTab.map(group => (
+            <tr key={group.grupo}>
+              <td>{group.grupo}</td>
+              <td>{group.descripcion}</td>
+              <td>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+                  <span
+                    className="adminpermisos__edit-icon"
+                    style={{ cursor: 'pointer', verticalAlign: 'middle' }}
+                    onClick={() => openEditGroupModal(group)}
+                  >
+                    <img src={imgEdit} alt="Editar" style={{ width: 20, height: 20 }} />
+                  </span>
+                  <span
+                    className="adminpermisos__delete-icon"
+                    style={{ cursor: 'pointer', verticalAlign: 'middle' }}
+                    onClick={() => openDeleteGroupModal(group)}
+                  >
+                    <img src={imgDelete} alt="Eliminar" style={{ width: 20, height: 20 }} />
+                  </span>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  const closeGroupModal = () => {
+    setGroupModalOpen(false);
+    setGroupForm({ nombre: '', descripcion: '' });
+    setSelectedGroup(null);
+  };
+
+  // MODAL AGREGAR/EDITAR GRUPO - Cerrar al hacer click fuera
+  const handleGroupModalBackgroundClick = (e) => {
+    if (e.target.classList.contains('modal')) {
+      closeGroupModal();
+    }
+  };
+
   return (
     <div className="app-container">
       <Header />
@@ -247,6 +417,13 @@ const AdminPermisos = () => {
                   Asignaciones
                 </button>
                 <button
+                  className={`tab-btn adminpermisos__tab-btn ${tab === 'grupo' ? 'active' : ''}`}
+                  onClick={() => setTab('grupo')}
+                >
+                  <FaUsers className="adminpermisos__tab-icon" />
+                  Grupos
+                </button>
+                <button
                   className={`tab-btn adminpermisos__tab-btn ${tab === 'permisos' ? 'active' : ''}`}
                   onClick={() => setTab('permisos')}
                 >
@@ -254,37 +431,45 @@ const AdminPermisos = () => {
                   Permisos
                 </button>
               </div>
-              {/* Barra de búsqueda */}
-              {tab === 'asignaciones' && (
-                <div className="adminpermisos__searchbar">
-                  <input
-                    type="text"
-                    placeholder="Buscar grupo"
-                    value={searchGroup}
-                    onChange={e => setSearchGroup(e.target.value)}
-                    className="adminpermisos__input-search"
-                  />
-                  <FaSearch className="adminpermisos__search-icon" />
-                </div>
-              )}
-              {tab === 'permisos' && (
-                <div className="adminpermisos__searchbar">
-                  <input
-                    type="text"
-                    placeholder="Buscar permiso"
-                    value={searchPermisoTab}
-                    onChange={e => setSearchPermisoTab(e.target.value)}
-                    className="adminpermisos__input-search"
-                  />
-                  <FaSearch className="adminpermisos__search-icon" />
-                </div>
-              )}
+              {/* Barra de búsqueda y contenido */}
               {loading ? (
                 <div className="flex justify-center items-center h-40">
                   <LoadingSpinner />
                 </div>
               ) : (
-                renderVariablesContent()
+                <>
+                  {tab === 'asignaciones' && (
+                    <>
+                      <div className="adminpermisos__searchbar">
+                        <input
+                          type="text"
+                          placeholder="Buscar grupo"
+                          value={searchGroup}
+                          onChange={e => setSearchGroup(e.target.value)}
+                          className="adminpermisos__input-search"
+                        />
+                        <FaSearch className="adminpermisos__search-icon" />
+                      </div>
+                      {renderVariablesContent()}
+                    </>
+                  )}
+                  {tab === 'grupo' && renderGroupsTab()}
+                  {tab === 'permisos' && (
+                    <>
+                      <div className="adminpermisos__searchbar">
+                        <input
+                          type="text"
+                          placeholder="Buscar permiso"
+                          value={searchPermisoTab}
+                          onChange={e => setSearchPermisoTab(e.target.value)}
+                          className="adminpermisos__input-search"
+                        />
+                        <FaSearch className="adminpermisos__search-icon" />
+                      </div>
+                      {renderVariablesContent()}
+                    </>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -328,7 +513,7 @@ const AdminPermisos = () => {
               </div>
               <div className="adminpermisos__modal-actions">
                 <button
-                  className="sync__button"
+                  className="permits__button"
                   onClick={() => {
                     setConfirmModalOpen(true);
                     onClose();
@@ -357,6 +542,69 @@ const AdminPermisos = () => {
             textBtn2="Cancelar"
             btn1={handleGuardarCambios}
             btn2={() => setConfirmModalOpen(false)}
+            disable={loading}
+          />
+          {/* Modal Agregar/Editar Grupo */}
+          <div
+            className={`modal modalx ${groupModalOpen ? 'modalx--visible' : ''}`}
+            style={{ zIndex: 2000 }}
+            onClick={handleGroupModalBackgroundClick}
+          >
+            <div className="modal__container adminpermisos__modal-container">
+              <div className='modal__close'>
+                <img src={imgCerrar} alt="Cerrar" onClick={closeGroupModal} />
+              </div>
+              <div className="modal__header adminpermisos__modal-header">
+                <h2 className="modal__title adminpermisos__modal-title">
+                  {groupModalMode === 'add' ? 'Agregar Grupo' : 'Editar Grupo'}
+                </h2>
+              </div>
+              <div className="adminpermisos__modal-form">
+                <label className='text-[15px] font-bold'>Nombre</label>
+                <input
+                  type="text"
+                  value={groupForm.nombre}
+                  onChange={e => setGroupForm({ ...groupForm, nombre: e.target.value })}
+                  className="adminpermisos__modal-input-text"
+                />
+                <br /><br />
+                <label className='text-[15px] font-bold'>Descripción</label>
+                <textarea
+                  value={groupForm.descripcion}
+                  onChange={e => setGroupForm({ ...groupForm, descripcion: e.target.value })}
+                  className="adminpermisos__modal-input-text"
+                  style={{ minHeight: 90 }}
+                />
+              </div>
+              <div className="adminpermisos__modal-actions">
+                <button className="permits__button" onClick={handleGroupModalSubmit}>
+                  {groupModalMode === 'add' ? 'Agregar' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Modal Confirmación Agregar/Editar Grupo */}
+          <ModalMessage
+            isOpen={confirmGroupModalOpen}
+            onClose={() => setConfirmGroupModalOpen(false)}
+            message={`¿Seguro que deseas ${groupModalMode === 'add' ? 'agregar' : 'editar'} este grupo?`}
+            textBtn1="Continuar"
+            textBtn2="Cancelar"
+            btn1={handleConfirmGroupModal}
+            btn2={() => setConfirmGroupModalOpen(false)}
+            disable={loading}
+          />
+
+          {/* Modal Confirmación Eliminar Grupo */}
+          <ModalMessage
+            isOpen={confirmDeleteModalOpen}
+            onClose={() => setConfirmDeleteModalOpen(false)}
+            message="¿Seguro que deseas eliminar este grupo?"
+            textBtn1="Eliminar"
+            textBtn2="Cancelar"
+            btn1={handleConfirmDeleteGroup}
+            btn2={() => setConfirmDeleteModalOpen(false)}
             disable={loading}
           />
         </main>

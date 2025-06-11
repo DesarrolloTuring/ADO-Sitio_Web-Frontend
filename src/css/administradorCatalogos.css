@@ -1,0 +1,27 @@
+.preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.preview-table th,
+.preview-table td {
+  padding: 16px 32px; /* Más espacio horizontal */
+  text-align: left;
+  font-size: 15px;
+  color: #222;
+  border-bottom: 1px solid #e5e7eb;
+  border-right: none !important;
+  border-left: none !important;
+}
+
+.preview-table th {
+  background-color: #f9fafb;
+  font-weight: bold; /* Negritas */
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.preview-table tr:last-child td {
+  border-bottom: none;
+}

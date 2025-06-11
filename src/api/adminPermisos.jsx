@@ -38,3 +38,38 @@ export const actualizarPermisosGrupo = async ({ grupo_id, permisos }) => {
         "los permisos del grupo"
     );
 };
+
+// Agregar un grupo
+export const agregarGrupo = async ({ nombre, descripcion }) => {
+    return customFetch(
+        '/api/grupos',
+        {
+            method: 'POST',
+            body: { nombre, descripcion }
+        },
+        "agregar el grupo"
+    );
+};
+
+// Editar un grupo
+export const editarGrupo = async ({ id, nombre, descripcion }) => {
+    return customFetch(
+        `/api/grupos/${id}`,
+        {
+            method: 'PUT',
+            body: { nombre, descripcion }
+        },
+        "editar el grupo"
+    );
+};
+
+// Eliminar un grupo
+export const eliminarGrupo = async ({ id }) => {
+    return customFetch(
+        `/api/grupos/${id}`,
+        {
+            method: 'DELETE'
+        },
+        "eliminar el grupo"
+    );
+};
