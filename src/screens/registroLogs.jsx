@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import '../css/generalModulos.css';
 import '../css/registroLogs.css';
 import Header from "../components/header";

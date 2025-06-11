@@ -1,9 +1,9 @@
-.permits__title{
-    color: #6b76a0;
-    font-size: 15px;
-    font-weight: bold;
-    font-family: Arial, sans-serif;
-    margin: 2px 0 18px;
+.permits__title {
+  color: #6b76a0;
+  font-size: 15px;
+  font-weight: bold;
+  font-family: Arial, sans-serif;
+  margin: 2px 0 18px;
 }
 
 .adminpermisos__tabs {
@@ -90,7 +90,8 @@
 
 .adminpermisos__table th,
 .adminpermisos__table td {
-  padding: 10px 22px; /* Aumenta el espacio horizontal entre columnas */
+  padding: 10px 22px;
+  /* Aumenta el espacio horizontal entre columnas */
   font-size: 14px;
   text-align: left;
 }
@@ -117,15 +118,18 @@
 .adminpermisos__table-cell--bold {
   font-weight: bold;
 }
+
 .adminpermisos__edit-icon {
   cursor: pointer;
   vertical-align: middle;
 }
+
 .adminpermisos__img-edit {
   width: 20px;
   vertical-align: middle;
   margin-bottom: 12px;
 }
+
 .adminpermisos__permisos-list {
   display: flex;
   flex-wrap: wrap;
@@ -134,8 +138,12 @@
 
 /* --- Modal de edición de permisos --- */
 .adminpermisos__modal-container {
+  min-width: 420px;
   max-width: 480px;
   width: 95%;
+  padding-left: 32px;
+  padding-right: 32px;
+  box-sizing: border-box;
 }
 
 .adminpermisos__modal-header {
@@ -163,6 +171,15 @@
   background: #fff;
 }
 
+.adminpermisos__modal-input-text {
+  width: 100%;
+  padding: 6px 32px 6px 12px;
+  border-radius: 5px;
+  border: 1px solid #8f8f9c;
+  font-size: 15px;
+  background: #fff;
+}
+
 .adminpermisos__modal-desc {
   margin-bottom: 12px;
   color: #333;
@@ -171,7 +188,7 @@
 
 .adminpermisos__modal-list {
   border: 1px solid #8f8f9c;
-  border-radius: 24px;
+  border-radius: 16px;
   padding: 18px;
   max-height: 320px;
   overflow-y: auto;
@@ -198,4 +215,48 @@
 .adminpermisos__modal-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+.adminpermisos__table td>.adminpermisos__edit-icon,
+.adminpermisos__table td>.adminpermisos__delete-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 0 !important;
+}
+
+.permits__button {
+  background-color: #6d28d9;
+  color: white;
+  font-weight: bold;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-top: 20px;
+  display: flex;
+  justify-self: center;
+  font-family: Arial;
+  cursor: pointer;
+}
+
+.adminpermisos__add-group-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #7c3aed;
+  color: white;
+  font-weight: bold;
+  border-radius: 8px;
+  padding: 0 18px;
+  height: 35px;
+  font-size: 15px;
+  margin-left: 16px;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: background 0.2s;
+}
+
+.adminpermisos__add-group-btn:hover {
+  background-color: #5b21b6;
 }

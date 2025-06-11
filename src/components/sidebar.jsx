@@ -6,6 +6,10 @@ import { useSync } from '../hooks/contextSync';
 import { useProcess } from '../hooks/contextProcess';
 import { BsCloudUpload, BsFileEarmarkText } from "react-icons/bs";
 import { GrCycle } from "react-icons/gr";
+// import { GrCycle, GrDocument } from "react-icons/gr";
+import { BiNotepad } from "react-icons/bi";
+// import { FiEdit3 } from "react-icons/fi";
+import { ImTable2 } from "react-icons/im";
 import { withContext } from '../routes';
 import { useAuth } from '../context/AuthContext';
 import { RiBriefcase4Line } from "react-icons/ri";
@@ -68,21 +72,21 @@ const Sidebar = () => {
         //     checkPathAgainst: '/cargarInformacion',
         //     requiredPermissions: []
         // },
-        // {
-        //     pathString: '/administradorCatalogos',
-        //     icon: ImTable2,
-        //     text: 'Admin. catálogos',
-        //     checkPathAgainst: '/administradorCatalogos',
-        //     disabledCondition: ProcessInProgress,
-        //     requiredPermissions: []
-        // },
-        // {
-        //     pathString: '/registroLogs',
-        //     icon: BiNotepad,
-        //     text: 'Logs',
-        //     checkPathAgainst: '/registroLogs',
-        //     requiredPermissions: []
-        // },
+        {
+            pathString: '/administradorCatalogos',
+            icon: ImTable2,
+            text: 'Admin. catálogos',
+            checkPathAgainst: '/administradorCatalogos',
+            disabledCondition: ProcessInProgress,
+            requiredPermissions: []
+        },
+        {
+            pathString: '/registroLogs',
+            icon: BiNotepad,
+            text: 'Logs',
+            checkPathAgainst: '/registroLogs',
+            requiredPermissions: []
+        },
         {
             pathString: '/adminPermisos',
             icon: RiBriefcase4Line,
