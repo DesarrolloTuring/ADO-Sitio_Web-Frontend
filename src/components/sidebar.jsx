@@ -72,28 +72,28 @@ const Sidebar = () => {
         //     checkPathAgainst: '/cargarInformacion',
         //     requiredPermissions: []
         // },
-        {
-            pathString: '/administradorCatalogos',
-            icon: ImTable2,
-            text: 'Admin. catálogos',
-            checkPathAgainst: '/administradorCatalogos',
-            disabledCondition: ProcessInProgress,
-            requiredPermissions: []
-        },
-        {
-            pathString: '/registroLogs',
-            icon: BiNotepad,
-            text: 'Logs',
-            checkPathAgainst: '/registroLogs',
-            requiredPermissions: []
-        },
-        {
-            pathString: '/adminPermisos',
-            icon: RiBriefcase4Line,
-            text: 'Administración',
-            checkPathAgainst: '/adminPermisos',
-            requiredPermissions: ['Administración']
-        },
+        // {
+        //     pathString: '/administradorCatalogos',
+        //     icon: ImTable2,
+        //     text: 'Admin. catálogos',
+        //     checkPathAgainst: '/administradorCatalogos',
+        //     disabledCondition: ProcessInProgress,
+        //     requiredPermissions: []
+        // },
+        // {
+        //     pathString: '/registroLogs',
+        //     icon: BiNotepad,
+        //     text: 'Logs',
+        //     checkPathAgainst: '/registroLogs',
+        //     requiredPermissions: []
+        // },
+        // {
+        //     pathString: '/adminPermisos',
+        //     icon: RiBriefcase4Line,
+        //     text: 'Administración',
+        //     checkPathAgainst: '/adminPermisos',
+        //     requiredPermissions: ['Administración']
+        // },
     ];
 
 

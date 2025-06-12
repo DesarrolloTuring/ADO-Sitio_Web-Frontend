@@ -707,8 +707,8 @@ const ExecuteProcess = () => {
                                                                                                     onChange={() => handleSelectFilter(filter)}
                                                                                                     disabled={disabled || ProcessInProgress}
                                                                                                 />
-                                
-                                                                                                {filter.description}
+                                                                                                {filter.description == "Transportes México" ?  `${filter.id}_${filter.description}` : filter.description}
+                                                                                                
                                                                                             </label>
                                                                                         ))}
                                                                                     </>
