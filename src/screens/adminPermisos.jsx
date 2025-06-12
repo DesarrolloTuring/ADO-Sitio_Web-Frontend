@@ -177,7 +177,7 @@ const AdminPermisos = () => {
           <thead>
             <tr>
               <th>Grupo</th>
-              <th>Usuarios</th>
+              {/* <th>Usuarios</th> */}
               <th>Permisos</th>
             </tr>
           </thead>
@@ -185,11 +185,11 @@ const AdminPermisos = () => {
             {filteredGroups.map(group => (
               <tr key={group.grupo} className="adminpermisos__table-row">
                 <td className="adminpermisos__table-cell adminpermisos__table-cell--bold">{group.grupo}</td>
-                <td className="adminpermisos__table-cell">
+                {/* <td className="adminpermisos__table-cell">
                   {group.usuarios.map((u, i) => (
                     <div key={i} className="adminpermisos__usuario-label">{u}</div>
                   ))}
-                </td>
+                </td> */}
                 <td className="adminpermisos__table-cell">
                   <span
                     className="adminpermisos__edit-icon"

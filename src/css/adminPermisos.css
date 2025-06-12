@@ -90,8 +90,7 @@
 
 .adminpermisos__table th,
 .adminpermisos__table td {
-  padding: 10px 22px;
-  /* Aumenta el espacio horizontal entre columnas */
+  padding: 18px 22px;
   font-size: 14px;
   text-align: left;
 }
@@ -259,4 +258,9 @@
 
 .adminpermisos__add-group-btn:hover {
   background-color: #5b21b6;
+}
+
+.adminpermisos__table tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+  padding: 20px 32px;
 }
