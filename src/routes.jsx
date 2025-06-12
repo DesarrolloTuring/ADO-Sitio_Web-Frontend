@@ -13,28 +13,17 @@ import Login from './screens/login';
 import Unauthorized from './screens/errorUnauthorized';
 import ProtectedRoute from './components/protectedRoute';
 
-export const contextpath = 'sitioweb';
-export const withContext = (route) => `/${contextpath}${route}`;
-
 const appRoutes = [
-  // {
-  //   path: '/',
-  //   element: (
-  //     <ProtectedRoute>
-  //       <Navigate to={withContext('/login')} replace />
-  //     </ProtectedRoute>
-  //   ),
-  // },
   {
-    path: withContext('/'),
+    path: '/',
     element: (
       <ProtectedRoute>
-        <Navigate to={withContext('/login')} replace />
+        <Navigate to={'/login'} replace />
       </ProtectedRoute>
     ),
   },
   {
-    path: withContext('/login'),
+    path: '/login',
     element: (
       <ProtectedRoute>
         <Login />
@@ -42,7 +31,7 @@ const appRoutes = [
     ),
   },
   {
-    path: withContext('/home'),
+    path: ('/home'),
     element: (
       <ProtectedRoute>
         <Home />
@@ -50,13 +39,13 @@ const appRoutes = [
     ),
   },
   {
-    path: withContext('/unauthorized'),
+    path: ('/unauthorized'),
     element: (
       <Unauthorized />
     ),
   },
   {
-    path: withContext('/executeStoreProcedure'),
+    path: ('/executeStoreProcedure'),
     element: (
       <ProtectedRoute requiredPermissions={['Ejecutar_Procesos']}>
         <ExecuteProcess />
@@ -64,7 +53,7 @@ const appRoutes = [
     ),
   },
   {
-    path: withContext('/sincronizacion'),
+    path: ('/sincronizacion'),
     element: (
       <ProtectedRoute requiredPermissions={["Sincronizar"]}>
         <Sincronizacion />
@@ -72,7 +61,7 @@ const appRoutes = [
     ),
   },
   {
-    path: withContext('/adminVariables'),
+    path: ('/adminVariables'),
     element: (
       <ProtectedRoute requiredPermissions={['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']}>
         <AdminVariables />
@@ -80,7 +69,7 @@ const appRoutes = [
     ),
   },
   // {
-  //   path: withContext('/adminPermisos'),
+  //   path: ('/adminPermisos'),
   //   element: (
   //     <ProtectedRoute requiredPermissions={['Administración']}>
   //       <AdminPermisos />
@@ -89,7 +78,7 @@ const appRoutes = [
   // },
 
   // {
-  //   path: withContext('/adminPermisos'),
+  //   path: ('/adminPermisos'),
   //   element: (
   //     <ProtectedRoute requiredPermissions={['Administración']}>
   //       <AdminPermisos />
@@ -98,7 +87,7 @@ const appRoutes = [
   // },
 
   // {
-  //   path: withContext('/administradorCatalogos'),
+  //   path: ('/administradorCatalogos'),
   //   element: (
   //     <ProtectedRoute>
   //       <AdministradorCatalogos />
@@ -106,7 +95,7 @@ const appRoutes = [
   //   ),
   // },
   // {
-  //   path: withContext('/cargarInformacion'),
+  //   path: ('/cargarInformacion'),
   //   element: (
   //     <ProtectedRoute>
   //       <CargarInformacion />
@@ -114,7 +103,7 @@ const appRoutes = [
   //   ),
   // },
   // {
-  //   path: withContext('/editorDeRegistros'),
+  //   path: ('/editorDeRegistros'),
   //   element: (
   //     <ProtectedRoute>
   //       <EditorDeRegistros />
@@ -122,7 +111,7 @@ const appRoutes = [
   //   ),
   // },
   // {
-  //   path: withContext('/registroLogs'),
+  //   path: ('/registroLogs'),
   //   element: (
   //     <ProtectedRoute>
   //       <RegistroLogs />
@@ -130,7 +119,7 @@ const appRoutes = [
   //   ),
   // },
   // {
-  //   path: withContext('/adminPermisos'),
+  //   path: ('/adminPermisos'),
   //   element: (
   //     <ProtectedRoute>
   //       <AdminPermisos />

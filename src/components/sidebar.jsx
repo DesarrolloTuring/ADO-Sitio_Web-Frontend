@@ -9,7 +9,6 @@ import { GrCycle, GrDocument } from "react-icons/gr";
 import { BiNotepad } from "react-icons/bi";
 import { FiEdit3 } from "react-icons/fi";
 import { ImTable2 } from "react-icons/im";
-import { withContext } from '../routes';
 import { useAuth } from '../context/AuthContext';
 import { RiBriefcase4Line } from "react-icons/ri";
 
@@ -28,7 +27,7 @@ const Sidebar = () => {
         if (ProcessInProgress && (path === '/sincronizacion' || path === '/administradorCatalogos')) {
             return;
         }
-        navigate(withContext(path));
+        navigate(path);
     };
 
     const menuItems = [

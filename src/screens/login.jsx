@@ -1,6 +1,5 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { withContext } from '../routes';
 
 const Login = () => {
      const { isAuthenticated, isLoading } = useAuth();
@@ -10,7 +9,7 @@ const Login = () => {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={withContext('/home')} replace />;
+    return <Navigate to={'/home'} replace />;
   }
 };
 

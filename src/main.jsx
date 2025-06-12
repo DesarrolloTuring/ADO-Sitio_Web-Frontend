@@ -11,7 +11,9 @@ import { ProcessProvider } from './hooks/contextProcess';
 import { VariablesProvider } from './hooks/contextVariables';
 import { AuthProvider } from './context/AuthContext'; 
 
-const router = createBrowserRouter(appRoutes); 
+const router = createBrowserRouter(appRoutes, {
+  basename: '/sitioweb',
+}); 
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { withContext } from '../routes';
 import { FaUser, FaSignOutAlt } from 'react-icons/fa'; // Cambia la importación
 
 const Header = () => {
@@ -14,7 +13,7 @@ const Header = () => {
     const { logout, user } = useAuth();
 
     const handleNavigate = () => {
-        navigate(withContext('/home'));
+        navigate('/home');
     }
 
     const wrapSidebar = () => {
@@ -82,7 +81,7 @@ const Header = () => {
                 <div className={`header__logout-menu ${showLogout ? 'show' : ''} flex gap-2 text-sm`}>
                     <div className="flex items-center gap-2">
                         <FaUser className="text-black" size={14} />
-                        <span className="text-black whitespace-nowrap">{user?.email}</span>
+                        <span className="text-black whitespace-nowrap ml-1">{user?.email}</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <FaSignOutAlt className="text-black" size={16} />
