@@ -22,7 +22,7 @@ const ProtectedRoute = ({ children, requiredPermissions }) => {
   }
 
   if (user && (user.permisos == null || user.permisos.length === 0)) {
-    return <Navigate to="/unauthorized" replace />;
+    return <Navigate to="/sitioWeb/unauthorized" replace />;
   }
 
   // Chequeo #2: Permisos específicos requeridos por la ruta.

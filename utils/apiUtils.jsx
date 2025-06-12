@@ -1,6 +1,6 @@
 const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
 
-const redirectToLogin = () => {
+export const redirectToLogin = () => {
     window.location.href = '/sitioweb/login';
 };
 
@@ -43,7 +43,6 @@ export const handleError = async (error, recurso, response = null) => {
                      return { exist: backendMessage};
                 }
                 return { error: backendMessage};
-                
             }
 
             return {

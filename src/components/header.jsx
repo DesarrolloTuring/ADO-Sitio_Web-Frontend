@@ -26,7 +26,7 @@ const Header = () => {
     };
 
     // si se encuentra en la ruta /unauthorized, regresar true
-    const isUnauthorized = window.location.pathname === '/unauthorized';
+    const isUnauthorized = window.location.pathname === '/sitioWeb/unauthorized';
 
     return (
         <header className={`header ${isUnauthorized ? 'unauthenticated-header' : ''}`}>

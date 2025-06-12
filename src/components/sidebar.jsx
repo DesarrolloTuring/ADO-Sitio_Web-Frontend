@@ -1,5 +1,6 @@
+
 import { useNavigate, useLocation } from 'react-router-dom';
-import '../css/sidebar.css'; 
+import '../css/sidebar.css';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useSync } from '../hooks/contextSync';
 import { useProcess } from '../hooks/contextProcess';
@@ -19,7 +20,7 @@ const Sidebar = () => {
     const { isSidebarOpen } = useSidebar();
     const { syncInProgress } = useSync();
     const { ProcessInProgress } = useProcess();
-    const { user } = useAuth(); 
+    const { user } = useAuth();
 
     const navigateTo = (path) => {
         if (syncInProgress && (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
@@ -61,7 +62,7 @@ const Sidebar = () => {
         //     text: 'Editor de registros',
         //     checkPathAgainst: '/editorDeRegistros',
         //     disabledCondition: syncInProgress,
-           
+
         //     requiredPermissions: []
         // },
         // {
@@ -71,38 +72,34 @@ const Sidebar = () => {
         //     checkPathAgainst: '/cargarInformacion',
         //     requiredPermissions: []
         // },
-        {
-            pathString: '/administradorCatalogos',
-            icon: ImTable2,
-            text: 'Admin. catálogos',
-            checkPathAgainst: '/administradorCatalogos',
-            disabledCondition: ProcessInProgress,
-            requiredPermissions: []
-        },
-        {
-            pathString: '/registroLogs',
-            icon: BiNotepad,
-            text: 'Logs',
-            checkPathAgainst: '/registroLogs',
-            requiredPermissions: []
-        },
-        {
-            pathString: '/adminPermisos',
-            icon: RiBriefcase4Line, 
-            text: 'Admin. permisos',
-            checkPathAgainst: '/adminPermisos',
-            requiredPermissions: ['Administración']
-        },
+        // {
+        //     pathString: '/administradorCatalogos',
+        //     icon: ImTable2,
+        //     text: 'Admin. catálogos',
+        //     checkPathAgainst: '/administradorCatalogos',
+        //     disabledCondition: ProcessInProgress,
+        //     requiredPermissions: []
+        // },
+        // {
+        //     pathString: '/registroLogs',
+        //     icon: BiNotepad,
+        //     text: 'Logs',
+        //     checkPathAgainst: '/registroLogs',
+        //     requiredPermissions: []
+        // },
+        // {
+        //     pathString: '/adminPermisos',
+        //     icon: RiBriefcase4Line,
+        //     text: 'Administración',
+        //     checkPathAgainst: '/adminPermisos',
+        //     requiredPermissions: ['Administración']
+        // },
     ];
 
-   
+
     const checkUserPermissions = (itemPermissions) => {
-        if (!itemPermissions || itemPermissions.length === 0) {
-            return true; 
-        }
-        if (!user || !user.permisos || !Array.isArray(user.permisos)) {
-            return false; 
-        }
+        if (!itemPermissions || itemPermissions.length === 0) return true;
+        if (!user || !user.permisos || !Array.isArray(user.permisos)) return false;
         return itemPermissions.some(permission => user.permisos.includes(permission));
     };
 
@@ -116,12 +113,8 @@ const Sidebar = () => {
             <div className="sidebar-item">
                 <div className="submenu">
                     {menuItems.map(item => {
-                        // Verificar si el usuario tiene permiso para este item
                         const hasPermission = checkUserPermissions(item.requiredPermissions);
-
-                        if (!hasPermission) {
-                            return null; // No renderizar este item si no tiene permiso
-                        }
+                        if (!hasPermission) return null;
 
                         const IconComponent = item.icon;
                         const isActive = location.pathname.includes(item.checkPathAgainst);
@@ -130,26 +123,32 @@ const Sidebar = () => {
                         return (
                             <div
                                 key={item.pathString}
-                                className={isSidebarOpen ? "submenu-item text-sm flex gap-2 items-center text-center" : "submenu-item-2 tooltip-container"}
+                                className={
+                                    isSidebarOpen
+                                        ? "submenu-item text-sm flex gap-2 items-center text-center"
+                                        : `submenu-item-2 ${isActive ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`
+                                }
                                 style={{
                                     backgroundColor: isActive ? '#5F2167' : '',
-                                    color: isActive ? '#FFFFFF' : (isDisabled ? 'rgb(168, 168, 168)' : ''), // Aplicar color deshabilitado si es necesario
+                                    color: isActive ? '#FFFFFF' : (isDisabled ? 'rgb(168, 168, 168)' : ''),
                                     cursor: isDisabled ? 'not-allowed' : 'pointer',
                                 }}
                                 onClick={() => !isDisabled && navigateTo(item.pathString)}
                             >
                                 {isSidebarOpen ? (
+                                    // ---- VISTA EXPANDIDA ----
                                     <>
-                                        <IconComponent className="icon h-5" style={isDisabled ? { color: 'rgb(168, 168, 168)' } : {}} />
+                                        <IconComponent className="icon h-5" style={{ color: isDisabled ? 'rgb(168, 168, 168)' : '' }} />
                                         <span className="submenu-item-text">{item.text}</span>
                                     </>
                                 ) : (
-                                    <div>
-                                        <IconComponent className="h-6 w-6" style={isDisabled ? { color: 'rgb(168, 168, 168)' } : {}} />
-                                        {!isSidebarOpen && (
-                                            <span className="tooltip-text text-sm">{item.text}</span>
-                                        )}
-                                    </div>
+                                    // ---- VISTA COLAPSADA (CORREGIDA) ----
+                                    <>
+                                        <IconComponent className="h-6 w-6" style={{ color: isDisabled ? 'rgb(168, 168, 168)' : '' }} />
+                                        <span className={`tooltip-text ${isActive ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`}>
+                                            {item.text}
+                                        </span>
+                                    </>
                                 )}
                             </div>
                         );

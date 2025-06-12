@@ -478,7 +478,7 @@ const AdminVariables = () => {
                             {changedVariables.length > 0 && user?.permisos?.includes('Editar_Variables') &&(
                                 <button
                                     onClick={handleOpenModalUpdate}
-                                    className="bg-[#6d28d9] text-white px-3 h-8 flex font-bold rounded text-sm hover:bg-[#5a21b4] w-40 mt-10 flex items-center justify-center self-center"
+                                    className="bg-[#6d28d9] text-white px-3 h-8 flex font-bold rounded text-sm hover:bg-[#5a21b4] w-40 mt-10 flex items-center justify-center self-center cursor-pointer"
                                 >
                                     Guardar cambios
                                 </button>
@@ -506,7 +506,7 @@ const AdminVariables = () => {
                                             onChange={(e) => setVariable({ ...variable, Valor: e.target.value })}
                                         />
                                     </div>
-                                    <button onClick={handleModalOpenAdd} className="bg-[#6d28d9] gap-2 text-white px-3 h-7 w-30 flex font-bold rounded text-sm hover:bg-[#5a21b4] flex items-center gap-1">
+                                    <button onClick={handleModalOpenAdd} className="bg-[#6d28d9] gap-2 text-white px-3 h-7 w-30 flex font-bold rounded text-sm hover:bg-[#5a21b4] flex items-center gap-1 cursor-pointer">
                                         <img className='w-5 h-5' src={imgAdd} alt="" />
                                         Agregar
                                     </button>

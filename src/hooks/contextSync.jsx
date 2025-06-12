@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, useRef, useMemo } from 'react';
 import { EventSource } from 'eventsource';
 import { useAuth } from '../context/AuthContext';
+import { redirectToLogin } from '../../utils/apiUtils';
 const SyncContext = createContext();
 
 export const SyncProvider = ({ children }) => {
@@ -13,7 +14,7 @@ export const SyncProvider = ({ children }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
 
   const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
-  
+
   useEffect(() => {
     if (user && !isLoading && isAuthenticated && user.permisos && user.permisos.includes("Sincronizar")) {
       return () => {
@@ -28,10 +29,10 @@ export const SyncProvider = ({ children }) => {
   useEffect(() => {
     if (!isLoading && isAuthenticated && user && user.permisos && user.permisos.includes("Sincronizar")) {
       const checkExistingSession = async () => {
-        if(user.email){
+        if (user.email) {
           getInfoSync({ clientId: user.email });
         }
-        
+
       };
       checkExistingSession();
     }
@@ -47,6 +48,11 @@ export const SyncProvider = ({ children }) => {
         credentials: 'include',
         body: JSON.stringify(data)
       });
+
+      if (response && response.status === 401) {
+        redirectToLogin();
+        return { error: "Sesión expirada." };
+      }
 
       let result;
       try {

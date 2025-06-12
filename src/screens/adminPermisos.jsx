@@ -96,13 +96,15 @@ const AdminPermisos = () => {
         grupo_id: selectedGroup.grupo,
         permisos: permisosParaEnviar
       });
+      //cambiat a que si si selectedGroup.grupo se encuetra dentro del array de grupos del usuario, se actualicen los permisos del usuario
 
-      if (user && user.group === selectedGroup.grupo) {
+      if (user && Array.isArray(user.groups) && user.groups.includes(selectedGroup.grupo)) {
         setUser(prevUser => ({
           ...prevUser,
           permisos: permisosParaEnviar.map(p => p.nombre)
         }));
       }
+
       setModalMessage('¡Permisos actualizados correctamente!');
       setModalMessageOpen(true);
       setModalOpen(false);
