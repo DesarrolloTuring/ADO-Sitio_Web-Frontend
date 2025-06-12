@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, useRef, useMemo } from 'react';
 import { EventSource } from 'eventsource';
 import { useAuth } from '../context/AuthContext';
+import { redirectToLogin } from '../../utils/apiUtils';
 
 const ProcessContext = createContext();
 
@@ -52,9 +53,16 @@ export const ProcessProvider = ({ children }) => {
         body: JSON.stringify(data)
       });
 
+      if (response && response.status === 401) {
+        redirectToLogin();
+        return { error: "Sesión expirada." };
+      }
+
+
       let result;
       try {
         result = await response.json();
+
       } catch {
         result = { error: "Error desconocido al procesar la respuesta del servidor." };
       }

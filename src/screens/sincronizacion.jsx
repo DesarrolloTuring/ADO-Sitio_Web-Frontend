@@ -342,7 +342,7 @@ const Sincronizacion = () => {
 
         // Mostrar los parámetros ordenados en la consola
         console.log("Parámetros a enviar:", syncParams);
-        
+
 
         // Enviar los parámetros a startSync
         await startSync(syncParams);
@@ -598,7 +598,9 @@ const Sincronizacion = () => {
                                                                                 checked={selectedBusinesses.some(selected => selected.id === negocio.id)}
                                                                                 onChange={() => handleSelectBusiness(negocio)}
                                                                             />
-                                                                            {negocio.descripcion.trim()}
+                                                                            {negocio.descripcion.trim() === 'Transportes México'
+                                                                                ? `${negocio.id}_${negocio.descripcion.trim()}` // <-- Formato cambiado aquí
+                                                                                : negocio.descripcion.trim()}
                                                                         </label>
                                                                     ))}
                                                                 </div>

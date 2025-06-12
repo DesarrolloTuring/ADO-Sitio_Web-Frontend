@@ -79,64 +79,64 @@ const appRoutes = [
       </ProtectedRoute>
     ),
   },
-  {
-    path: withContext('/adminPermisos'),
-    element: (
-      <ProtectedRoute requiredPermissions={['Administración']}>
-        <AdminPermisos />
-      </ProtectedRoute>
-    ),
-  },
+  // {
+  //   path: withContext('/adminPermisos'),
+  //   element: (
+  //     <ProtectedRoute requiredPermissions={['Administración']}>
+  //       <AdminPermisos />
+  //     </ProtectedRoute>
+  //   ),
+  // },
 
-  {
-    path: withContext('/adminPermisos'),
-    element: (
-      <ProtectedRoute requiredPermissions={['Administración']}>
-        <AdminPermisos />
-      </ProtectedRoute>
-    ),
-  },
+  // {
+  //   path: withContext('/adminPermisos'),
+  //   element: (
+  //     <ProtectedRoute requiredPermissions={['Administración']}>
+  //       <AdminPermisos />
+  //     </ProtectedRoute>
+  //   ),
+  // },
 
-  {
-    path: withContext('/administradorCatalogos'),
-    element: (
-      <ProtectedRoute>
-        <AdministradorCatalogos />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: withContext('/cargarInformacion'),
-    element: (
-      <ProtectedRoute>
-        <CargarInformacion />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: withContext('/editorDeRegistros'),
-    element: (
-      <ProtectedRoute>
-        <EditorDeRegistros />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: withContext('/registroLogs'),
-    element: (
-      <ProtectedRoute>
-        <RegistroLogs />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: withContext('/adminPermisos'),
-    element: (
-      <ProtectedRoute>
-        <AdminPermisos />
-      </ProtectedRoute>
-    ),
-  }
+  // {
+  //   path: withContext('/administradorCatalogos'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <AdministradorCatalogos />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: withContext('/cargarInformacion'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <CargarInformacion />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: withContext('/editorDeRegistros'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <EditorDeRegistros />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: withContext('/registroLogs'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <RegistroLogs />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: withContext('/adminPermisos'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <AdminPermisos />
+  //     </ProtectedRoute>
+  //   ),
+  // }
 ];
 
 export default appRoutes;
