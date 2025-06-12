@@ -5,6 +5,7 @@ import { useSidebar } from '../hooks/sidebarContext';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { withContext } from '../routes';
+import { FaUser, FaSignOutAlt } from 'react-icons/fa'; // Cambia la importación
 
 const Header = () => {
     const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
@@ -79,8 +80,14 @@ const Header = () => {
                     />
                 </div>
                 <div className={`header__logout-menu ${showLogout ? 'show' : ''} flex gap-2 text-sm`}>
-                    <span className="text-black whitespace-nowrap">{user?.email}</span>
-                    <button onClick={handleLogout}>Cerrar sesión</button>
+                    <div className="flex items-center gap-2">
+                        <FaUser className="text-black" size={14} />
+                        <span className="text-black whitespace-nowrap">{user?.email}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <FaSignOutAlt className="text-black" size={16} />
+                        <button onClick={handleLogout}>Cerrar sesión</button>
+                    </div>
                 </div>
 
             </div>
