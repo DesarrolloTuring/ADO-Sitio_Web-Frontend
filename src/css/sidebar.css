@@ -1,0 +1,169 @@
+/* ====================================================== */
+/* Archivo CSS Completo y Corregido - Solución Final     */
+/* ====================================================== */
+
+/* --- Estructura Principal del Sidebar --- */
+
+.sidebar {
+    width: 180px;
+    border-right: 1px solid #e5e7eb;
+    overflow-y: auto;
+    background: #FFFFFF;
+    transition: transform 0.3s ease-in-out;
+    position: relative;
+    color: #5F2167;
+    font-weight: bold;
+}
+
+.sidebar-2 {
+    width: 50px;
+    border-right: 1px solid #e5e7eb;
+    overflow-y: auto;
+    background: #FFFFFF;
+    transition: transform 0.3s ease-in-out;
+    position: relative;
+    z-index: 10;
+    color: #5F2167;
+}
+
+/* Propiedad clave para que los tooltips se muestren fuera del contenedor */
+.sidebar,
+.sidebar-2 {
+    overflow: visible;
+}
+
+/* --- Elementos Internos del Sidebar --- */
+
+.sidebar-item-header {
+    padding: 18px 0 12px 9px;
+    text-decoration: underline;
+    font-weight: bold;
+}
+
+/* Estilo para los items en modo expandido */
+.submenu-item {
+    padding: 9px 0 9px 6px;
+    display: flex;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+}
+
+.submenu-item:hover {
+    background-color: rgba(153, 159, 166, 0.2);
+}
+
+/* --- Lógica del Sidebar Colapsado y Tooltips (SOLUCIÓN FINAL) --- */
+
+/* Contenedor del icono en modo colapsado */
+.submenu-item-2 {
+    padding: 11px 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+    position: relative;
+    transition: border 0.2s ease;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin: 0;
+}
+
+/* Efecto de borde SOLO en el tooltip - NO en el contenedor */
+.submenu-item-2:hover {
+    /* ELIMINADO: border-top y border-bottom del contenedor */
+    /* El borde ahora solo viene del tooltip */
+    border: none;
+}
+
+/* Estilo del tooltip (COMPENSANDO EL DESPLAZAMIENTO DEL BORDE PADRE) */
+.tooltip-text {
+    /* Control de visibilidad */
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s, visibility 0.3s, top 0.2s, height 0.2s;
+
+    /* Posicionamiento y tamaño EXACTO */
+    position: absolute;
+    left: 100%;
+    top: 0;
+    height: 100%;
+    box-sizing: border-box;
+
+    /* Centrado del texto dentro del tooltip */
+    display: flex;
+    align-items: center;
+    
+    /* Estilos visuales por defecto */
+    padding: 0 12px;
+    white-space: nowrap;
+    z-index: 9999;
+    background-color: white;
+    color: #5F2167;
+
+    /* SIN BORDES por defecto - se añaden solo en hover */
+    border: none;
+}
+
+/* Estados del tooltip basados en clases */
+.tooltip-text.active {
+    background-color: #5F2167;
+    color: #FFFFFF;
+}
+
+.tooltip-text.disabled {
+    color: rgb(168, 168, 168);
+}
+
+/* Muestra el tooltip cuando se pasa el mouse sobre el contenedor del icono */
+.submenu-item-2:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+    /* SIN COMPENSACIONES - ALINEACIÓN DIRECTA */
+    top: 0;
+    height: 100%;
+    /* BORDES SOLO EN EL TOOLTIP - PERFECTA ALINEACIÓN */
+    border-top: 1px solid #5F2167;
+    border-bottom: 1px solid #5F2167;
+    border-right: 1px solid #5F2167;
+    border-left: none;
+}
+
+/* AÑADIR: Pseudo-elemento para simular el borde izquierdo del contenedor */
+.submenu-item-2:hover::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    border-top: 1px solid #5F2167;
+    border-bottom: 1px solid #5F2167;
+    border-left: 1px solid transparent;
+    border-right: 1px solid transparent;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Estados específicos del tooltip en hover */
+.submenu-item-2:hover .tooltip-text.active {
+    border-top: 1px solid #5F2167;
+    border-bottom: 1px solid #5F2167;
+    border-right: 1px solid #5F2167;
+}
+
+.submenu-item-2:hover .tooltip-text.disabled {
+    border-top: 1px solid #5F2167;
+    border-bottom: 1px solid #5F2167;
+    border-right: 1px solid #5F2167;
+}
+
+/* --- Clases de Contenedor Principal (para asegurar visibilidad) --- */
+
+.main-container {
+    overflow: visible !important; 
+}
+
+.main-container > nav.sidebar-2 {
+    overflow: visible !important;
+}

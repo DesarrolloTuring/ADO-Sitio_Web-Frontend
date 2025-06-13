@@ -1,0 +1,85 @@
+.procedures-button {
+  background-color: #6d28d9;
+  color: white;
+  border: none;
+  border-radius: 0.375rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  font-size: 16px;
+}
+
+.procedures-button:hover {
+  background-color: #4c1d95;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+  color: #6b76a0;
+  margin: 2px 0 18px;
+}
+
+.select {
+  padding: 3px 10px;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #000000;
+  display: flex;
+  background-color: rgba(255, 255, 255, 0.504);
+}
+
+.procedure_dimension-filter{
+  height: 25.2px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0px 10px;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #000000;
+  display: flex;
+  max-width: 250px;
+  min-width: 150px;
+  font-weight: 500;
+  gap: 10px;
+  background-color: rgba(255, 255, 255, 0.512);
+}
+
+.procedure_dimension-filter img{
+  width: 10px;
+  height: 10px;
+}
+
+.procedure__dimension-filter-all {
+  position: absolute;
+  background: white;
+  border: 1px solid #ccc;
+  padding: 10px;
+  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: 5px;
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 250px;
+}
+
+.procedure__dimension-filter-all label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.procedure__dimension-filter-all input[type="checkbox"] {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+}
