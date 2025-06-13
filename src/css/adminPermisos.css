@@ -90,7 +90,7 @@
 
 .adminpermisos__table th,
 .adminpermisos__table td {
-  padding: 18px 22px;
+  padding: 12px 22px;
   font-size: 14px;
   text-align: left;
 }
@@ -264,3 +264,34 @@
   border-bottom: 1px solid #e5e7eb;
   padding: 20px 32px;
 }
+
+/* Agrega esto a tu archivo adminPermisos.css */
+.adminpermisos__table-container {
+  max-height: 65vh; /* 65% del alto de la pantalla */
+  overflow-y: auto;
+  margin-top: 15px;
+  /* border: 1px solid #ddd; */
+  border-radius: 4px;
+}
+
+/* Mantén el thead fijo mientras el cuerpo hace scroll */
+.adminpermisos__table thead {
+  position: sticky;
+  top: 0;
+  background-color: #f8f9fa;
+  z-index: 10;
+}
+
+/* Estilo para el scrollbar (opcional) */
+/* .adminpermisos__table-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.adminpermisos__table-container::-webkit-scrollbar-thumb {
+  background-color: #6c757d;
+  border-radius: 4px;
+}
+
+.adminpermisos__table-container::-webkit-scrollbar-track {
+  background-color: #f8f9fa;
+} */

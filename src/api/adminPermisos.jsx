@@ -1,11 +1,11 @@
 import { customFetch } from "../../utils/apiUtils";
 
-// Obtener grupos con usuarios y permisos
-export const obtenerGruposUsuariosPermisos = async () => {
+// Obtener grupos con sus permisos
+export const obtenerGruposPermisos = async () => {
     return customFetch(
-        '/api/grupos-usuarios-permisos',
+        '/api/grupos-permisos',
         { method: 'GET' },
-        "los grupos, usuarios y permisos"
+        "los grupos y permisos"
     );
 };
 
@@ -18,7 +18,7 @@ export const obtenerPermisos = async () => {
     );
 };
 
-// Obtener permisos con descripción y grupos (para la tabla de permisos)
+// Obtener permisos con grupos (para la tabla de permisos)
 export const obtenerPermisosConGrupos = async () => {
     return customFetch(
         '/api/permisos-con-grupos',
@@ -42,7 +42,7 @@ export const actualizarPermisosGrupo = async ({ grupo_id, permisos }) => {
 // Agregar un grupo
 export const agregarGrupo = async ({ nombre, descripcion }) => {
     return customFetch(
-        '/api/grupos',
+        '/api/grupo',
         {
             method: 'POST',
             body: { nombre, descripcion }
@@ -54,7 +54,7 @@ export const agregarGrupo = async ({ nombre, descripcion }) => {
 // Editar un grupo
 export const editarGrupo = async ({ id, nombre, descripcion }) => {
     return customFetch(
-        `/api/grupos/${id}`,
+        `/api/grupo/${id}`,
         {
             method: 'PUT',
             body: { nombre, descripcion }
@@ -66,7 +66,7 @@ export const editarGrupo = async ({ id, nombre, descripcion }) => {
 // Eliminar un grupo
 export const eliminarGrupo = async ({ id }) => {
     return customFetch(
-        `/api/grupos/${id}`,
+        `/api/grupo/${id}`,
         {
             method: 'DELETE'
         },

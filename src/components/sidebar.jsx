@@ -85,13 +85,13 @@ const Sidebar = () => {
         //     checkPathAgainst: '/registroLogs',
         //     requiredPermissions: []
         // },
-        // {
-        //     pathString: '/adminPermisos',
-        //     icon: RiBriefcase4Line,
-        //     text: 'Administración',
-        //     checkPathAgainst: '/adminPermisos',
-        //     requiredPermissions: ['Administración']
-        // },
+        {
+            pathString: '/adminPermisos',
+            icon: RiBriefcase4Line,
+            text: 'Administración',
+            checkPathAgainst: '/adminPermisos',
+            requiredPermissions: ['Administración']
+        },
     ];
 
 

@@ -118,14 +118,14 @@ const appRoutes = [
   //     </ProtectedRoute>
   //   ),
   // },
-  // {
-  //   path: ('/adminPermisos'),
-  //   element: (
-  //     <ProtectedRoute>
-  //       <AdminPermisos />
-  //     </ProtectedRoute>
-  //   ),
-  // }
+  {
+    path: ('/adminPermisos'),
+    element: (
+      <ProtectedRoute>
+        <AdminPermisos />
+      </ProtectedRoute>
+    ),
+  }
 ];
 
 export default appRoutes;
