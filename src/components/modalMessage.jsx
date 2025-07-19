@@ -1,6 +1,6 @@
 import '../css/modalMessage.css';
 import imgCerrar from '../assets/images/cerrar.png';
-import DOMPurify from 'dompurify'; // Importar DOMPurify
+import xss from 'xss'; // Reemplazar DOMPurify
 
 const ModalMessage = ({ message, textBtn1, textBtn2, btn1, btn2, isOpen, onClose, colorBtn2, disable }) => {
     if (!isOpen) return null;
@@ -11,13 +11,16 @@ const ModalMessage = ({ message, textBtn1, textBtn2, btn1, btn2, isOpen, onClose
         }
     };
 
-    // Sanitizar el mensaje permitiendo solo <br> y <strong>
+    // Reemplazar DOMPurify con xss
     const createMarkup = (htmlString) => {
         if (typeof htmlString !== 'string') return { __html: '' };
-        // Configurar DOMPurify para permitir solo las etiquetas <br> y <strong>
-        const clean = DOMPurify.sanitize(htmlString, {
-            ALLOWED_TAGS: ['br', 'strong'], // Permite <br> y <strong>
-            ALLOWED_ATTR: []               // No permite ningún atributo en ninguna etiqueta
+        const clean = xss(htmlString, {
+            whiteList: {
+                br: [],
+                strong: []
+            },
+            stripIgnoreTag: true,
+            stripIgnoreTagBody: ['script']
         });
         return { __html: clean };
     };
