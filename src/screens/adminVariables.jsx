@@ -30,7 +30,7 @@ const AdminVariables = () => {
 
     const inputRefs = useRef({});
 
-    const [variable, setVariable] = useState({ Variable: '', Valor: '' });
+    const [variable, setVariable] = useState({ Variable: '', Valor: '', visible: true }); // Agrega visible
     const [message, setMessage] = useState('');
 
     useEffect(() => {
@@ -38,24 +38,25 @@ const AdminVariables = () => {
             try {
                 setLoading(true);
                 const response = await obtenerVariables();
-    
+
                 if (response.error) {
                     setMessage(response.error);
                     setOpenModalMessage(true);
                     return;
                 }
-    
+
                 if (response && response.variables) {
                     const formattedVariables = response.variables.map(item => ({
                         Variable: item.Variable,
                         label: item.Variable,
-                        value: item.Valor || ''
+                        value: item.Valor || '',
+                        visible: item.IsVisibleUser ?? false // <-- Usa el valor recibido del backend
                     }));
-    
+
                     setVariables(formattedVariables);
                     setOriginalVariables(JSON.parse(JSON.stringify(formattedVariables)));
-                    setListVariables(formattedVariables)
-    
+                    setListVariables(formattedVariables);
+
                     // Inicializar todos los campos como no editables
                     const editableState = {};
                     formattedVariables.forEach(v => {
@@ -75,12 +76,13 @@ const AdminVariables = () => {
     }, []);
 
 
-    // Detectar cambios en las variables
+    // Detectar cambios en las variables (incluyendo visible)
     useEffect(() => {
         const detectChanges = () => {
             const changedVars = variables.filter(v => {
                 const original = originalVariables.find(ov => ov.Variable === v.Variable);
-                return original && original.value !== v.value;
+                // Detecta cambios en value o visible
+                return original && (original.value !== v.value || original.visible !== v.visible);
             });
 
             setChangedVariables(changedVars);
@@ -130,14 +132,15 @@ const AdminVariables = () => {
             const newVariable = {
                 Variable: variable.Variable,
                 label: variable.Variable,
-                value: variable.Valor
+                value: variable.Valor,
+                visible: variable.visible // Agrega visible
             };
 
             setVariables(prev => [...prev, newVariable]);
             setOriginalVariables(prev => [...prev, newVariable]);
             setListVariables(prev => [...prev, newVariable]);
 
-            setVariable({ Variable: '', Valor: '' });
+            setVariable({ Variable: '', Valor: '', visible: false }); // Reinicia visible
             setMessage(response.message || '¡Variable agregada correctamente!');
 
             setOpenModalMessage(true);
@@ -230,10 +233,11 @@ const AdminVariables = () => {
         try {
             setDisabled(true);
 
-            // Preparar los datos para enviar al backend
+            // Preparar los datos para enviar al backend, incluyendo IsVisibleUser
             const variablesToUpdate = changedVariables.map(v => ({
                 Variable: v.Variable,
-                Valor: v.value
+                Valor: v.value,
+                IsVisibleUser: v.visible // <-- Agrega este campo
             }));
 
             const response = await actualizarVariables({ variables: variablesToUpdate });
@@ -267,8 +271,11 @@ const AdminVariables = () => {
         }
     };
 
-    const handleChange = (key, newValue) => {
-        setVariables(prev => prev.map(v => v.Variable === key ? { ...v, value: newValue } : v));
+    // Modifica handleChange para permitir editar visible
+    const handleChange = (key, newValue, field = "value") => {
+        setVariables(prev => prev.map(v =>
+            v.Variable === key ? { ...v, [field]: newValue } : v
+        ));
     };
 
     const checkIfTruncated = (element) => {
@@ -344,117 +351,137 @@ const AdminVariables = () => {
     }, [tooltipInfo]);
 
     const renderVariablesContent = () => {
-        if (variables.length <= 3) {
-            return (
-                <div className="flex flex-row flex-wrap items-start gap-4 mb-8 max-h-[45%] overflow-y-auto">
-                    {variables.map(({ Variable, label, value }) => (
-                        <div key={Variable} className="flex items-center mb-3">
-                            <label
-                                className="text-sm text-black font-bold w-23 md:w-24 flex-shrink-0 truncate cursor-help"
-                                data-key={Variable}
-                                onMouseEnter={(e) => showTooltip(e, label, Variable)}
-                                onMouseLeave={hideTooltip}
-                                onClick={(e) => handleTooltipClick(e, label, Variable)}
-                            >
-                                {label}
-                            </label>
-                            <div className="flex items-center space-x-1">
-                                <input
-                                    type="text"
-                                    value={value}
-                                    onChange={(e) => handleChange(Variable, e.target.value)}
-                                    className="border rounded text-sm h-6 px-1 min-w-0 max-w-[120px] bg-white"
-                                    disabled={!editableFields[Variable]}
-                                    style={{ color: editableFields[Variable] ? 'black' : '#999' }}
-                                    ref={el => inputRefs.current[Variable] = el}
-                                />
-                                <div className="flex items-center space-x-1">
-                                    {user?.permisos?.includes('Editar_Variables') && (
-                                        <button
-                                        className="flex items-center justify-center w-6 h-6 cursor-pointer"
-                                        onClick={() => handleEditVariable(Variable)}
+        return (
+            <div className="adminvariables__table-container">
+                <table className="adminvariables__table">
+                    <thead>
+                        <tr>
+                            <th>Variable</th>
+                            <th>Valor</th>
+                            {user?.permisos?.includes('Ver_Variables') && <th>Visible</th>}
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {variables.map(({ Variable, label, value, visible }) => (
+                            <tr key={Variable}>
+                                <td>
+                                    <span
+                                        className="adminvariables__variable-name"
+                                        data-key={Variable}
+                                        onMouseEnter={(e) => showTooltip(e, label, Variable)}
+                                        onMouseLeave={hideTooltip}
+                                        onClick={(e) => handleTooltipClick(e, label, Variable)}
                                     >
-                                        <img
-                                            src={imgEdit}
-                                            alt="Editar"
-                                            className="h-5 w-5"
+                                        {label}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div className="adminvariables__value-container">
+                                        <input
+                                            type="text"
+                                            value={value}
+                                            onChange={(e) => handleChange(Variable, e.target.value)}
+                                            className="adminvariables__input"
+                                            style={{ color: editableFields[Variable] ? 'black' : '#6d6d6d' }}
+                                            disabled={!editableFields[Variable]}
+                                            ref={el => inputRefs.current[Variable] = el}
+                                            onBlur={e => {
+                                                if (
+                                                    e.relatedTarget &&
+                                                    (
+                                                        (e.relatedTarget.classList && e.relatedTarget.classList.contains('custom-checkbox')) ||
+                                                        (e.relatedTarget.classList && e.relatedTarget.classList.contains('checkbox-label'))
+                                                    )
+                                                ) {
+                                                    return;
+                                                }
+                                                setEditableFields(prev => ({ ...prev, [Variable]: false }));
+                                            }}
                                         />
-                                    </button>
-                                    )}
-                                    {user?.permisos?.includes('Eliminar_Variables') && (
-                                        <button
-                                        onClick={() => handleOpenModalDelete({ Variable })}
-                                        className="flex items-center justify-center w-6 h-6 cursor-pointer"
-                                    >
-                                        <img
-                                            src={imgDelete}
-                                            alt="Eliminar"
-                                            className="h-5 w-5"
-                                        />
-                                    </button>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            );
-        } else {
-            return (
-                <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5 max-h-[45%] overflow-y-auto">
-                    {variables.map(({ Variable, label, value }) => (
-                        <div key={Variable} className="flex items-center justify-center mr-1">
-                            <label
-                                className="text-sm text-black font-bold w-23 md:w-24 flex-shrink-0 truncate cursor-help"
-                                data-key={Variable}
-                                onMouseEnter={(e) => showTooltip(e, label, Variable)}
-                                onMouseLeave={hideTooltip}
-                                onClick={(e) => handleTooltipClick(e, label, Variable)}
-                            >
-                                {label}
-                            </label>
-                            <div className="flex items-center flex-1 min-w-0 space-x-1">
-                                <input
-                                    type="text"
-                                    value={value}
-                                    onChange={(e) => handleChange(Variable, e.target.value)}
-                                    className="border rounded text-sm h-6 px-1 flex-1 min-w-0 bg-white"
-                                    style={{ color: editableFields[Variable] ? 'black' : '#6d6d6d' }}
-                                    disabled={!editableFields[Variable]}
-                                    ref={el => inputRefs.current[Variable] = el}
-                                />
-                                <div className="flex items-center flex-shrink-0 space-x-1">
-                                    {user?.permisos?.includes('Editar_Variables') && (
-                                        <button
-                                        className="flex items-center justify-center w-6 h-6  cursor-pointer "
-                                        onClick={() => handleEditVariable(Variable)}
-                                    >
-                                        <img
-                                            src={imgEdit}
-                                            alt="Editar"
-                                            className="h-5 w-5"
-                                        />
-                                    </button>
-                                    )}
-                                    {user?.permisos?.includes('Eliminar_Variables') && (
-                                    <button
-                                        onClick={() => handleOpenModalDelete({ Variable })}
-                                        className="flex items-center justify-center w-6 h-6 cursor-pointer"
-                                    >
-                                        <img
-                                            src={imgDelete}
-                                            alt="Eliminar"
-                                            className="h-5 w-5"
-                                        />
-                                    </button>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            );
-        }
+                                    </div>
+                                </td>
+                                {user?.permisos?.includes('Ver_Variables') && (
+                                    <td>
+                                        <div className="adminvariables__checkbox-container">
+                                            {editableFields[Variable] ? (
+                                                <label className="adminvariables__checkbox-label">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={!!visible}
+                                                        onChange={e => handleChange(Variable, e.target.checked, "visible")}
+                                                        className="custom-checkbox"
+                                                        tabIndex={0}
+                                                        onBlur={e => {
+                                                            if (
+                                                                e.relatedTarget &&
+                                                                (
+                                                                    inputRefs.current[Variable] === e.relatedTarget ||
+                                                                    (e.relatedTarget.classList && e.relatedTarget.classList.contains('checkbox-label'))
+                                                                )
+                                                            ) {
+                                                                return;
+                                                            }
+                                                            setEditableFields(prev => ({ ...prev, [Variable]: false }));
+                                                        }}
+                                                    />
+                                                    Mostrar
+                                                </label>
+                                            ) : (
+                                                <span className="adminvariables__visible-indicator">
+                                                    {visible ? 'Sí' : 'No'}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </td>
+                                )}
+                                <td>
+                                    <div className="adminvariables__actions">
+                                        {user?.permisos?.includes('Editar_Variables') && (
+                                            <button
+                                                className="adminvariables__action-btn"
+                                                onClick={() => handleEditVariable(Variable)}
+                                                title="Editar"
+                                            >
+                                                <img
+                                                    src={imgEdit}
+                                                    alt="Editar"
+                                                    className="adminvariables__action-icon"
+                                                />
+                                            </button>
+                                        )}
+                                        {user?.permisos?.includes('Eliminar_Variables') && (
+                                            <button
+                                                onClick={() => handleOpenModalDelete({ Variable })}
+                                                className="adminvariables__action-btn"
+                                                title="Eliminar"
+                                            >
+                                                <img
+                                                    src={imgDelete}
+                                                    alt="Eliminar"
+                                                    className="adminvariables__action-icon"
+                                                />
+                                            </button>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        );
+    };
+
+    const handleDiscardChanges = () => {
+        setVariables(JSON.parse(JSON.stringify(originalVariables)));
+        setChangedVariables([]);
+        // Opcional: deshabilita edición
+        const resetEditableFields = {};
+        originalVariables.forEach(v => {
+            resetEditableFields[v.Variable] = false;
+        });
+        setEditableFields(resetEditableFields);
     };
 
     return (
@@ -467,6 +494,48 @@ const AdminVariables = () => {
                         <div className="flex flex-col flex-1">
                             <h2 className="var-title">Listado de variables</h2>
 
+                            {user?.permisos?.includes('Agregar_Variables') && (
+                                <div className="mb-2">
+                                    <h3 className="var-title">Agregar variable</h3>
+                                    <div className="flex flex-wrap items-center gap-10 mt-2">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <label className="text-sm text-black font-bold w-14">Nombre</label>
+                                            <input
+                                                type="text"
+                                                className="border rounded text-sm h-6 px-1 flex-1 min-w-0 max-w-[120px] bg-white"
+                                                value={variable.Variable}
+                                                onChange={(e) => setVariable({ ...variable, Variable: e.target.value })}
+                                            />
+                                        </div>
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <label className="text-sm text-black font-bold">Valor</label>
+                                            <input
+                                                type="text"
+                                                className="border rounded text-sm h-6 px-1 flex-1 min-w-0 max-w-[120px] bg-white"
+                                                value={variable.Valor}
+                                                onChange={(e) => setVariable({ ...variable, Valor: e.target.value })}
+                                            />
+                                        </div>
+                                        {/* Checkbox de visibilidad al agregar */}
+                                        {user?.permisos?.includes('Ver_Variables') && (
+                                            <label className="flex items-center text-sm font-bold cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={!!variable.visible}
+                                                    onChange={e => setVariable({ ...variable, visible: e.target.checked })}
+                                                    className="custom-checkbox cursor-pointer"
+                                                />
+                                                Mostrar
+                                            </label>
+                                        )}
+                                        <button onClick={handleModalOpenAdd} className="bg-[#6d28d9] gap-2 text-white px-3 h-7 w-30 flex font-bold rounded text-sm hover:bg-[#5a21b4] flex items-center gap-1 cursor-pointer">
+                                            <img className='w-5 h-5' src={imgAdd} alt="" />
+                                            Agregar
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
                             {loading ? (
                                 <div className="flex justify-center items-center h-40">
                                     <LoadingSpinner />
@@ -476,42 +545,20 @@ const AdminVariables = () => {
                             )}
 
                             {changedVariables.length > 0 && user?.permisos?.includes('Editar_Variables') &&(
-                                <button
-                                    onClick={handleOpenModalUpdate}
-                                    className="bg-[#6d28d9] text-white px-3 h-8 flex font-bold rounded text-sm hover:bg-[#5a21b4] w-40 mt-10 flex items-center justify-center self-center cursor-pointer"
-                                >
-                                    Guardar cambios
-                                </button>
-                            )}
-
-                            {user?.permisos?.includes('Agregar_Variables') && (
-                                <div className="mt-10">
-                                <h3 className="var-title">Agregar variable</h3>
-                                <div className="flex flex-wrap items-center gap-10 mt-2">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <label className="text-sm text-black font-bold w-14">Nombre</label>
-                                        <input
-                                            type="text"
-                                            className="border rounded text-sm h-6 px-1 flex-1 min-w-0 max-w-[120px] bg-white"
-                                            value={variable.Variable}
-                                            onChange={(e) => setVariable({ ...variable, Variable: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <label className="text-sm text-black font-bold">Valor</label>
-                                        <input
-                                            type="text"
-                                            className="border rounded text-sm h-6 px-1 flex-1 min-w-0 max-w-[120px] bg-white"
-                                            value={variable.Valor}
-                                            onChange={(e) => setVariable({ ...variable, Valor: e.target.value })}
-                                        />
-                                    </div>
-                                    <button onClick={handleModalOpenAdd} className="bg-[#6d28d9] gap-2 text-white px-3 h-7 w-30 flex font-bold rounded text-sm hover:bg-[#5a21b4] flex items-center gap-1 cursor-pointer">
-                                        <img className='w-5 h-5' src={imgAdd} alt="" />
-                                        Agregar
+                                <div className="flex gap-4 mt-10 justify-center">
+                                    <button
+                                        onClick={handleOpenModalUpdate}
+                                        className="bg-[#6d28d9] text-white px-3 h-8 flex font-bold rounded text-sm hover:bg-[#5a21b4] w-40 flex items-center justify-center self-center cursor-pointer"
+                                    >
+                                        Guardar cambios
+                                    </button>
+                                    <button
+                                        onClick={handleDiscardChanges}
+                                        className="bg-[#ff4141] text-white px-3 h-8 flex font-bold rounded text-sm hover:bg-[#e63a3a] w-40 flex items-center justify-center self-center cursor-pointer"
+                                    >
+                                        Descartar cambios
                                     </button>
                                 </div>
-                            </div>
                             )}
                         </div>
                     </div>

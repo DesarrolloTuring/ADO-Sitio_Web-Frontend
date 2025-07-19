@@ -37,6 +37,7 @@ const Sincronizacion = () => {
     const [loading, setLoading] = useState(false);
     const [typeTables, setTypeTables] = useState([]);
     const [listTables, setListTables] = useState([]);
+    const [initialLoadComplete, setInitialLoadComplete] = useState(false);
     const { user } = useAuth();
 
     // Obtener estados y funciones del contexto de sincronización actualizado
@@ -49,6 +50,62 @@ const Sincronizacion = () => {
         startSync,
     } = useSync();
 
+    // Función para cargar el primer tipo de tabla por defecto
+    const cargarPrimerTipoTabla = async (tiposTablas) => {
+        if (tiposTablas.length > 0) {
+            const primerTipo = tiposTablas[0];
+            setSelectedTableType(primerTipo);
+            
+            try {
+                const data = await obtenerTablas(primerTipo.id);
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                setListTables(data);
+                
+                // Si es el tipo 310, cargar filtros y seleccionar valores por defecto
+                if (primerTipo.id === 310) {
+                    await cargarFiltrosYDefaults();
+                }
+            } catch (error) {
+                console.error('Error al cargar las tablas:', error);
+                setLocalMessage(error.message);
+                setModalOpenMessage(true);
+            }
+        }
+    };
+
+    // Función para cargar filtros y establecer valores por defecto
+    const cargarFiltrosYDefaults = async () => {
+        try {
+            const data = await obtenerFiltros();
+            if (data.error) {
+                throw new Error(data.error);
+            }
+
+            setNegocios(data.negociosDetalle || []);
+            setLineasFinancieras(data.lineasFinancieras || []);
+            setIndicadores(data.indicadores || []);
+            setYears(data.anios || []);
+
+            // Establecer valores por defecto
+            // Seleccionar el año más reciente
+            if (data.anios && data.anios.length > 0) {
+                const añoMasReciente = data.anios.reduce((max, año) => año.id > max.id ? año : max);
+                setSelectedYear(añoMasReciente.id);
+            }
+
+            // Seleccionar los primeros 3 periodos por defecto
+            const periodosDefecto = periods.slice(0, 3);
+            setSelectedPeriods(periodosDefecto);
+
+        } catch (error) {
+            console.error('Error al cargar los filtros:', error);
+            setLocalMessage(error.message);
+            setModalOpenMessage(true);
+        }
+    };
+
     useEffect(() => {
         const cargarTipoTablas = async () => {
             try {
@@ -58,13 +115,18 @@ const Sincronizacion = () => {
                     throw new Error(data.error);
                 }
                 console.log('Tipo de tablas:', data);
-                setTypeTables(data); // Guardar los datos en el estado
+                setTypeTables(data);
+                
+                // Cargar el primer tipo de tabla por defecto
+                await cargarPrimerTipoTabla(data);
+                
             } catch (error) {
                 console.error('Error al cargar los tipos de tablas:', error);
                 setLocalMessage(error.message);
                 setModalOpenMessage(true);
             } finally {
                 setLoading(false);
+                setInitialLoadComplete(true);
             }
         };
         cargarTipoTablas();
@@ -72,34 +134,14 @@ const Sincronizacion = () => {
 
     // Efecto para cargar los filtros cuando se selecciona el tipo de tabla y el tipo de selección
     useEffect(() => {
+        // Solo ejecutar si no es la carga inicial (ya se manejó en cargarPrimerTipoTabla)
+        if (!initialLoadComplete) return;
+        
         console.log('selectedTableType:', selectedTableType);
         if (selectedTableType && selectedTableType.id === 310 && selectionType === "custom") {
-            const cargarFiltros = async () => {
-                try {
-                    setLoading(true);
-                    const data = await obtenerFiltros();
-                    console.log('Filtros:', data);
-
-                    if (data.error) {
-                        throw new Error(data.error);
-                    }
-
-                    setNegocios(data.negociosDetalle || []);
-                    setLineasFinancieras(data.lineasFinancieras || []);
-                    setIndicadores(data.indicadores || []);
-                    setYears(data.anios || []);
-                } catch (error) {
-                    console.error('Error al cargar los filtros:', error);
-                    setLocalMessage(error.message);
-                    setModalOpenMessage(true);
-                } finally {
-                    setLoading(false);
-                }
-            };
-
-            cargarFiltros();
+            cargarFiltrosYDefaults();
         }
-    }, [selectedTableType, selectionType]);
+    }, [selectedTableType, selectionType, initialLoadComplete]);
 
     // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
     useEffect(() => {

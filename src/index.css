@@ -10,3 +10,39 @@
 select {
   cursor: pointer;
 }
+
+body {
+  position: relative;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+/* Crear un pseudo-elemento para la imagen de fondo */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url('/fondo1.png');
+  background-image: url('/fondo2.jpg');
+  opacity: 0.2;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center center;
+  z-index: -1;
+}
+
+.app-container {
+  background-color: transparent !important;
+}
+
+/* .main-container {
+  background-color: transparent !important;
+} */
+
+.content_base {
+  background-color: transparent !important;
+}

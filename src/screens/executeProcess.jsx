@@ -40,7 +40,6 @@ const ExecuteProcess = () => {
 
     const { user } = useAuth();
 
-
     const {
         ProcessInProgress,
         message,
@@ -149,75 +148,124 @@ const ExecuteProcess = () => {
     }, [selectedProcess]);
 
     useEffect(() => {
-        if (!selectedTable) {
+        const fetchAllData = async () => {
+            setIsLoading(true);
+            try {
+                // Procesos
+                const procesos = await getJobs();
+                if (procesos.error) {
+                    setLocalMessage(procesos.error);
+                    setModalMessageOpen(true);
+                    setProcess([]);
+                    setIsLoading(false);
+                    return;
+                }
+                setProcess(procesos || []);
+                const firstProcess = procesos[0];
+                setSelectedProcess(firstProcess);
+
+                // Tablas
+                const tablas = await getTablasExtraccion(firstProcess.id);
+                if (tablas.error) {
+                    setLocalMessage(tablas.error);
+                    setModalMessageOpen(true);
+                    setTablasExtraccion([]);
+                    setIsLoading(false);
+                    return;
+                }
+                setTablasExtraccion(tablas || []);
+                setSelectedTable(tablas[0] || "todas");
+
+                // Tipos de extracción y carga
+                const tipos = await getTipoExtraccionYCarga(firstProcess.id);
+                if (tipos.error) {
+                    setLocalMessage(tipos.error);
+                    setModalMessageOpen(true);
+                } else {
+                    setExtractionOptions(tipos.tipos || []);
+                    setLoadOptions(tipos.tiposCarga || []);
+                    setExtractionType(tipos.tipos[0]);
+                    setLoadType(tipos.tiposCarga[0]);
+                }
+
+                // Años
+                const aniosResponse = await getAnios();
+                if (aniosResponse.error) {
+                    setLocalMessage(aniosResponse.error);
+                    setModalMessageOpen(true);
+                    setYears([]);
+                } else {
+                    setYears(aniosResponse.anios || []);
+                    setYear(aniosResponse.anios?.[0]?.id || "");
+                }
+            } catch (error) {
+                setLocalMessage("Error inesperado al cargar los datos.");
+                setModalMessageOpen(true);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchAllData();
+    }, []);
+
+    // Cuando cambia la tabla seleccionada, cargar dimensiones
+    useEffect(() => {
+        if (!selectedTable || selectedTable === "todas") {
             setDimensions([]);
             setDimensionFilters([]);
+            setSelectedDimension(null);
+            setSelectedFilters([]);
             return;
         }
-
         const fetchDimensions = async () => {
+            setIsLoading(true);
             try {
-                if (selectedTable === "todas") {
-                    return;
-                }
-
-                if (!selectedTable.id) {
-                    console.error("ID de tabla no válido:", selectedTable);
-                    return;
-                } else {
-                    setDimensions([]);
-                    setDimensionFilters([]);
-                    setSelectedDimension(null);
-                    setSelectedFilters([]);
-                }
-
-                console.log("Consultando dimensiones para tabla:", selectedTable);
                 const dimensiones = await getDimensiones(selectedTable.id);
+                console.log("Dimensiones obtenidas:", dimensiones);
                 if (dimensiones.error) {
                     setLocalMessage(dimensiones.error);
                     setModalMessageOpen(true);
                     setDimensions([]);
                 } else {
                     setDimensions(dimensiones);
+                    setSelectedDimension(dimensiones[0] || null);
                 }
             } catch (error) {
                 console.error("Error al obtener dimensiones", error);
                 setDimensions([]);
+            } finally {
+                setIsLoading(false);
             }
         };
-
         fetchDimensions();
     }, [selectedTable]);
 
+    // Cuando cambia la dimensión seleccionada, cargar filtros
     useEffect(() => {
         if (!selectedDimension) {
             setDimensionFilters([]);
+            setSelectedFilters([]);
             return;
         }
-
         const fetchDimensionFilters = async () => {
+            setIsLoading(true);
             try {
-                const nameDimension = selectedDimension.nameDimension;
-                console.log("Consultando filtros para dimensión:", nameDimension);
-                setDimensionFilters([]);
-                setSelectedFilters([]);
-
-                if (nameDimension) {
-                    const filtros = await getFiltrosDimensiones(nameDimension);
-                    if (filtros.error) {
-                        setLocalMessage(filtros.error);
-                        setModalMessageOpen(true);
-                        setDimensionFilters([]);
-                    } else {
-                        setDimensionFilters(filtros);
-                    }
+                const filtros = await getFiltrosDimensiones(selectedDimension.nameDimension);
+                if (filtros.error) {
+                    setLocalMessage(filtros.error);
+                    setModalMessageOpen(true);
+                    setDimensionFilters([]);
+                } else {
+                    setDimensionFilters(filtros);
+                    setSelectedFilters(filtros.length > 0 ? [filtros[0]] : []);
                 }
             } catch (error) {
-                console.error("Error al obtener filtros de dimensión", error);
                 setDimensionFilters([]);
+            } finally {
+                setIsLoading(false);
             }
         };
-
         fetchDimensionFilters();
     }, [selectedDimension]);
 
@@ -734,8 +782,8 @@ const ExecuteProcess = () => {
                                         </div>
                                     )}
 
-                                    <div className="col-span-3 flex justify-end items-end mt-2 mr-3">
-                                        {selectedTable && !ProcessInProgress && <div className="procedures-button font-bold w-30 h-10 text-center mb-10 " onClick={handleExecute}>
+                                    <div className="col-span-3 flex justify-end items-center mr-10">
+                                        {selectedTable && !ProcessInProgress && <div className="procedures-button font-bold w-30 h-10 text-center" onClick={handleExecute}>
                                             Ejecutar
                                         </div>}
                                     </div>

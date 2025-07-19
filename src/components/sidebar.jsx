@@ -1,4 +1,4 @@
-
+import { FiMenu, FiHome } from "react-icons/fi";
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../css/sidebar.css';
 import { useSidebar } from '../hooks/sidebarContext';
@@ -11,11 +11,13 @@ import { FiEdit3 } from "react-icons/fi";
 import { ImTable2 } from "react-icons/im";
 import { useAuth } from '../context/AuthContext';
 import { RiBriefcase4Line } from "react-icons/ri";
+import logo from '/mobility_ado.png';
+import logo2 from '/logo2.png';
 
 const Sidebar = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { isSidebarOpen } = useSidebar();
+    const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
     const { syncInProgress } = useSync();
     const { ProcessInProgress } = useProcess();
     const { user } = useAuth();
@@ -103,11 +105,26 @@ const Sidebar = () => {
 
     return (
         <nav className={isSidebarOpen ? "sidebar" : "sidebar-2"}>
-            {isSidebarOpen && (
-                <div className="sidebar-item selected">
-                    <div className="sidebar-item-header">Aplicativo Web</div>
-                </div>
-            )}
+            {/* Logo y título - siempre presente pero con diferentes estilos */}
+            <div className="sidebar-item selected">
+                {isSidebarOpen ? (
+                    // Vista expandida
+                    <>
+                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+                            <img src={logo} alt="Logo ADO" style={{ width: '140px', height: 'auto'}}/>
+                        </div>
+                        <div className="sidebar-item-header flex items-center gap-2 ml-2">
+                            <span>Sitio Web</span>
+                        </div>
+                    </>
+                ) : (
+                    // Vista colapsada - solo logo pequeño
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '10px' }}>
+                        <img src={logo2} alt="Logo ADO" style={{ width: '40px', height: 'auto'}}/>
+                    </div>
+                )}
+            </div>
+            
             <div className="sidebar-item">
                 <div className="submenu">
                     {menuItems.map(item => {
@@ -140,7 +157,7 @@ const Sidebar = () => {
                                         <span className="submenu-item-text">{item.text}</span>
                                     </>
                                 ) : (
-                                    // ---- VISTA COLAPSADA (CORREGIDA) ----
+                                    // ---- VISTA COLAPSADA ----
                                     <>
                                         <IconComponent className="h-6 w-6" style={{ color: isDisabled ? 'rgb(168, 168, 168)' : '' }} />
                                         <span className={`tooltip-text ${isActive ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`}>

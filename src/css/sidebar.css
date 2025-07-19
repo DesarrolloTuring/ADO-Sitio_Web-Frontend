@@ -5,25 +5,34 @@
 /* --- Estructura Principal del Sidebar --- */
 
 .sidebar {
-    width: 180px;
+    width: 220px;
     border-right: 1px solid #e5e7eb;
     overflow-y: auto;
     background: #FFFFFF;
-    transition: transform 0.3s ease-in-out;
-    position: relative;
+    transition: width 0.3s ease-in-out, transform 0.3s ease-in-out; /* Agregar transición de width */
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 1000;
     color: #5F2167;
     font-weight: bold;
+    /* padding-left: 6px; */
 }
 
 .sidebar-2 {
-    width: 50px;
+    width: 60px;
     border-right: 1px solid #e5e7eb;
     overflow-y: auto;
     background: #FFFFFF;
-    transition: transform 0.3s ease-in-out;
-    position: relative;
-    z-index: 10;
+    transition: width 0.3s ease-in-out, transform 0.3s ease-in-out; /* Agregar transición de width */
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 1000;
     color: #5F2167;
+    padding-top: 2px;
 }
 
 /* Propiedad clave para que los tooltips se muestren fuera del contenedor */
@@ -38,14 +47,16 @@
     padding: 18px 0 12px 9px;
     text-decoration: underline;
     font-weight: bold;
+    transition: opacity 0.3s ease-in-out;
 }
 
 /* Estilo para los items en modo expandido */
 .submenu-item {
-    padding: 9px 0 9px 6px;
+    padding: 9px 0 9px 16px;
     display: flex;
     cursor: pointer;
     font-family: Arial, sans-serif;
+    transition: padding 0.3s ease-in-out;
 }
 
 .submenu-item:hover {
@@ -82,6 +93,8 @@
     visibility: hidden;
     opacity: 0;
     transition: opacity 0.3s, visibility 0.3s, top 0.2s, height 0.2s;
+    /* DELAY negativo para evitar el flashazo */
+    transition-delay: -1s;
 
     /* Posicionamiento y tamaño EXACTO */
     position: absolute;
@@ -127,6 +140,8 @@
     border-bottom: 1px solid #5F2167;
     border-right: 1px solid #5F2167;
     border-left: none;
+    /* Sin delay en hover */
+    transition-delay: 0s;
 }
 
 /* AÑADIR: Pseudo-elemento para simular el borde izquierdo del contenedor */
@@ -166,4 +181,14 @@
 
 .main-container > nav.sidebar-2 {
     overflow: visible !important;
+}
+
+/* Transiciones suaves para el contenido */
+.submenu-item-text {
+    transition: opacity 0.3s ease-in-out;
+}
+
+/* Estilos específicos para el logo en diferentes estados */
+.sidebar-logo {
+    transition: width 0.3s ease-in-out;
 }

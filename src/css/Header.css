@@ -4,12 +4,22 @@
 .header {
   background-color: #5f2167;
   color: white;
-  padding: 0.5rem 1rem; /* Aumentado un poco el padding lateral */
+  padding: 0.5rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  position: relative; /* Necesario para elementos posicionados absolutamente dentro */
-  height: 60px; /* Altura fija para el header como referencia */
+  position: fixed; /* Cambiar a fixed para que se mantenga en la parte superior */
+  top: 0; /* Fijar en la parte superior */
+  left: 220px; /* Dejar espacio para el sidebar expandido */
+  right: 0; /* Extender hasta el borde derecho */
+  height: 60px;
+  z-index: 999; /* Menor que el sidebar para que esté debajo */
+  transition: left 0.3s ease-in-out; /* Transición suave cuando cambie el sidebar */
+}
+
+/* Header cuando el sidebar está colapsado */
+.header.sidebar-collapsed {
+  left: 60px; /* Ajustar para el sidebar colapsado */
 }
 
 .unauthenticated-header {
@@ -19,8 +29,12 @@
   display: flex;
   align-items: center;
   justify-content: end;
-  position: relative; /* Necesario para elementos posicionados absolutamente dentro */
-  height: 60px; /* Altura fija para el header como referencia */
+  position: fixed; /* Cambiar a fixed */
+  top: 0; /* Fijar en la parte superior */
+  left: 0; /* Sin sidebar, usar toda la pantalla */
+  right: 0;
+  height: 60px;
+  z-index: 999;
 }
 
 /* Sección izquierda del Header (iconos de home y sidebar) */
