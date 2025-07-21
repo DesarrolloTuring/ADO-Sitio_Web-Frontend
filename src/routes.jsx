@@ -69,24 +69,6 @@ const appRoutes = [
     ),
   },
   // {
-  //   path: ('/adminPermisos'),
-  //   element: (
-  //     <ProtectedRoute requiredPermissions={['Administración']}>
-  //       <AdminPermisos />
-  //     </ProtectedRoute>
-  //   ),
-  // },
-
-  // {
-  //   path: ('/adminPermisos'),
-  //   element: (
-  //     <ProtectedRoute requiredPermissions={['Administración']}>
-  //       <AdminPermisos />
-  //     </ProtectedRoute>
-  //   ),
-  // },
-
-  // {
   //   path: ('/administradorCatalogos'),
   //   element: (
   //     <ProtectedRoute>

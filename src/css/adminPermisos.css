@@ -1,5 +1,5 @@
 .permits__title {
-  color: #6b76a0;
+  /* color: #4a526f; */
   font-size: 15px;
   font-weight: bold;
   font-family: Arial, sans-serif;
@@ -151,7 +151,7 @@
 }
 
 .adminpermisos__modal-title {
-  color: #6b76a0;
+  /* color: #4a526f; */
   font-weight: bold;
   font-size: 18px;
 }

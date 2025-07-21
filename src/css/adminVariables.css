@@ -1,7 +1,165 @@
 .var-title{
-    color: #6b76a0;
+    /* color: #4a526f; */
     font-size: 15px;
     font-weight: bold;
     font-family: Arial, sans-serif;
     margin: 2px 0 18px;
+}
+
+.custom-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #6d28d9;
+  border-radius: 4px;
+  border: 1px solid #a191c5;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* Estilos para la tabla de variables */
+.adminvariables__table-container {
+  max-height: 65vh;
+  overflow-y: auto;
+  margin-top: 15px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.adminvariables__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.adminvariables__table thead {
+  position: sticky;
+  top: 0;
+  background-color: #f8f9fa;
+  z-index: 10;
+}
+
+.adminvariables__table th,
+.adminvariables__table td {
+  padding: 12px 22px;
+  font-size: 14px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.adminvariables__table th {
+  background: #f3f4f6;
+  font-weight: bold;
+  color: #374151;
+}
+
+.adminvariables__table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.adminvariables__variable-name {
+  font-weight: bold;
+  color: #374151;
+  cursor: help;
+  display: inline-block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adminvariables__value-container {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.adminvariables__input {
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 14px;
+  width: 100%;
+  max-width: 200px;
+  background: #fff;
+  transition: border-color 0.2s;
+}
+
+.adminvariables__input:focus {
+  outline: none;
+  border-color: #6d28d9;
+  box-shadow: 0 0 0 2px rgba(109, 40, 217, 0.1);
+}
+
+.adminvariables__input:disabled {
+  background-color: #f9fafb;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.adminvariables__checkbox-container {
+  display: flex;
+  align-items: center;
+  /* justify-content: center; */
+}
+
+.adminvariables__checkbox-label {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #374151;
+}
+
+.adminvariables__visible-indicator {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.adminvariables__actions {
+  display: flex;
+  align-items: center;
+  /* justify-content: center; */
+  gap: 12px;
+}
+
+.adminvariables__action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.adminvariables__action-btn:hover {
+  background-color: #f3f4f6;
+}
+
+.adminvariables__action-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .adminvariables__table th,
+  .adminvariables__table td {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  
+  .adminvariables__input {
+    max-width: 150px;
+  }
+  
+  .adminvariables__variable-name {
+    max-width: 120px;
+  }
 }

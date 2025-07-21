@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { FaUser, FaSignOutAlt } from 'react-icons/fa'; // Cambia la importación
+import { FaUser, FaSignOutAlt } from 'react-icons/fa';
+import { FiMenu } from "react-icons/fi";
 
 const Header = () => {
     const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
@@ -25,49 +26,23 @@ const Header = () => {
         setShowLogout(false);
     };
 
-    // si se encuentra en la ruta /unauthorized, regresar true
-    const isUnauthorized = window.location.pathname === '/sitioWeb/unauthorized';
-
     return (
-        <header className={`header ${isUnauthorized ? 'unauthenticated-header' : ''}`}>
-            {!isUnauthorized && (
-                <>
-                    <div className="header__left">
-                        <div className="header__home">
-                            <div onClick={handleNavigate}>
-                                <svg
-                                    className="header__icon"
-                                    width="30"
-                                    height="30"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                >
-                                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                                    <polyline points="9 22 9 12 15 12 15 22" />
-                                </svg>
-                            </div>
-                            <div onClick={wrapSidebar}>
-                                <svg
-                                    className={`header__icon ${!isSidebarOpen ? 'rotated' : ''}`}
-                                    width="30"
-                                    height="30"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                >
-                                    <polyline points="15 18 9 12 15 6" />
-                                </svg>
-                            </div>
-                        </div>
+        <header className={`header ${!isSidebarOpen ? 'sidebar-collapsed' : ''}`}>
+            <div className="header__left">
+                <div className="header__home">
+                    <div
+                        className="sidebar-toggle"
+                        style={{ display: "flex", alignItems: "center", cursor: "pointer"}}
+                        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                    >
+                        <FiMenu size={24} />
                     </div>
+                </div>
+                <div className="header__title-container">
                     <h1 className='header__title'>Sitio Web Administrador de Tableau</h1>
-                </>
-            )}
+                </div>
+            </div>
             <div className={`header__logo-wrapper `}>
-
                 <div
                     className="header__logo-container"
                     onClick={() => setShowLogout(!showLogout)}
@@ -88,7 +63,6 @@ const Header = () => {
                         <button onClick={handleLogout}>Cerrar sesión</button>
                     </div>
                 </div>
-
             </div>
         </header>
     );

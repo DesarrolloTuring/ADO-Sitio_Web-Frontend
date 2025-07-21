@@ -16,6 +16,7 @@
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
+  padding-top: 60px; /* Agregar padding para el header fijo */
 }
 
 /* Main Content */
@@ -23,6 +24,20 @@
   flex: 1;
   padding: 10px;
   overflow-y: auto;
+  margin-left: 240px; /* Dejar espacio para el sidebar expandido */
+  transition: margin-left 0.3s ease-in-out; /* Transición suave */
+}
+
+/* Main content cuando el sidebar está colapsado */
+/* Usar un selector más específico que se active cuando el body tenga una clase especial */
+.sidebar-collapsed .main-content,
+.main-content.sidebar-collapsed {
+  margin-left: 70px; /* Ajustar para el sidebar colapsado */
+}
+
+/* regla para detectar automáticamente el estado del sidebar */
+.main-container:has(.sidebar-2) .main-content {
+  margin-left: 70px;
 }
 
 .content_base {

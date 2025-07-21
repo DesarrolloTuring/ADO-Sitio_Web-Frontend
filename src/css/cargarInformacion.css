@@ -1,6 +1,6 @@
 .main-content h1{
     font-size: 18px;
-    color: #6b76a0;
+    /* color: #4a526f; */
 }
 
 .container-carga-informacion {
@@ -10,7 +10,7 @@
 
 .container-carga-informacion h2{
     font-size: 16px;
-    color: #6b76a0;
+    /* color: #4a526f; */
 }
 
 .carga-seleccion {
@@ -197,7 +197,7 @@
 }
 .preview-container h3 {
     font-size: 16px;
-    color: #6b76a0;
+    /* color: #4a526f; */
     margin-bottom: 16px;
 }
 
