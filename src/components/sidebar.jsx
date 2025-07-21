@@ -113,7 +113,7 @@ const Sidebar = () => {
                         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
                             <img src={logo} alt="Logo ADO" style={{ width: '140px', height: 'auto'}}/>
                         </div>
-                        <div className="sidebar-item-header flex items-center gap-2 ml-2">
+                        <div className="sidebar-item-header">
                             <span>Sitio Web</span>
                         </div>
                     </>
@@ -140,7 +140,7 @@ const Sidebar = () => {
                                 key={item.pathString}
                                 className={
                                     isSidebarOpen
-                                        ? "submenu-item text-sm flex gap-2 items-center text-center"
+                                        ? "submenu-item flex gap-2 items-center text-center"
                                         : `submenu-item-2 ${isActive ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`
                                 }
                                 style={{

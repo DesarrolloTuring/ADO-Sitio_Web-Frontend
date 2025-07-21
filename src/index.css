@@ -49,3 +49,73 @@ body::before {
 .content_base {
   background-color: transparent !important;
 }
+
+/* Scrollbar mejorado para mejor usabilidad */
+*::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+*::-webkit-scrollbar-track {
+    background-color: #f1f5f9;
+    border-radius: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 6px;
+    border: 2px solid #f1f5f9;
+    min-height: 30px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+}
+
+*::-webkit-scrollbar-thumb:active {
+    background-color: #64748b;
+}
+
+*::-webkit-scrollbar-corner {
+    background-color: #f1f5f9;
+}
+
+/* Tablas con estilo striped (filas alternadas) */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+table thead th {
+    background-color: #f8fafc;
+    font-weight: 600;
+    text-align: left;
+    padding: 12px;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+table tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+table tbody tr:nth-child(odd) {
+    background-color: #ffffff;
+}
+
+table tbody tr:hover {
+    background-color: #e2e8f0;
+}
+
+table td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Para tablas con clases específicas de frameworks */
+.table-striped tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+.table-striped tbody tr:nth-child(odd) {
+    background-color: #ffffff;
+}

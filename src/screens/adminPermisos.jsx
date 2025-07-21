@@ -1,12 +1,21 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";
-import imgEdit from "../assets/images/editar.png";
-import imgAdd from "../assets/images/add.png";
-import imgDelete from "../assets/images/eliminar.png";
-import { FaLink, FaShieldAlt, FaSearch, FaUsers } from "react-icons/fa";
-import imgCerrar from "../assets/images/cerrar.png";
+import LoadingSpinner from "../components/loading";
+import "../css/adminPermisos.css";
+import {
+  FiUsers,
+  FiShield,
+  FiLink,
+  FiEdit3,
+  FiTrash2,
+  FiPlus,
+  FiSearch,
+  FiUserCheck,
+  FiX,
+} from "react-icons/fi";
 import {
   obtenerGruposPermisos,
   obtenerPermisos,
@@ -17,8 +26,41 @@ import {
   eliminarGrupo,
 } from "../api/adminPermisos";
 import { useAuth } from "../context/AuthContext";
-import LoadingSpinner from "../components/loading";
-import "../css/adminPermisos.css";
+
+const Card = ({ children, className = "", icon: Icon, title, subtitle }) => (
+  <div
+    className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`}
+  >
+    {(title || Icon) && (
+      <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
+        {Icon && <Icon className="w-5 h-5 text-indigo-600" />}
+        <div>
+          {title && (
+            <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+          )}
+          {subtitle && (
+            <p className="text-sm text-gray-500">{subtitle}</p>
+          )}
+        </div>
+      </div>
+    )}
+    {children}
+  </div>
+);
+
+const TabButton = ({ active, onClick, icon: Icon, children }) => (
+  <button
+    onClick={onClick}
+    className={`flex items-center gap-2 px-6 py-3 font-semibold text-sm rounded-lg transition-all duration-200 ${
+      active
+        ? "bg-purple-700 text-white shadow-lg"
+        : "text-gray-600 hover:text-purple-700 hover:bg-indigo-50"
+    }`}
+  >
+    <Icon className="w-4 h-4" />
+    {children}
+  </button>
+);
 
 const AdminPermisos = () => {
   const [tab, setTab] = useState("asignaciones");
@@ -159,16 +201,28 @@ const AdminPermisos = () => {
   );
 
   // Filtros de búsqueda
-  const filteredGroups = groups.filter((g) =>
-    g.nombre?.toLowerCase().includes(searchGroup.toLowerCase())
+  const filteredGroups = React.useMemo(
+    () =>
+      groups.filter((g) =>
+        g.nombre?.toLowerCase().includes(searchGroup.toLowerCase())
+      ),
+    [groups, searchGroup]
   );
 
-  const filteredPermisos = allPermisos.filter((p) =>
-    p.nombre?.toLowerCase().includes(searchPermiso.toLowerCase())
+  const filteredPermisos = React.useMemo(
+    () =>
+      allPermisos.filter((p) =>
+        p.nombre?.toLowerCase().includes(searchPermiso.toLowerCase())
+      ),
+    [allPermisos, searchPermiso]
   );
 
-  const filteredPermisosDetalle = permisosDetalle.filter((p) =>
-    p.nombre?.toLowerCase().includes(searchPermisoTab.toLowerCase())
+  const filteredPermisosDetalle = React.useMemo(
+    () =>
+      permisosDetalle.filter((p) =>
+        p.nombre?.toLowerCase().includes(searchPermisoTab.toLowerCase())
+      ),
+    [permisosDetalle, searchPermisoTab]
   );
 
   const onClose = () => {
@@ -176,88 +230,67 @@ const AdminPermisos = () => {
   };
 
   const handleBackgroundClick = (e) => {
-    if (e.target.classList.contains("modalx")) {
+    if (e.target.classList.contains("modal-backdrop")) {
       onClose();
     }
   };
 
-  // Renderizado del contenido de las pestañas
+  // Renderizado del contenido de las pestañas de permisos
   const renderVariablesContent = () => {
-    if (tab === "asignaciones") {
-      return (
-        <table className="adminpermisos__table">
-          <thead>
-            <tr>
-              <th>Grupo</th>
-              <th>Permisos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredGroups.map((group) => (
-              <tr key={group.id} className="adminpermisos__table-row">
-                <td className="adminpermisos__table-cell adminpermisos__table-cell--bold">
-                  {group.nombre}
-                </td>
-                <td className="adminpermisos__table-cell">
-                  <span
-                    className="adminpermisos__edit-icon"
-                    onClick={() => handleEditPermisos(group)}
-                  >
-                    <img
-                      src={imgEdit}
-                      alt="Editar"
-                      className="adminpermisos__img-edit"
-                    />
-                  </span>
-                  <div className="adminpermisos__permisos-list">
-                    {group.permisos.map((permiso, i) => (
-                      <span key={i} className="adminpermisos__permiso-label">
-                        {permiso.nombre}
-                      </span>
-                    ))}
-                  </div>
-                </td>
+    return (
+      <div className="overflow-hidden border border-gray-200 rounded-lg">
+        <div className="overflow-x-auto max-h-96">
+          <table className="w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50 sticky top-0">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Permiso
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Descripción
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Grupos
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      );
-    }
-    if (tab === "permisos") {
-      return (
-        <table className="adminpermisos__table">
-          <thead>
-            <tr>
-              <th>Permiso</th>
-              <th>Descripción</th>
-              <th>Grupos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredPermisosDetalle.map((permiso) => (
-              <tr key={permiso.id} className="adminpermisos__table-row">
-                <td className="adminpermisos__table-cell adminpermisos__table-cell--bold">
-                  {permiso.nombre}
-                </td>
-                <td className="adminpermisos__table-cell adminpermisos__table-cell--desc">
-                  {permiso.descripcion}
-                </td>
-                <td className="adminpermisos__table-cell">
-                  <div className="adminpermisos__permisos-list">
-                    {permiso.grupos.map((g, i) => (
-                      <span key={i} className="adminpermisos__permiso-label">
-                        {g}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      );
-    }
-    return null;
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {filteredPermisosDetalle.map((permiso) => (
+                <motion.tr
+                  key={permiso.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="hover:bg-gray-50 transition-colors duration-200"
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">
+                      {permiso.nombre}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="text-sm text-gray-700">
+                      {permiso.descripcion}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex flex-wrap gap-1">
+                      {permiso.grupos.map((grupo, i) => (
+                        <span
+                          key={i}
+                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800"
+                        >
+                          {grupo}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
   };
 
   // Funciones para manejo de grupos
@@ -351,91 +384,6 @@ const AdminPermisos = () => {
     setLoading(false);
   };
 
-  // Renderizado de la pestaña de grupos
-  const renderGroupsTab = () => (
-    <div>
-      <div
-        className="adminpermisos__tabs-header"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 16,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", flex: 1 }}>
-          <div
-            className="adminpermisos__searchbar"
-            style={{ width: 270, marginBottom: 0 }}
-          >
-            <input
-              type="text"
-              placeholder="Buscar Grupo"
-              value={groupTabSearch}
-              onChange={(e) => setGroupTabSearch(e.target.value)}
-              className="adminpermisos__input-search"
-            />
-            <FaSearch className="adminpermisos__search-icon" />
-          </div>
-        </div>
-        <button
-          className="adminpermisos__add-group-btn"
-          onClick={openAddGroupModal}
-        >
-          <img src={imgAdd} alt="Agregar" style={{ width: 20, height: 20 }} />
-          Agregar grupo
-        </button>
-      </div>
-      <div className="adminpermisos__table-container">
-        <table className="adminpermisos__table">
-          <thead>
-            <tr>
-              <th>Grupo</th>
-              <th>Descripción</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredGroupsTab.map((group) => (
-              <tr key={group.id}>
-                <td>{group.nombre}</td>
-                <td>{group.descripcion}</td>
-                <td>
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 18 }}
-                  >
-                    <span
-                      className="adminpermisos__edit-icon"
-                      style={{ cursor: "pointer", verticalAlign: "middle" }}
-                      onClick={() => openEditGroupModal(group)}
-                    >
-                      <img
-                        src={imgEdit}
-                        alt="Editar"
-                        style={{ width: 20, height: 20 }}
-                      />
-                    </span>
-                    <span
-                      className="adminpermisos__delete-icon"
-                      style={{ cursor: "pointer", verticalAlign: "middle" }}
-                      onClick={() => openDeleteGroupModal(group)}
-                    >
-                      <img
-                        src={imgDelete}
-                        alt="Eliminar"
-                        style={{ width: 20, height: 20 }}
-                      />
-                    </span>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-
   const closeGroupModal = () => {
     setGroupModalOpen(false);
     setGroupForm({ nombre: "", descripcion: "" });
@@ -443,162 +391,470 @@ const AdminPermisos = () => {
   };
 
   const handleGroupModalBackgroundClick = (e) => {
-    if (e.target.classList.contains("modal")) {
+    if (e.target.classList.contains("modal-backdrop")) {
       closeGroupModal();
     }
   };
 
-  return (
-    <div className="app-container">
-      <Header />
-      <div className="main-container">
-        <Sidebar />
-        <main className="main-content">
-          <div className="content_base">
-            <div style={{ width: "100%" }}>
-              <h2 className="permits__title">Panel de administración</h2>
-              {/* Tabs */}
-              <div className="adminpermisos__tabs">
-                <button
-                  className={`tab-btn adminpermisos__tab-btn ${
-                    tab === "asignaciones" ? "active" : ""
-                  }`}
-                  onClick={() => setTab("asignaciones")}
-                >
-                  <FaLink className="adminpermisos__tab-icon" />
-                  Asignaciones
-                </button>
-                <button
-                  className={`tab-btn adminpermisos__tab-btn ${
-                    tab === "grupo" ? "active" : ""
-                  }`}
-                  onClick={() => setTab("grupo")}
-                >
-                  <FaUsers className="adminpermisos__tab-icon" />
-                  Grupos
-                </button>
-                <button
-                  className={`tab-btn adminpermisos__tab-btn ${
-                    tab === "permisos" ? "active" : ""
-                  }`}
-                  onClick={() => setTab("permisos")}
-                >
-                  <FaShieldAlt className="adminpermisos__tab-icon" />
-                  Permisos
-                </button>
-              </div>
+  // Usar useCallback para los handlers de búsqueda
+  const handleSearchGroupChange = useCallback((e) => {
+    setSearchGroup(e.target.value);
+  }, []);
 
-              {loading ? (
-                <div className="flex justify-center items-center h-40">
+  const handleGroupTabSearchChange = useCallback((e) => {
+    setGroupTabSearch(e.target.value);
+  }, []);
+
+  const handleSearchPermisoChange = useCallback((e) => {
+    setSearchPermiso(e.target.value);
+  }, []);
+
+  const handleSearchPermisoTabChange = useCallback((e) => {
+    setSearchPermisoTab(e.target.value);
+  }, []);
+
+  return (
+    <div className="app-container bg-gray-50 min-h-screen">
+      <Header />
+      <div className="main-container flex">
+        <Sidebar />
+        <main className="main-content p-6">
+          <div className="max-w-7xl mx-auto">
+            {/* Header Section */}
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                Panel de Administración
+              </h1>
+              <p className="text-gray-600">
+                Gestiona usuarios, grupos y permisos del sistema
+              </p>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex gap-2 mb-8">
+              <TabButton
+                active={tab === "asignaciones"}
+                onClick={() => setTab("asignaciones")}
+                icon={FiLink}
+              >
+                Asignaciones
+              </TabButton>
+              <TabButton
+                active={tab === "grupo"}
+                onClick={() => setTab("grupo")}
+                icon={FiUsers}
+              >
+                Grupos
+              </TabButton>
+              <TabButton
+                active={tab === "permisos"}
+                onClick={() => setTab("permisos")}
+                icon={FiShield}
+              >
+                Permisos
+              </TabButton>
+            </div>
+
+            {loading ? (
+              <Card>
+                <div className="flex justify-center py-12">
                   <LoadingSpinner />
                 </div>
-              ) : (
-                <>
+              </Card>
+            ) : (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={tab}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.2 }}
+                >
                   {tab === "asignaciones" && (
-                    <>
-                      <div className="adminpermisos__searchbar">
+                    <Card
+                      title="Asignaciones de Permisos"
+                      subtitle="Gestiona los permisos asignados a cada grupo"
+                      icon={FiUserCheck}
+                    >
+                      {/* Search Bar */}
+                      <div className="relative mb-6">
+                        <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                         <input
                           type="text"
-                          placeholder="Buscar grupo"
+                          placeholder="Buscar grupo..."
                           value={searchGroup}
-                          onChange={(e) => setSearchGroup(e.target.value)}
-                          className="adminpermisos__input-search"
+                          onChange={handleSearchGroupChange}
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                          autoComplete="off"
                         />
-                        <FaSearch className="adminpermisos__search-icon" />
                       </div>
-                      <div className="adminpermisos__table-container">
-                        {renderVariablesContent()}
+
+                      {/* Groups Table */}
+                      <div className="overflow-hidden border border-gray-200 rounded-lg">
+                        <div className="overflow-x-auto max-h-96">
+                          <table className="w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50 sticky top-0">
+                              <tr>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  Grupo
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  Permisos Asignados
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  Acciones
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                              {filteredGroups.map((group) => (
+                                <motion.tr
+                                  key={group.id}
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  className="hover:bg-gray-50 transition-colors duration-200"
+                                >
+                                  <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="text-sm font-medium text-gray-900">
+                                      {group.nombre}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-4 align-top">
+                                    <div className="flex flex-wrap gap-2">
+                                      {(group.permisos || []).map((permiso, i) => (
+                                        <span
+                                          key={i}
+                                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ede9fe] text-[#6d28d9] mb-1"
+                                        >
+                                          {permiso.nombre}
+                                        </span>
+                                      ))}
+                                      {(!group.permisos || group.permisos.length === 0) && (
+                                        <span className="text-sm text-gray-400">
+                                          Sin permisos asignados
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap align-top">
+                                    <button
+                                      onClick={() => handleEditPermisos(group)}
+                                      className="flex items-center gap-2 px-4 py-2 text-indigo-600 hover:text-indigo-900 hover:bg-indigo-100 rounded-md transition-colors duration-200"
+                                    >
+                                      <FiEdit3 className="w-4 h-4" />
+                                      Gestionar permisos
+                                    </button>
+                                  </td>
+                                </motion.tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
-                    </>
+                    </Card>
                   )}
-                  {tab === "grupo" && renderGroupsTab()}
+
+                  {tab === "grupo" && (
+                    <Card
+                      title="Gestión de Grupos"
+                      subtitle="Crea, edita y elimina grupos de usuarios"
+                      icon={FiUsers}
+                    >
+                      {/* Search and Add Button */}
+                      <div className="flex justify-between items-center mb-6">
+                        <div className="relative flex-1 max-w-md">
+                          <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                          <input
+                            type="text"
+                            placeholder="Buscar grupo..."
+                            value={groupTabSearch}
+                            onChange={handleGroupTabSearchChange}
+                            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                            autoComplete="off"
+                          />
+                        </div>
+                        <button
+                          onClick={openAddGroupModal}
+                          className="flex items-center gap-2 px-6 py-3 bg-purple-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                        >
+                          <FiPlus className="w-4 h-4" />
+                          Agregar grupo
+                        </button>
+                      </div>
+
+                      {/* Groups Table */}
+                      <div className="overflow-hidden border border-gray-200 rounded-lg">
+                        <div className="overflow-x-auto max-h-96">
+                          <table className="w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50 sticky top-0">
+                              <tr>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  Grupo
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  Descripción
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                  Acciones
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                              {filteredGroupsTab.map((group) => (
+                                <motion.tr
+                                  key={group.id}
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  className="hover:bg-gray-50 transition-colors duration-200"
+                                >
+                                  <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="text-sm font-medium text-gray-900">
+                                      {group.nombre}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-4">
+                                    <div className="text-sm text-gray-900">
+                                      {group.descripcion}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <div className="flex items-center space-x-2">
+                                      <button
+                                        onClick={() => openEditGroupModal(group)}
+                                        className="p-2 text-indigo-600 hover:text-indigo-900 hover:bg-indigo-100 rounded-md transition-colors duration-200"
+                                      >
+                                        <FiEdit3 className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        onClick={() => openDeleteGroupModal(group)}
+                                        className="p-2 text-red-600 hover:text-red-900 hover:bg-red-100 rounded-md transition-colors duration-200"
+                                      >
+                                        <FiTrash2 className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </motion.tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </Card>
+                  )}
+
                   {tab === "permisos" && (
-                    <>
-                      <div className="adminpermisos__searchbar">
+                    <Card
+                      title="Gestión de Permisos"
+                      subtitle="Visualiza todos los permisos disponibles"
+                      icon={FiShield}
+                    >
+                      {/* Search Bar */}
+                      <div className="relative mb-6">
+                        <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                         <input
                           type="text"
-                          placeholder="Buscar permiso"
+                          placeholder="Buscar permiso..."
                           value={searchPermisoTab}
-                          onChange={(e) => setSearchPermisoTab(e.target.value)}
-                          className="adminpermisos__input-search"
+                          onChange={handleSearchPermisoTabChange}
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                          autoComplete="off"
                         />
-                        <FaSearch className="adminpermisos__search-icon" />
                       </div>
-                      <div className="adminpermisos__table-container">
-                        {renderVariablesContent()}
-                      </div>
-                    </>
+
+                      {/* Permissions content */}
+                      {renderVariablesContent()}
+                    </Card>
                   )}
-                </>
-              )}
-            </div>
+                </motion.div>
+              </AnimatePresence>
+            )}
           </div>
 
-          {/* Modal de edición de permisos */}
-          <div
-            className={`modal modalx ${modalOpen ? "modalx--visible" : ""}`}
-            style={{ zIndex: 2000 }}
-            onClick={handleBackgroundClick}
-          >
-            <div className="modal__container adminpermisos__modal-container">
-              <div className="modal__close">
-                <img src={imgCerrar} alt="Cerrar" onClick={onClose} />
-              </div>
-              <div className="modal__header adminpermisos__modal-header">
-                <h2 className="modal__title adminpermisos__modal-title">
-                  Permisos: {selectedGroup?.nombre}
-                </h2>
-              </div>
-              <div className="adminpermisos__modal-search">
-                <input
-                  type="text"
-                  placeholder="Buscar permiso"
-                  value={searchPermiso}
-                  onChange={(e) => setSearchPermiso(e.target.value)}
-                  className="adminpermisos__modal-input-search"
-                />
-                <FaSearch className="adminpermisos__search-icon" />
-              </div>
-              <div className="adminpermisos__modal-desc">
-                Seleccione los permisos que desea agregar al grupo
-              </div>
-              <div className="adminpermisos__modal-list">
-                {filteredPermisos.map((permiso) => (
-                  <div
-                    key={permiso.id}
-                    className="adminpermisos__modal-list-item"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checkedPermisos.some(
-                        (checkedP) => checkedP.id === permiso.id
-                      )}
-                      onChange={() => handleCheckPermiso(permiso)}
-                      className="adminpermisos__checkbox"
-                      id={`permiso-${permiso.id}`}
-                    />
-                    <label
-                      htmlFor={`permiso-${permiso.id}`}
-                      className="adminpermisos__checkbox-label"
-                    >
-                      {permiso.nombre}
-                    </label>
-                  </div>
-                ))}
-              </div>
-              <div className="adminpermisos__modal-actions">
-                <button
-                  className="permits__button"
-                  onClick={() => {
-                    setConfirmModalOpen(true);
-                    onClose();
-                  }}
+          {/* Modal de edición de permisos - Mejorado */}
+          <AnimatePresence>
+            {modalOpen && (
+              <div
+                className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center modal-backdrop"
+                style={{ 
+                  zIndex: 9999,
+                  backdropFilter: 'blur(4px)',
+                  WebkitBackdropFilter: 'blur(4px)'
+                }}
+                onClick={handleBackgroundClick}
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                  className="bg-white rounded-xl shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden"
+                  style={{ zIndex: 10000 }}
                 >
-                  Guardar cambios
-                </button>
+                  {/* Header */}
+                  <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                    <div className="flex items-center gap-3">
+                      <FiShield className="w-6 h-6 text-indigo-600" />
+                      <h3 className="text-lg font-semibold text-gray-900">
+                        Permisos: {selectedGroup?.nombre}
+                      </h3>
+                    </div>
+                    <button
+                      onClick={onClose}
+                      className="p-1 hover:bg-gray-100 rounded-md transition-colors duration-200"
+                    >
+                      <FiX className="w-5 h-5 text-gray-500" />
+                    </button>
+                  </div>
+
+                  {/* Search */}
+                  <div className="p-6 border-b border-gray-200">
+                    <div className="relative">
+                      <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <input
+                        type="text"
+                        placeholder="Buscar permiso..."
+                        value={searchPermiso}
+                        onChange={handleSearchPermisoChange}
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                      />
+                    </div>
+                    <p className="text-sm text-gray-600 mt-2">
+                      Seleccione los permisos que desea asignar al grupo
+                    </p>
+                  </div>
+
+                  {/* Permissions List */}
+                  <div className="p-6 max-h-64 overflow-y-auto">
+                    <div className="space-y-2">
+                      {filteredPermisos.map((permiso) => (
+                        <label
+                          key={permiso.id}
+                          className="flex items-center p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors duration-200"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checkedPermisos.some(
+                              (checkedP) => checkedP.id === permiso.id
+                            )}
+                            onChange={() => handleCheckPermiso(permiso)}
+                            className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                          />
+                          <span className="ml-3 text-sm text-gray-900">
+                            {permiso.nombre}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex gap-3 p-6 bg-gray-50 rounded-b-xl">
+                    <button
+                      onClick={() => {
+                        setConfirmModalOpen(true);
+                        onClose();
+                      }}
+                      className="flex-1 px-4 py-2 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
+                    >
+                      Guardar cambios
+                    </button>
+                    <button
+                      onClick={onClose}
+                      className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors duration-200"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </motion.div>
               </div>
-            </div>
-          </div>
+            )}
+          </AnimatePresence>
+
+          {/* Modal Agregar/Editar Grupo - Mejorado */}
+          <AnimatePresence>
+            {groupModalOpen && (
+              <div
+                className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center modal-backdrop"
+                style={{ 
+                  zIndex: 9999,
+                  backdropFilter: 'blur(4px)',
+                  WebkitBackdropFilter: 'blur(4px)'
+                }}
+                onClick={handleGroupModalBackgroundClick}
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                  className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 overflow-hidden"
+                  style={{ zIndex: 10000 }}
+                >
+                  {/* Header */}
+                  <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                    <div className="flex items-center gap-3">
+                      <FiUsers className="w-6 h-6 text-indigo-600" />
+                      <h3 className="text-lg font-semibold text-gray-900">
+                        {groupModalMode === "add" ? "Agregar Grupo" : "Editar Grupo"}
+                      </h3>
+                    </div>
+                    <button
+                      onClick={closeGroupModal}
+                      className="p-1 hover:bg-gray-100 rounded-md transition-colors duration-200"
+                    >
+                      <FiX className="w-5 h-5 text-gray-500" />
+                    </button>
+                  </div>
+
+                  {/* Form */}
+                  <div className="p-6 space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Nombre
+                      </label>
+                      <input
+                        type="text"
+                        value={groupForm.nombre}
+                        onChange={(e) =>
+                          setGroupForm({ ...groupForm, nombre: e.target.value })
+                        }
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                        placeholder="Nombre del grupo"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Descripción
+                      </label>
+                      <textarea
+                        value={groupForm.descripcion}
+                        onChange={(e) =>
+                          setGroupForm({ ...groupForm, descripcion: e.target.value })
+                        }
+                        rows={3}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                        placeholder="Descripción del grupo"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex gap-3 p-6 bg-gray-50 rounded-b-xl">
+                    <button
+                      onClick={handleGroupModalSubmit}
+                      className="flex-1 px-4 py-2 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
+                    >
+                      {groupModalMode === "add" ? "Agregar" : "Guardar"}
+                    </button>
+                    <button
+                      onClick={closeGroupModal}
+                      className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors duration-200"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
 
           {/* Modal de mensaje */}
           <ModalMessage
@@ -621,56 +877,6 @@ const AdminPermisos = () => {
             btn2={() => setConfirmModalOpen(false)}
             disable={loading}
           />
-
-          {/* Modal Agregar/Editar Grupo */}
-          <div
-            className={`modal modalx ${
-              groupModalOpen ? "modalx--visible" : ""
-            }`}
-            style={{ zIndex: 2000 }}
-            onClick={handleGroupModalBackgroundClick}
-          >
-            <div className="modal__container adminpermisos__modal-container">
-              <div className="modal__close">
-                <img src={imgCerrar} alt="Cerrar" onClick={closeGroupModal} />
-              </div>
-              <div className="modal__header adminpermisos__modal-header">
-                <h2 className="modal__title adminpermisos__modal-title">
-                  {groupModalMode === "add" ? "Agregar Grupo" : "Editar Grupo"}
-                </h2>
-              </div>
-              <div className="adminpermisos__modal-form">
-                <label className="text-[15px] font-bold">Nombre</label>
-                <input
-                  type="text"
-                  value={groupForm.nombre}
-                  onChange={(e) =>
-                    setGroupForm({ ...groupForm, nombre: e.target.value })
-                  }
-                  className="adminpermisos__modal-input-text"
-                />
-                <br />
-                <br />
-                <label className="text-[15px] font-bold">Descripción</label>
-                <textarea
-                  value={groupForm.descripcion}
-                  onChange={(e) =>
-                    setGroupForm({ ...groupForm, descripcion: e.target.value })
-                  }
-                  className="adminpermisos__modal-input-text"
-                  style={{ minHeight: 90 }}
-                />
-              </div>
-              <div className="adminpermisos__modal-actions">
-                <button
-                  className="permits__button"
-                  onClick={handleGroupModalSubmit}
-                >
-                  {groupModalMode === "add" ? "Agregar" : "Guardar"}
-                </button>
-              </div>
-            </div>
-          </div>
 
           {/* Modal Confirmación Agregar/Editar Grupo */}
           <ModalMessage

@@ -5,7 +5,7 @@
 }
 
 .sync__title {
-    color: #6b76a0;
+    /* color: #4a526f; */
     font-size: 15px;
     font-weight: bold;
     font-family: Arial, sans-serif;
@@ -111,7 +111,7 @@
 }
 
 .sync__table-title {
-    color: #6b76a0;
+    /* color: #4a526f; */
     font-size: 14px;
     font-weight: bold;
     font-family: Arial, sans-serif;
@@ -148,7 +148,7 @@
 }
 
 .sync_tables-filter-title {
-    color: #6b76a0;
+    /* color: #4a526f; */
     font-size: 14px;
     font-weight: bold;
     font-family: Arial, sans-serif;

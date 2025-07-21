@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React from 'react'; // Asegúrate de importar React
 import { motion, AnimatePresence } from "framer-motion";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
@@ -8,38 +9,193 @@ import ModalProgress from '../components/modalProgress';
 import "../css/executeProcess.css";
 import '../css/generalModulos.css';
 import '../css/modal.css';
-import imgFlecha from '../assets/images/flecha-abajo.png';
-import imgAdd from "../assets/images/add.png"
-import imgMenos from "../assets/images/menos.png";
 import { useProcess } from '../hooks/contextProcess';
 import LoadingSpinner from '../components/loading';
 import { useAuth } from '../context/AuthContext';
+import { 
+    FiPlay, 
+    FiDatabase, 
+    FiFilter, 
+    FiCalendar, 
+    FiSettings,
+    FiChevronDown,
+    FiChevronUp,
+    FiClock,
+    FiLayers
+} from 'react-icons/fi';
+
+// Mover FilterDropdown FUERA del componente principal y memoizarlo
+const FilterDropdown = React.memo(({ 
+    selectedFilters, 
+    dimensionFilters, 
+    onSelectFilter, 
+    onSelectAll, 
+    isOpen, 
+    onToggle,
+    disabled,
+    selectedDimension,
+    loadFilters,
+    loadingCache,
+    setIsFilterDropdownOpen
+}) => {
+    const filterDropdownRef = useRef(null);
+
+    useEffect(() => {
+        if (isOpen && selectedDimension && dimensionFilters.length === 0 && !loadingCache.current.filters.has(selectedDimension.nameDimension)) {
+            console.log("🔄 Cargando filtros al abrir dropdown para:", selectedDimension.nameDimension);
+            loadFilters(selectedDimension.nameDimension);
+        }
+    }, [isOpen, selectedDimension, dimensionFilters.length, loadFilters, loadingCache]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (filterDropdownRef.current && !filterDropdownRef.current.contains(event.target)) {
+                setIsFilterDropdownOpen(false);
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => {
+                document.removeEventListener('mousedown', handleClickOutside);
+            };
+        }
+    }, [isOpen, setIsFilterDropdownOpen]);
+
+    useEffect(() => {
+        const handleEscapeKey = (event) => {
+            if (event.key === 'Escape' && isOpen) {
+                setIsFilterDropdownOpen(false);
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('keydown', handleEscapeKey);
+            return () => {
+                document.removeEventListener('keydown', handleEscapeKey);
+            };
+        }
+    }, [isOpen, setIsFilterDropdownOpen]);
+
+    return (
+        <div className="relative" ref={filterDropdownRef}>
+            <button
+                onClick={onToggle}
+                disabled={disabled || !selectedDimension}
+                className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 flex items-center justify-between disabled:bg-gray-50 disabled:cursor-not-allowed appearance-none cursor-pointer"
+            >
+                <FiFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <span className="text-left truncate pl-6">
+                    {!selectedDimension 
+                        ? "Selecciona una dimensión primero"
+                        : dimensionFilters.length === 0 
+                        ? "Seleccionar filtros" 
+                        : selectedFilters.length === 0 
+                        ? "Seleccionar filtros" 
+                        : selectedFilters.length === dimensionFilters.length
+                        ? "Todos seleccionados"
+                        : `${selectedFilters.length} seleccionados`
+                    }
+                </span>
+                {isOpen ? 
+                    <FiChevronUp className="w-4 h-4 text-gray-400 pointer-events-none" /> : 
+                    <FiChevronDown className="w-4 h-4 text-gray-400 pointer-events-none" />
+                }
+            </button>
+
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+                    >
+                        <div className="p-2">
+                            {dimensionFilters.length === 0 ? (
+                                <div className="flex items-center justify-center p-4">
+                                    <LoadingSpinner />
+                                    <span className="ml-2 text-sm text-gray-500">Cargando filtros...</span>
+                                </div>
+                            ) : (
+                                <>
+                                    <label className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedFilters.length === dimensionFilters.length && dimensionFilters.length > 0}
+                                            onChange={onSelectAll}
+                                            className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                        />
+                                        <span className="ml-2 text-sm font-medium text-gray-900">Seleccionar todo</span>
+                                    </label>
+                                    <div className="border-t border-gray-100 mt-2 pt-2">
+                                        {dimensionFilters.map((filter) => (
+                                            <label key={filter.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedFilters.some(selected => selected.id === filter.id)}
+                                                    onChange={() => onSelectFilter(filter)}
+                                                    className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                />
+                                                <span className="ml-2 text-sm text-gray-700">
+                                                    {filter.description === "Transportes México" ? `${filter.id}_${filter.description}` : filter.description}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+});
+
+// Dar nombre al componente para debugging
+FilterDropdown.displayName = 'FilterDropdown';
 
 const ExecuteProcess = () => {
+    // Estados principales
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [localMessage, setLocalMessage] = useState("");
     const [modalMessageOpen, setModalMessageOpen] = useState(false);
+    const [isInitialLoading, setIsInitialLoading] = useState(true);
+    const [isSecondaryLoading, setIsSecondaryLoading] = useState(false);
+    
+    // Estados de datos
     const [process, setProcess] = useState([]);
     const [tablasExtraccion, setTablasExtraccion] = useState([]);
     const [dimensions, setDimensions] = useState([]);
-    const [extractionType, setExtractionType] = useState({ id: null, description: "Default" });
-    const [loadType, setLoadType] = useState({ id: null, description: "" });
-    const [year, setYear] = useState("");
-    const [years, setYears] = useState([]);
-    const [selectedPeriods, setSelectedPeriods] = useState([]);
     const [dimensionFilters, setDimensionFilters] = useState([]);
-    const [showFilters, setShowFilters] = useState(false);
+    const [years, setYears] = useState([]);
+    const [extractionOptions, setExtractionOptions] = useState([]);
+    const [loadOptions, setLoadOptions] = useState([]);
+    
+    // Estados de selección
     const [selectedProcess, setSelectedProcess] = useState(null);
     const [selectedTable, setSelectedTable] = useState(null);
     const [selectedDimension, setSelectedDimension] = useState(null);
-    const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
     const [selectedFilters, setSelectedFilters] = useState([]);
-    const [extractionOptions, setExtractionOptions] = useState([]); // Opciones de tipo de extracción
-    const [loadOptions, setLoadOptions] = useState([]);
-    const [isLoading, setIsLoading] = useState(false);
+    const [extractionType, setExtractionType] = useState({ id: null, description: "Default" });
+    const [loadType, setLoadType] = useState({ id: null, description: "" });
+    const [year, setYear] = useState("");
+    const [selectedPeriods, setSelectedPeriods] = useState([]);
+    
+    // Estados de UI
+    const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
+    
+    // Control de carga optimizado
+    const isInitialized = useRef(false);
+    const loadingCache = useRef({
+        processData: new Set(),
+        dimensions: new Set(),
+        filters: new Set()
+    });
+    const filterDropdownRef = useRef(null);
 
     const { user } = useAuth();
-
     const {
         ProcessInProgress,
         message,
@@ -49,230 +205,354 @@ const ExecuteProcess = () => {
         startProcess,
     } = useProcess();
 
-    const handleExecute = () => {
-        setIsModalOpen(true);
-    };
+    // Memoizar períodos para evitar recreación
+    const periods = useMemo(() => [
+        { id: 1, name: "Enero" },
+        { id: 2, name: "Febrero" },
+        { id: 3, name: "Marzo" },
+        { id: 4, name: "Abril" },
+        { id: 5, name: "Mayo" },
+        { id: 6, name: "Junio" },
+        { id: 7, name: "Julio" },
+        { id: 8, name: "Agosto" },
+        { id: 9, name: "Septiembre" },
+        { id: 10, name: "Octubre" },
+        { id: 11, name: "Noviembre" },
+        { id: 12, name: "Diciembre" }
+    ], []);
 
-    const handleModalCloseMessage = () => {
+    // Función para manejar errores
+    const handleError = useCallback((error, defaultMessage) => {
+        const errorMsg = error?.error || defaultMessage;
+        setLocalMessage(errorMsg);
+        setModalMessageOpen(true);
+    }, []);
+
+    // Función única para inicializar todo
+    const initializeApp = useCallback(async () => {
+        if (isInitialized.current) return;
+        
+        console.log("🚀 Inicializando aplicación...");
+        isInitialized.current = true;
+        setIsInitialLoading(true);
+
+        try {
+            // Cargar datos básicos
+            const [procesosRes, aniosRes] = await Promise.all([
+                getJobs(),
+                getAnios()
+            ]);
+
+            // Procesar años primero (independiente)
+            if (aniosRes?.error) {
+                handleError(aniosRes, "Error al cargar años");
+                setYears([]);
+            } else {
+                const anios = aniosRes.anios || [];
+                setYears(anios);
+                if (anios.length > 0) {
+                    setYear(anios[0].id);
+                }
+                console.log("✅ Años cargados:", anios.length);
+            }
+
+            // Procesar procesos
+            if (procesosRes?.error) {
+                handleError(procesosRes, "Error al cargar procesos");
+                setProcess([]);
+            } else {
+                const procesos = procesosRes || [];
+                setProcess(procesos);
+                console.log("✅ Procesos cargados:", procesos.length);
+                
+                // Si hay procesos, cargar datos del primero
+                if (procesos.length > 0) {
+                    const firstProcess = procesos[0];
+                    setSelectedProcess(firstProcess);
+                    loadingCache.current.processData.add(firstProcess.id);
+                    
+                    try {
+                        const [tablasRes, tiposRes] = await Promise.all([
+                            getTablasExtraccion(firstProcess.id),
+                            getTipoExtraccionYCarga(firstProcess.id)
+                        ]);
+                        
+                        // Procesar tablas
+                        if (tablasRes?.error) {
+                            handleError(tablasRes, "Error al cargar tablas");
+                            setTablasExtraccion([]);
+                        } else {
+                            const tablas = tablasRes || [];
+                            setTablasExtraccion(tablas);
+                            
+                            // Seleccionar la primera tabla real (no "todas")
+                            if (tablas.length > 0) {
+                                const firstTable = tablas[0];
+                                setSelectedTable(firstTable);
+                                
+                                // Cargar dimensiones para la primera tabla
+                                console.log("📊 Cargando dimensiones iniciales para tabla:", firstTable.description);
+                                loadingCache.current.dimensions.add(firstTable.id);
+                                
+                                try {
+                                    const dimensiones = await getDimensiones(firstTable.id);
+                                    if (!dimensiones?.error) {
+                                        const dims = dimensiones || [];
+                                        setDimensions(dims);
+                                        if (dims.length > 0) {
+                                            setSelectedDimension(dims[0]);
+                                        }
+                                        console.log("✅ Dimensiones iniciales cargadas:", dims.length);
+                                    }
+                                } catch (error) {
+                                    console.error("Error cargando dimensiones iniciales:", error);
+                                }
+                            }
+                            console.log("✅ Tablas cargadas:", tablas.length);
+                        }
+                        
+                        // Procesar tipos
+                        if (tiposRes?.error) {
+                            handleError(tiposRes, "Error al cargar tipos");
+                        } else {
+                            setExtractionOptions(tiposRes.tipos || []);
+                            setLoadOptions(tiposRes.tiposCarga || []);
+                            if (tiposRes.tipos?.length > 0) setExtractionType(tiposRes.tipos[0]);
+                            if (tiposRes.tiposCarga?.length > 0) setLoadType(tiposRes.tiposCarga[0]);
+                            console.log("✅ Tipos cargados - Extracción:", tiposRes.tipos?.length, "Carga:", tiposRes.tiposCarga?.length);
+                        }
+                        
+                    } catch (error) {
+                        console.error("Error cargando datos del proceso:", error);
+                        handleError(null, "Error al cargar datos del proceso");
+                    }
+                }
+            }
+
+            console.log("✅ Inicialización completada");
+            
+        } catch (error) {
+            console.error("❌ Error en inicialización:", error);
+            handleError(null, "Error inesperado al inicializar");
+        } finally {
+            // Delay mínimo para asegurar que se vea el loading
+            setTimeout(() => {
+                setIsInitialLoading(false);
+            }, 500);
+        }
+    }, [handleError]);
+
+    // useEffect único para inicialización
+    useEffect(() => {
+        initializeApp();
+    }, [initializeApp]);
+
+    // useEffect para mensajes
+    useEffect(() => {
+        if (message) {
+            setLocalMessage(message);
+            setModalMessageOpen(true);
+        }
+    }, [message]);
+
+    // Funciones de carga específicas
+    const loadProcessData = useCallback(async (processId) => {
+        if (!processId || loadingCache.current.processData.has(processId)) return;
+        
+        console.log("📂 Cargando datos para proceso:", processId);
+        loadingCache.current.processData.add(processId);
+        setIsSecondaryLoading(true);
+
+        try {
+            const [tablasRes, tiposRes] = await Promise.all([
+                getTablasExtraccion(processId),
+                getTipoExtraccionYCarga(processId)
+            ]);
+
+            if (tablasRes?.error) {
+                handleError(tablasRes, "Error al cargar tablas");
+                setTablasExtraccion([]);
+            } else {
+                setTablasExtraccion(tablasRes || []);
+                console.log("✅ Tablas del proceso cargadas");
+            }
+
+            if (tiposRes?.error) {
+                handleError(tiposRes, "Error al cargar tipos");
+            } else {
+                setExtractionOptions(tiposRes.tipos || []);
+                setLoadOptions(tiposRes.tiposCarga || []);
+                if (tiposRes.tipos?.length > 0) setExtractionType(tiposRes.tipos[0]);
+                if (tiposRes.tiposCarga?.length > 0) setLoadType(tiposRes.tiposCarga[0]);
+                console.log("✅ Tipos del proceso cargados");
+            }
+        } catch (error) {
+            handleError(null, "Error al cargar datos del proceso:", error);
+        } finally {
+            setIsSecondaryLoading(false);
+        }
+    }, [handleError]);
+
+    const loadDimensions = useCallback(async (tableId) => {
+        if (!tableId || tableId === "todas" || loadingCache.current.dimensions.has(tableId)) return;
+
+        console.log("📊 Cargando dimensiones para tabla:", tableId);
+        loadingCache.current.dimensions.add(tableId);
+
+        try {
+            const dimensiones = await getDimensiones(tableId);
+            if (dimensiones?.error) {
+                handleError(dimensiones, "Error al cargar dimensiones");
+                setDimensions([]);
+            } else {
+                const dims = dimensiones || [];
+                setDimensions(dims);
+                if (dims.length > 0) {
+                    setSelectedDimension(dims[0]);
+                }
+                console.log("✅ Dimensiones cargadas:", dims.length);
+            }
+        } catch (error) {
+            console.error("Error cargando dimensiones:", error);
+            setDimensions([]);
+        }
+    }, [handleError]);
+
+    const loadFilters = useCallback(async (dimensionName) => {
+        if (!dimensionName) return;
+
+        // Verificar si ya está en cache
+        const cacheKey = dimensionName;
+        if (loadingCache.current.filters.has(cacheKey)) {
+            console.log("📋 Filtros ya cargados desde cache para:", dimensionName);
+            return;
+        }
+
+        console.log("🔍 Cargando filtros para dimensión:", dimensionName);
+        
+        // Marcar como cargando ANTES de hacer la llamada
+        loadingCache.current.filters.add(cacheKey);
+        
+        // Limpiar filtros anteriores inmediatamente
+        setDimensionFilters([]);
+        setSelectedFilters([]);
+
+        try {
+            const filtros = await getFiltrosDimensiones(dimensionName);
+            if (filtros?.error) {
+                console.error("Error cargando filtros:", filtros.error);
+                handleError(filtros, "Error al cargar filtros");
+                setDimensionFilters([]);
+                // Remover del cache si hay error
+                loadingCache.current.filters.delete(cacheKey);
+            } else {
+                const filters = filtros || [];
+                setDimensionFilters(filters);
+                // Eliminar esta línea para que no se seleccione automáticamente el primer filtro
+                // if (filters.length > 0) {
+                //     setSelectedFilters([filters[0]]);
+                // }
+                console.log("✅ Filtros cargados:", filters.length);
+            }
+        } catch (error) {
+            console.error("Error en loadFilters:", error);
+            setDimensionFilters([]);
+            setSelectedFilters([]);
+            // Remover del cache si hay error
+            loadingCache.current.filters.delete(cacheKey);
+        }
+    }, [handleError]); // Remover dimensionFilters.length de las dependencias
+
+    // Handlers optimizados - SIN React.unstable_batchedUpdates que estaba causando problemas
+    const handleProcessChange = useCallback((e) => {
+        const selectedId = e.target.value;
+        if (selectedId) {
+            const selected = process.find(proc => proc.id.toString() === selectedId.toString());
+            if (selected && selected.id !== selectedProcess?.id) {
+                console.log("🔄 Cambiando proceso a:", selected.description);
+                
+                setSelectedProcess(selected);
+                setSelectedTable(null);
+                setSelectedDimension(null);
+                setDimensions([]);
+                setDimensionFilters([]);
+                setSelectedFilters([]);
+                setIsFilterDropdownOpen(false); // Cerrar dropdown
+                
+                loadProcessData(selected.id);
+            }
+        }
+    }, [process, selectedProcess?.id, loadProcessData]);
+
+    // Mejorar el handleTableChange para limpiar mejor el cache
+    const handleTableChange = useCallback((e) => {
+        const selectedId = e.target.value;
+        console.log("🔄 Cambiando tabla a:", selectedId);
+        
+        setIsFilterDropdownOpen(false); // Cerrar dropdown
+        
+        if (selectedId === "todas") {
+            setSelectedTable("todas");
+            setSelectedDimension(null);
+            setDimensions([]);
+            setDimensionFilters([]);
+            setSelectedFilters([]);
+            return;
+        }
+
+        if (selectedId) {
+            const selected = tablasExtraccion.find(tabla => tabla.id.toString() === selectedId.toString());
+            if (selected && selected.id !== selectedTable?.id) {
+                setSelectedTable(selected);
+                setSelectedDimension(null);
+                setDimensionFilters([]);
+                setSelectedFilters([]);
+                
+                // Limpiar cache de dimensiones y filtros al cambiar tabla
+                loadingCache.current.dimensions.delete(selected.id);
+                loadingCache.current.filters.clear();
+                
+                loadDimensions(selected.id);
+            }
+        }
+    }, [tablasExtraccion, selectedTable?.id, loadDimensions]);
+
+    const handleDimensionChange = useCallback((e) => {
+        const selectedId = e.target.value;
+        if (selectedId) {
+            const selected = dimensions.find(dimension => dimension.id.toString() === selectedId.toString());
+            if (selected && selected.id !== selectedDimension?.id) {
+                console.log("🔄 Cambiando dimensión a:", selected.description);
+                
+                setSelectedDimension(selected);
+                setSelectedFilters([]);
+                setDimensionFilters([]);
+                
+                // Cerrar dropdown si está abierto
+                setIsFilterDropdownOpen(false);
+                
+                // IMPORTANTE: Limpiar cache para esta dimensión específica antes de cargar
+                loadingCache.current.filters.delete(selected.nameDimension);
+                
+                // Cargar filtros con un pequeño delay para asegurar que el estado se haya limpiado
+                setTimeout(() => {
+                    loadFilters(selected.nameDimension);
+                }, 100);
+            }
+        }
+    }, [dimensions, selectedDimension?.id, loadFilters]);
+
+    // Resto de handlers optimizados
+    const handleExecute = useCallback(() => setIsModalOpen(true), []);
+    
+    const handleModalCloseMessage = useCallback(() => {
         setModalMessageOpen(false);
         setLocalMessage('');
         setMessage('');
-    };
+    }, [setMessage]);
 
-    useEffect(() => {
-        const fetchJobs = async () => {
-            try {
-                const procesos = await getJobs();
-
-                if (procesos.error) {
-                    setLocalMessage(procesos.error);
-                    setModalMessageOpen(true);
-                    setProcess([]);
-                } else {
-                    setProcess(procesos || []);
-                }
-                const aniosResponse = await getAnios();
-                console.log("estos son los años:", aniosResponse);
-                if (aniosResponse.error) {
-                    setLocalMessage(aniosResponse.error);
-                    setModalMessageOpen(true);
-                    setYears([]);
-                } else {
-                    setYears(aniosResponse.anios || []);
-                }
-            } catch (error) {
-                console.error("Error al obtener procesos", error);
-                setLocalMessage("Error inesperado al obtener los procesos.");
-                setModalMessageOpen(true);
-                setProcess([]);
-            }
-        };
-
-        if (!ProcessInProgress) {
-            fetchJobs();
-        }
-    }, [ProcessInProgress]);
-
-
-    useEffect(() => {
-        if (!selectedProcess) return;
-
-        const fetchTablasExtraccion = async () => {
-            try {
-                setIsLoading(true);
-                console.log("Fetching tables for process:", selectedProcess.id);
-                const tablas = await getTablasExtraccion(selectedProcess.id);
-                if (tablas.error) {
-                    setLocalMessage(tablas.error);
-                    setModalMessageOpen(true);
-                    setTablasExtraccion([]);
-                } else {
-                    setTablasExtraccion(tablas || []);
-                }
-            } catch (error) {
-                console.error("Error al obtener tablas de extracción", error);
-                setTablasExtraccion([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchTablasExtraccion();
-
-    }, [selectedProcess]);
-
-    useEffect(() => {
-        if (!selectedProcess) return;
-
-        const fetchTipoExtraccionYCarga = async () => {
-            try {
-                console.log("Fetching extraction and load types for process:", selectedProcess.id);
-                const tipos = await getTipoExtraccionYCarga(selectedProcess.id);
-                console.log("Tipos de extracción y carga:", tipos);
-
-                if (tipos.error) {
-                    setLocalMessage(tipos.error);
-                    setModalMessageOpen(true);
-                } else {
-                    setExtractionOptions(tipos.tipos || []);
-                    // Guardar tipos de extracción
-                    setLoadOptions(tipos.tiposCarga || []); // Guardar tipos de carga
-                    setExtractionType(tipos.tipos[0]); // Establecer el primer tipo de extracción como predeterminado
-                    setLoadType(tipos.tiposCarga[0]); // Establecer el primer tipo de carga como predeterminado
-                }
-            } catch (error) {
-                console.error("Error al obtener tipos de extracción y carga", error);
-            }
-        };
-
-        fetchTipoExtraccionYCarga();
-    }, [selectedProcess]);
-
-    useEffect(() => {
-        const fetchAllData = async () => {
-            setIsLoading(true);
-            try {
-                // Procesos
-                const procesos = await getJobs();
-                if (procesos.error) {
-                    setLocalMessage(procesos.error);
-                    setModalMessageOpen(true);
-                    setProcess([]);
-                    setIsLoading(false);
-                    return;
-                }
-                setProcess(procesos || []);
-                const firstProcess = procesos[0];
-                setSelectedProcess(firstProcess);
-
-                // Tablas
-                const tablas = await getTablasExtraccion(firstProcess.id);
-                if (tablas.error) {
-                    setLocalMessage(tablas.error);
-                    setModalMessageOpen(true);
-                    setTablasExtraccion([]);
-                    setIsLoading(false);
-                    return;
-                }
-                setTablasExtraccion(tablas || []);
-                setSelectedTable(tablas[0] || "todas");
-
-                // Tipos de extracción y carga
-                const tipos = await getTipoExtraccionYCarga(firstProcess.id);
-                if (tipos.error) {
-                    setLocalMessage(tipos.error);
-                    setModalMessageOpen(true);
-                } else {
-                    setExtractionOptions(tipos.tipos || []);
-                    setLoadOptions(tipos.tiposCarga || []);
-                    setExtractionType(tipos.tipos[0]);
-                    setLoadType(tipos.tiposCarga[0]);
-                }
-
-                // Años
-                const aniosResponse = await getAnios();
-                if (aniosResponse.error) {
-                    setLocalMessage(aniosResponse.error);
-                    setModalMessageOpen(true);
-                    setYears([]);
-                } else {
-                    setYears(aniosResponse.anios || []);
-                    setYear(aniosResponse.anios?.[0]?.id || "");
-                }
-            } catch (error) {
-                setLocalMessage("Error inesperado al cargar los datos.");
-                setModalMessageOpen(true);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchAllData();
-    }, []);
-
-    // Cuando cambia la tabla seleccionada, cargar dimensiones
-    useEffect(() => {
-        if (!selectedTable || selectedTable === "todas") {
-            setDimensions([]);
-            setDimensionFilters([]);
-            setSelectedDimension(null);
-            setSelectedFilters([]);
-            return;
-        }
-        const fetchDimensions = async () => {
-            setIsLoading(true);
-            try {
-                const dimensiones = await getDimensiones(selectedTable.id);
-                console.log("Dimensiones obtenidas:", dimensiones);
-                if (dimensiones.error) {
-                    setLocalMessage(dimensiones.error);
-                    setModalMessageOpen(true);
-                    setDimensions([]);
-                } else {
-                    setDimensions(dimensiones);
-                    setSelectedDimension(dimensiones[0] || null);
-                }
-            } catch (error) {
-                console.error("Error al obtener dimensiones", error);
-                setDimensions([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchDimensions();
-    }, [selectedTable]);
-
-    // Cuando cambia la dimensión seleccionada, cargar filtros
-    useEffect(() => {
-        if (!selectedDimension) {
-            setDimensionFilters([]);
-            setSelectedFilters([]);
-            return;
-        }
-        const fetchDimensionFilters = async () => {
-            setIsLoading(true);
-            try {
-                const filtros = await getFiltrosDimensiones(selectedDimension.nameDimension);
-                if (filtros.error) {
-                    setLocalMessage(filtros.error);
-                    setModalMessageOpen(true);
-                    setDimensionFilters([]);
-                } else {
-                    setDimensionFilters(filtros);
-                    setSelectedFilters(filtros.length > 0 ? [filtros[0]] : []);
-                }
-            } catch (error) {
-                setDimensionFilters([]);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchDimensionFilters();
-    }, [selectedDimension]);
-
-    const handleConfirm = async () => {
+    const handleConfirm = useCallback(async () => {
         setIsModalOpen(false);
-        console.log("Ejecutando acción...");
-        console.log("Proceso seleccionado:", selectedProcess);
 
         if (!selectedProcess) {
             setLocalMessage("Tienes que seleccionar un proceso para realizar la ejecución.");
@@ -306,12 +586,10 @@ const ExecuteProcess = () => {
                 return;
             }
         }
-        if (selectedDimension) {
-            if (selectedFilters.length === 0) {
-                setLocalMessage("Tienes que seleccionar al menos un filtro por dimensión para realizar la ejecución.");
-                setModalMessageOpen(true);
-                return;
-            }
+        if (selectedDimension && selectedFilters.length === 0) {
+            setLocalMessage("Tienes que seleccionar al menos un filtro por dimensión para realizar la ejecución.");
+            setModalMessageOpen(true);
+            return;
         }
 
         const data = {
@@ -326,505 +604,469 @@ const ExecuteProcess = () => {
             year,
         };
 
-        console.log("Datos a enviar:", data);
         await startProcess(data);
-    };
+    }, [user.email, selectedProcess, selectedTable, tablasExtraccion, extractionType, loadType, selectedDimension, selectedFilters, selectedPeriods, year, startProcess]);
 
-    useEffect(() => {
-        if (message) {
-            setLocalMessage(message);
-            setModalMessageOpen(true);
-        }
-    }, [message]);
+    const toggleFilterDropdown = useCallback(() => {
+        setIsFilterDropdownOpen(prev => !prev);
+    }, []);
 
-    const handleProcessChange = (e) => {
-        const selectedId = e.target.value;
-        if (selectedId) {
-            const selected = process.find(proc => proc.id.toString() === selectedId.toString());
-            console.log("Proceso seleccionado:", selected);
-            setSelectedProcess(selected || null);
-        } else {
-            setSelectedProcess(null);
-        }
-    };
-
-    const handleTableChange = (e) => {
-        const selectedId = e.target.value;
-        if (selectedId === "todas") {
-            setSelectedTable("todas");
-            setSelectedDimension(null);
-            setDimensions([]);
-            setDimensionFilters([]);
-            setSelectedFilters([]);
-            return;
-        }
-
-        if (selectedId) {
-            const selected = tablasExtraccion.find(tabla => tabla.id.toString() === selectedId.toString());
-            console.log("Tabla seleccionada:", selected);
-
-            if (selected) {
-                setSelectedTable(selected);
-                console.log("ID de la tabla guardada:", selected.id);
-                console.log("Objeto de tabla completo:", selected);
-            } else {
-                console.error("No se encontró la tabla con ID:", selectedId);
-                setSelectedTable(null);
-            }
-        } else {
-            setSelectedTable(null);
-        }
-    };
-
-    const handleDimensionChange = (e) => {
-        const selectedId = e.target.value;
-        if (selectedId) {
-            const selected = dimensions.find(dimension => dimension.id.toString() === selectedId.toString());
-            console.log("Dimensión seleccionada:", selected);
-            setSelectedDimension(selected || null);
-        } else {
-            setSelectedDimension(null);
-        }
-    };
-
-    const toggleFilterDropdown = () => {
-        setIsFilterDropdownOpen(!isFilterDropdownOpen);
-    };
-
-    const handleSelectAllFilters = () => {
+    const handleSelectAllFilters = useCallback(() => {
         if (selectedFilters.length === dimensionFilters.length) {
             setSelectedFilters([]);
         } else {
             setSelectedFilters([...dimensionFilters]);
         }
-    };
+    }, [selectedFilters.length, dimensionFilters]);
 
-    const handleSelectFilter = (filter) => {
-        const isSelected = selectedFilters.some(selectedFilter => selectedFilter.id === filter.id);
+    const handleSelectFilter = useCallback((filter) => {
+        setSelectedFilters(prev => {
+            const isSelected = prev.some(selectedFilter => selectedFilter.id === filter.id);
+            if (isSelected) {
+                return prev.filter(item => item.id !== filter.id);
+            } else {
+                return [...prev, filter];
+            }
+        });
+    }, []);
 
-        if (isSelected) {
-            setSelectedFilters(prev => prev.filter(item => item.id !== filter.id));
-        } else {
-            setSelectedFilters(prev => [...prev, filter]);
-        }
-    };
-
-    const getSelectedFiltersText = () => {
-        if (selectedFilters.length === 0) return "Seleccionar";
-
-        if (selectedFilters.length === dimensionFilters.length) {
-            return "Todos seleccionados";
-        }
-
-        const selectedDescriptions = selectedFilters.map(filter => filter.description);
-
-        let text = selectedDescriptions.join(", ");
-        return text.length > 25
-            ? `${text.slice(0, 22)}… (${selectedFilters.length})`
-            : text;
-    };
-
-    // Modificar los manejadores para almacenar el objeto completo
-    const handleExtractionTypeChange = (type) => {
-        const selectedOption = extractionOptions.find(option => option.description === type);
-        setExtractionType(selectedOption); // Guardar el objeto completo
-        console.log("Tipo de extracción seleccionado:", selectedOption);
-
-        if (type === "Default") {
+    const handleExtractionTypeChange = useCallback((e) => {
+        const selectedValue = e.target.value;
+        const selectedOption = extractionOptions.find(option => option.description === selectedValue);
+        
+        setExtractionType(selectedOption);
+        setIsFilterDropdownOpen(false); // Cerrar dropdown
+        
+        if (selectedValue === "Default") {
             setSelectedDimension(null);
             setSelectedFilters([]);
         }
-
-        if (type !== "Año y periodo") {
-            setYear(""); // Limpiar el año seleccionado
-            setSelectedPeriods([]); // Limpiar los periodos seleccionados
+        if (selectedValue !== "Año y periodo") {
+            setYear("");
+            setSelectedPeriods([]);
         }
-    };
+    }, [extractionOptions]);
 
-    const handleLoadTypeChange = (type) => {
-        const selectedOption = loadOptions.find(option => option.description === type);
-        setLoadType(selectedOption); // Guardar el objeto completo
-        console.log("Tipo de carga seleccionado:", selectedOption);
-    };
+    const handleLoadTypeChange = useCallback((e) => {
+        const selectedValue = e.target.value;
+        const selectedOption = loadOptions.find(option => option.description === selectedValue);
+        setLoadType(selectedOption);
+        setIsFilterDropdownOpen(false); // Cerrar dropdown
+    }, [loadOptions]);
 
-    const periods = [
-        { id: 1, name: "Enero" },
-        { id: 2, name: "Febrero" },
-        { id: 3, name: "Marzo" },
-        { id: 4, name: "Abril" },
-        { id: 5, name: "Mayo" },
-        { id: 6, name: "Junio" },
-        { id: 7, name: "Julio" },
-        { id: 8, name: "Agosto" },
-        { id: 9, name: "Septiembre" },
-        { id: 10, name: "Octubre" },
-        { id: 11, name: "Noviembre" },
-        { id: 12, name: "Diciembre" }
-    ];
-
-    const handlePeriodChange = (period) => {
+    const handlePeriodChange = useCallback((period) => {
         setSelectedPeriods((prev) =>
             prev.includes(period.id)
                 ? prev.filter((id) => id !== period.id)
                 : [...prev, period.id]
         );
-    };
+        setIsFilterDropdownOpen(false); // Cerrar dropdown
+    }, []);
 
-    const hasProcesses = Array.isArray(process) && process.length > 0;
+    // Valores calculados memoizados
+    const hasProcesses = useMemo(() => process.length > 0, [process.length]);
+    const hasTablas = useMemo(() => tablasExtraccion.length > 0, [tablasExtraccion.length]);
+    const hasDimensions = useMemo(() => dimensions.length > 0, [dimensions.length]);
+    const showFiltersSection = useMemo(() => 
+        selectedProcess && selectedTable !== "todas" && extractionType.description !== 'Default',
+        [selectedProcess, selectedTable, extractionType.description]
+    );
 
-    const hasTablas = Array.isArray(tablasExtraccion) && tablasExtraccion.length > 0;
+    // Memoizar componentes UI para evitar re-renders innecesarios
+    const Card = useMemo(() => ({ children, className = "", icon: Icon, title, subtitle }) => (
+        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`}>
+            {(title || Icon) && (
+                <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
+                    {Icon && <Icon className="w-5 h-5 text-indigo-600" />}
+                    <div>
+                        {title && <h3 className="text-lg font-semibold text-gray-900">{title}</h3>}
+                        {subtitle && <p className="text-sm text-gray-500">{subtitle}</p>}
+                    </div>
+                </div>
+            )}
+            {children}
+        </div>
+    ), []);
 
-    const hasDimensions = Array.isArray(dimensions) && dimensions.length > 0;
+    const CustomSelect = useMemo(() => ({ value, onChange, options, placeholder, disabled, icon: Icon }) => (
+        <div className="relative">
+            <select
+                value={value}
+                onChange={onChange}
+                disabled={disabled}
+                className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
+            >
+                <option value="" disabled>{placeholder}</option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+            {Icon && <Icon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />}
+            <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+        </div>
+    ), []);
 
-    const hasDimensionFilters = Array.isArray(dimensionFilters) && dimensionFilters.length > 0;
+    // Nuevo componente para Radio Button Group
+    const RadioButtonGroup = useMemo(() => ({ options, value, onChange, name, disabled, title }) => (
+        <div className="space-y-3">
+            {title && (
+                <label className="block text-sm font-medium text-gray-700">
+                    {title}
+                </label>
+            )}
+            <div className="space-y-2">
+                {options.map((option) => (
+                    <label
+                        key={option.id}
+                        className={`flex items-center p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
+                            value?.id === option.id
+                                ? 'border-indigo-500 bg-indigo-50'
+                                : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                        } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                        <input
+                            type="radio"
+                            name={name}
+                            value={option.id}
+                            checked={value?.id === option.id}
+                            onChange={() => onChange(option)}
+                            disabled={disabled}
+                            className="w-4 h-4 accent-indigo-600 border-gray-300 focus:ring-indigo-500 flex-shrink-0"
+                        />
+                        <span className="ml-3 text-sm font-medium text-gray-900">
+                            {option.description}
+                        </span>
+                    </label>
+                ))}
+            </div>
+        </div>
+    ), []);
+
+    const PeriodCheckboxGroup = useMemo(() => ({ periods, selectedPeriods, onChange, disabled }) => (
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+            {periods.map((period) => (
+                <label
+                    key={period.id}
+                    className={`flex items-center p-2 rounded-lg border cursor-pointer transition-all duration-200 text-xs ${
+                        selectedPeriods.includes(period.id)
+                            ? 'border-indigo-500 bg-indigo-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                    } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                    <input
+                        type="checkbox"
+                        checked={selectedPeriods.includes(period.id)}
+                        onChange={() => onChange(period)}
+                        disabled={disabled}
+                        className="w-3 h-3 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500 flex-shrink-0"
+                    />
+                    <span className="ml-2 text-xs font-medium text-gray-900 truncate">{period.name}</span>
+                </label>
+            ))}
+        </div>
+    ), []);
+
+    // Loading screen con títulos
+    if (isInitialLoading) {
+        return (
+            <div className="app-container bg-gray-50 min-h-screen">
+                <Header />
+                <div className="main-container flex">
+                    <Sidebar />
+                    <main className="main-content p-6">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="mb-8">
+                                <h1 className="text-3xl font-bold text-gray-900 mb-2">Ejecutar Procesos</h1>
+                                <p className="text-gray-600">Configura y ejecuta procesos de extracción y carga de datos</p>
+                            </div>
+                            
+                            <div className="flex flex-col items-center justify-center h-64">
+                                <LoadingSpinner />
+                                <p className="mt-4 text-gray-600">Cargando datos iniciales...</p>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            </div>
+        );
+    }
 
     return (
-        <div className="app-container">
+        <div className="app-container bg-gray-50 min-h-screen">
             <Header />
             <div className="main-container flex">
                 <Sidebar />
-                <main className="main-content">
-                    <div className='content_base'>
-                        <Card className=" w-full   grid grid-cols-3 gap-x-5 text-sm">
-                            <div >
-                                <div>
-                                    <h2 className="title mt-1">Selecciona el proceso a ejecutar</h2>
-                                    <select
-                                        className="select max-w-[172px] sm:max-w-[172px] lg:max-w-[250px] cursor-pointer"
+                <main className="main-content p-6">
+                    <div className="max-w-7xl mx-auto">
+                        {/* Header Section */}
+                        <div className="mb-8">
+                            <h1 className="text-3xl font-bold text-gray-900 mb-2">Ejecutar Procesos</h1>
+                            <p className="text-gray-600">Configura y ejecuta procesos de extracción y carga de datos</p>
+                        </div>
+
+                        {/* Main Content Grid */}
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                            {/* Process Selection */}
+                            <Card 
+                                title="Proceso" 
+                                subtitle="Selecciona el proceso a ejecutar"
+                                icon={FiSettings}
+                            >
+                                <div className="space-y-4">
+                                    <CustomSelect
                                         value={selectedProcess ? selectedProcess.id : ""}
                                         onChange={handleProcessChange}
+                                        options={hasProcesses ? process.map(p => ({ value: p.id, label: p.description })) : []}
+                                        placeholder="Seleccionar proceso"
                                         disabled={disabled || ProcessInProgress}
-                                    >
-                                        <option value="" disabled>Seleccionar</option>
-                                        {hasProcesses ? (
-                                            process.map((proceso) => (
-                                                <option key={proceso.id} value={proceso.id}>
-                                                    {proceso.description}
-                                                </option>
-                                            ))
-                                        ) : (
-                                            <option value="" disabled>Cargando procesos...</option>
-                                        )}
-                                    </select>
-                                </div>
+                                        icon={FiSettings}
+                                    />
 
-                                {selectedProcess && (
-                                    <>
-                                        <div className='mt-15'>
-                                            <h2 className="title">Selecciona la tabla de extracción</h2>
-                                            <select
-                                                className="select sm:max-w-[172px] lg:max-w-[250px] cursor-pointer"
-                                                value={selectedTable ? selectedTable.id : ""}
-                                                onChange={handleTableChange}
-                                                disabled={disabled || ProcessInProgress}
-                                            >
-                                                <option value="" disabled>Seleccionar</option>
+                                    {selectedProcess && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: "auto" }}
+                                            className="space-y-4"
+                                        >
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                    Tabla de extracción
+                                                </label>
+                                                <CustomSelect
+                                                    value={selectedTable ? selectedTable.id || "todas" : ""}
+                                                    onChange={handleTableChange}
+                                                    options={hasTablas ? [
+                                                        { value: "todas", label: "Todas las tablas" },
+                                                        ...tablasExtraccion.map(t => ({ value: t.id, label: t.description }))
+                                                    ] : []}
+                                                    placeholder="Seleccionar tabla"
+                                                    disabled={disabled || ProcessInProgress}
+                                                    icon={FiDatabase}
+                                                />
+                                            </div>
 
-                                                {hasTablas ? (
-                                                    <>
-                                                        <option value='todas'>Todas</option>
-                                                        {
-                                                            tablasExtraccion.map((tabla) => (
-                                                                <option key={tabla.id} value={tabla.id}>
-                                                                    {tabla.description}
-                                                                </option>
-                                                            ))
-                                                        }
-                                                    </>
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                    Tipo de carga
+                                                </label>
+                                                {loadOptions.length > 0 ? (
+                                                    <RadioButtonGroup
+                                                        options={loadOptions}
+                                                        value={loadType}
+                                                        onChange={(option) => {
+                                                            setLoadType(option);
+                                                            setIsFilterDropdownOpen(false);
+                                                        }}
+                                                        name="loadType"
+                                                        disabled={disabled || ProcessInProgress}
+                                                    />
                                                 ) : (
-                                                    <option value="">Cargando tablas...</option>
+                                                    <div className="flex justify-center py-4">
+                                                        {isSecondaryLoading ? <LoadingSpinner /> : <p className="text-gray-500 text-sm">No hay opciones disponibles</p>}
+                                                    </div>
                                                 )}
-                                            </select>
-                                        </div>
-                                        <div className="mt-15">
-                                            <h2 className="title">Selecciona el tipo de carga</h2>
-                                            {!isLoading ? (
-                                                <>{loadOptions.map((option) => (
-                                                    <label key={option.id} className="block mb-5 font-bold cursor-pointer">
-                                                        <input
-                                                            type="radio"
-                                                            name="loadType"
-                                                            value={option.description}
-                                                            checked={loadType.description === option.description}
-                                                            onChange={() => handleLoadTypeChange(option.description)}
-                                                            className="mr-2 cursor-pointer"
-                                                            disabled={disabled || ProcessInProgress}
-                                                        />
-                                                        {option.description}
-                                                    </label>
-                                                ))}</>
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </div>
+                            </Card>
+
+                            {/* Extraction Configuration */}
+                            {selectedProcess && (
+                                <Card 
+                                    title="Extracción" 
+                                    subtitle="Configura el tipo de extracción"
+                                    icon={FiLayers}
+                                >
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                Tipo de extracción
+                                            </label>
+                                            {extractionOptions.length > 0 ? (
+                                                <RadioButtonGroup
+                                                    options={extractionOptions}
+                                                    value={extractionType}
+                                                    onChange={(option) => {
+                                                        setExtractionType(option);
+                                                        setIsFilterDropdownOpen(false);
+                                                        
+                                                        if (option.description === "Default") {
+                                                            setSelectedDimension(null);
+                                                            setSelectedFilters([]);
+                                                        }
+                                                        if (option.description !== "Año y periodo") {
+                                                            setYear("");
+                                                            setSelectedPeriods([]);
+                                                        }
+                                                    }}
+                                                    name="extractionType"
+                                                    disabled={disabled || ProcessInProgress}
+                                                />
                                             ) : (
-                                                <div className='w-40'>
-                                                    <LoadingSpinner />
+                                                <div className="flex justify-center py-4">
+                                                    {isSecondaryLoading ? <LoadingSpinner /> : <p className="text-gray-500 text-sm">No hay opciones disponibles</p>}
                                                 </div>
                                             )}
                                         </div>
-                                    </>
-                                )}
-                            </div>
-                            {selectedProcess && (
-                                <div className="">
-                                    <div className='mt-1'>
-                                        <h2 className="title">Selecciona el tipo de extracción</h2>
-                                        {!isLoading ? (
-                                            <div>
-                                                {extractionOptions.map((option) => (
-                                                    <div key={option.id} className="flex items-center font-bold mb-5">
-                                                        <input
-                                                            id={`extraction-${option.id}`}
-                                                            type="radio"
-                                                            name="extractionType"
-                                                            value={option.description}
-                                                            checked={extractionType.description === option.description}
-                                                            onChange={() => handleExtractionTypeChange(option.description)}
-                                                            className="mr-2 cursor-pointer"
-                                                            disabled={disabled || ProcessInProgress}
-                                                        />
-                                                        <label htmlFor={`extraction-${option.id}`} className="cursor-pointer">
-                                                            {option.description}
-                                                        </label>
-                                                    </div>
-                                                ))}
-                                            </div>) :
-                                            (<div className='w-50'>
-                                                <LoadingSpinner />
-                                            </div>)
-                                        }
-                                    </div>
 
-                                    <AnimatePresence>
-                                        {extractionType.description === "Año y periodo" && (
-                                            <>
+                                        <AnimatePresence>
+                                            {extractionType.description === "Año y periodo" && (
                                                 <motion.div
-                                                    initial={{ opacity: 0, y: -10 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    exit={{ opacity: 0, y: -10 }}
-                                                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                                                    initial={{ opacity: 0, height: 0 }}
+                                                    animate={{ opacity: 1, height: "auto" }}
+                                                    exit={{ opacity: 0, height: 0 }}
+                                                    className="space-y-4 pt-4 border-t border-gray-200"
                                                 >
-                                                    <div className="flex max-w-20 lg:mt-16 sm:mt-22  sm:flex-col  lg:flex-row sm:gap-3 lg:gap-9">
-
-                                                        <h2 className="text-base text-[14px] font-bold">Año</h2>
-                                                        <select
-                                                            className="select"
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                            <FiCalendar className="inline w-4 h-4 mr-2" />
+                                                            Año
+                                                        </label>
+                                                        <CustomSelect
                                                             value={year}
                                                             onChange={(e) => setYear(e.target.value)}
+                                                            options={years.map(y => ({ value: y.id, label: y.id }))}
+                                                            placeholder="Seleccionar año"
                                                             disabled={disabled || ProcessInProgress}
-                                                        >
-                                                            <option value="" disabled>Seleccionar</option>
-                                                            {years.length > 0 ? (
-                                                                years.map((y) => (
-                                                                    <option key={y.id} value={y.id}>{y.id}</option>
-                                                                ))
-                                                            ) : null}
+                                                            icon={FiCalendar}
+                                                        />
+                                                    </div>
 
-                                                        </select>
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                                                            <FiClock className="inline w-4 h-4 mr-2" />
+                                                            Períodos
+                                                        </label>
+                                                        <PeriodCheckboxGroup
+                                                            periods={periods}
+                                                            selectedPeriods={selectedPeriods}
+                                                            onChange={handlePeriodChange}
+                                                            disabled={disabled || ProcessInProgress}
+                                                        />
                                                     </div>
                                                 </motion.div>
-
-                                                <motion.div
-                                                    initial={{ opacity: 0, y: -10 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    exit={{ opacity: 0, y: -10 }}
-                                                    transition={{ duration: 0.2, ease: "easeInOut" }}
-                                                >
-                                                    <div className='flex gap-3 mt-6 sm:flex-col lg:flex-row'>
-                                                        <h2 className="text-base font-bold  text-sm">Periodo</h2>
-                                                        <div className="grid grid-cols-2 gap-1 ">
-                                                            {periods.map((month) => (
-                                                                <div key={month.id} className="flex items-center mb-2 mr-1">
-                                                                    <input
-                                                                        id={`period-${month.id}`}
-                                                                        type="checkbox"
-                                                                        name="period"
-                                                                        value={month.id}
-                                                                        checked={selectedPeriods.includes(month.id)}
-                                                                        onChange={() => handlePeriodChange(month)}
-                                                                        className="mr-1 w-4 cursor-pointer"
-                                                                        disabled={disabled || ProcessInProgress}
-                                                                    />
-                                                                    <label htmlFor={`period-${month.id}`} className="cursor-pointer text-sm">{month.name}</label>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                </motion.div>
-                                            </>
-                                        )}
-                                    </AnimatePresence>
-                                </div>
+                                            )}
+                                        </AnimatePresence>
+                                    </div>
+                                </Card>
                             )}
 
-                            {selectedProcess && !isLoading && (
-                                <>
-                                    {(selectedTable != "todas" && extractionType.description != 'Default') && (
-                                        <div>
+                            {/* Filters - SIEMPRE VISIBLE */}
+                            <Card 
+                                title="Filtros" 
+                                subtitle="Configura filtros avanzados"
+                                icon={FiFilter}
+                            >
+                                <div className="space-y-4">
+                                    {!showFiltersSection ? (
+                                        <div className="text-center py-8 text-gray-500">
+                                            <FiFilter className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                                            <p className="text-sm">
+                                                Los filtros estarán disponibles cuando selecciones<br />
+                                                un proceso, tabla y tipo de extracción válidos
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-4">
                                             <div>
-                                                <h2 className="title">Filtros</h2>
-                                                <button
-                                                    className="flex mb-1 px-2 gap-2 py-1 text-black rounded text-sm border border-gray-500 transition-all duration-100 hover:bg-gray-200 cursor-pointer active:scale-99"
-                                                    style={{ backgroundColor: "rgba(255, 255, 255, 0.512)" }}
-                                                    onClick={() => setShowFilters(prev => !prev)}
-                                                >
-                                                    {showFilters ? <><img className='w-5' src={imgMenos} alt="" /> Menos filtros</> : <><img className='w-5' src={imgAdd} alt="" /> Más filtros</>}
-                                                </button>
+                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                    Dimensiones
+                                                </label>
+                                                <CustomSelect
+                                                    value={selectedDimension ? selectedDimension.id : ""}
+                                                    onChange={handleDimensionChange}
+                                                    options={hasDimensions ? dimensions.map(d => ({ value: d.id, label: d.description })) : []}
+                                                    placeholder={hasDimensions ? "Seleccionar dimensión" : "No hay dimensiones"}
+                                                    disabled={disabled || ProcessInProgress || !hasDimensions}
+                                                />
                                             </div>
 
-                                            <AnimatePresence>
-                                                {showFilters && selectedTable && (
-                                                    <>
-                                                        <motion.div
-                                                            initial={{ opacity: 0, y: -5 }}
-                                                            animate={{ opacity: 1, y: 0 }}
-                                                            exit={{ opacity: 0, y: -5 }}
-                                                            transition={{ duration: 0.2, ease: "easeInOut" }}
-                                                        >
-                                                            <h2 className="text-base font-bold mb-1 text-sm mt-12 mb-4">Dimensiones</h2>
-                                                            <select
-                                                                className="select sm:max-w-[172px] lg:max-w-[250px] cursor-pointer"
-                                                                value={selectedDimension ? selectedDimension.id : ""}
-                                                                onChange={handleDimensionChange}
-                                                                disabled={disabled || ProcessInProgress}
-                                                            >
-                                                                <option value="">{selectedDimension ? "Deseleccionar" : "Seleccionar"}</option>
-                                                                {hasDimensions ? (
-                                                                    dimensions.map((dimension) => (
-                                                                        <option key={dimension.id} value={dimension.id}>
-                                                                            {dimension.description}
-                                                                        </option>
-                                                                    ))
-                                                                ) : (
-                                                                    <option value="">
-                                                                        {!isLoading && !hasDimensions ? 'No hay dimensiones' : 'Cargando dimensiones...'}
-                                                                    </option>
-                                                                )}
-                                                            </select>
-                                                        </motion.div>
-
-                                                        <motion.div
-                                                            initial={{ opacity: 0, y: -10 }}
-                                                            animate={{ opacity: 1, y: 0 }}
-                                                            exit={{ opacity: 0, y: -10 }}
-                                                            transition={{ duration: 0.2, ease: "easeInOut", delay: 0 }}
-                                                        >
-                                                            {selectedDimension && (
-                                                                <>
-                                                                    <h3 className="text-base font-bold text-sm mt-16 mb-4">Filtros por dimensión</h3>
-
-                                                                    <div
-                                                                        tabIndex={0}
-                                                                        onBlur={(e) => {
-                                                                            if (
-                                                                                !e.currentTarget.contains(e.relatedTarget)
-                                                                            ) {
-                                                                                setIsFilterDropdownOpen(false);
-                                                                            }
-                                                                        }}
-                                                                        className='sm:max-w-[172px] lg:max-w-[260px]'
-                                                                    >
-                                                                        <div
-                                                                            id="filter-dropdown-container"
-                                                                            className={` ${!selectedDimension ? 'disabled' : ''}`}
-                                                                        >
-                                                                            <div
-                                                                                className="procedure_dimension-filter cursor-pointer "
-                                                                                onClick={selectedDimension ? toggleFilterDropdown : undefined}
-                                                                            >
-                                                                                <label className='cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis max-w-[calc(100%-20px)]'>{getSelectedFiltersText()}</label>
-                                                                                <img src={imgFlecha} alt="▼" />
-                                                                            </div>
-                                                                        </div>
-                                                                        {isFilterDropdownOpen && selectedDimension && (
-                                                                            <div className="procedure__dimension-filter-all w-full">
-                                                                                {hasDimensionFilters ? (
-                                                                                    <>
-                                                                                        <label>
-                                                                                            <input
-                                                                                                type="checkbox"
-                                                                                                checked={selectedFilters.length === dimensionFilters.length && dimensionFilters.length > 0}
-                                                                                                onChange={handleSelectAllFilters}
-                                                                                                disabled={disabled || ProcessInProgress}
-                                                                                                className="cursor-pointer"
-                                                                                            />
-                                                                                            Seleccionar todo
-                                                                                        </label>
-                                                                                        {dimensionFilters.map((filter) => (
-                                                                                            <label key={filter.id} className="cursor-pointer">
-                                                                                                <input
-                                                                                                    type="checkbox"
-                                                                                                    checked={selectedFilters.some(selected => selected.id === filter.id)}
-                                                                                                    onChange={() => handleSelectFilter(filter)}
-                                                                                                    disabled={disabled || ProcessInProgress}
-                                                                                                />
-                                                                                                {filter.description == "Transportes México" ?  `${filter.id}_${filter.description}` : filter.description}
-                                                                                                
-                                                                                            </label>
-                                                                                        ))}
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <>
-                                                                                    {!isLoading && !hasDimensionFilters ? (
-                                                                                        <div>No hay filtros</div>
-                                                                                    ) : (
-                                                                                        <div>Cargando filtros...</div>
-                                                                                    )}
-                                                                                    </>
-                                                                                )}
-
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                </>
-                                                            )}
-                                                        </motion.div>
-                                                    </>
-                                                )}
-                                            </AnimatePresence>
+                                            {selectedDimension && (
+                                                <div>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                        Filtros por dimensión
+                                                    </label>
+                                                    <FilterDropdown
+                                                        selectedFilters={selectedFilters}
+                                                        dimensionFilters={dimensionFilters}
+                                                        onSelectFilter={handleSelectFilter}
+                                                        onSelectAll={handleSelectAllFilters}
+                                                        isOpen={isFilterDropdownOpen}
+                                                        onToggle={toggleFilterDropdown}
+                                                        disabled={disabled || ProcessInProgress}
+                                                        selectedDimension={selectedDimension}
+                                                        loadFilters={loadFilters}
+                                                        loadingCache={loadingCache}
+                                                        setIsFilterDropdownOpen={setIsFilterDropdownOpen}
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
                                     )}
+                                </div>
+                            </Card>
+                        </div>
 
-                                    <div className="col-span-3 flex justify-end items-center mr-10">
-                                        {selectedTable && !ProcessInProgress && <div className="procedures-button font-bold w-30 h-10 text-center" onClick={handleExecute}>
-                                            Ejecutar
-                                        </div>}
-                                    </div>
-                                </>
-                            )}
+                        {/* Action Button */}
+                        {selectedTable && !ProcessInProgress && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="flex justify-center"
+                            >
+                                <button
+                                    onClick={handleExecute}
+                                    className="flex items-center gap-3 px-8 py-4 bg-purple-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-400"
+                                >
+                                    <FiPlay className="w-5 h-5" />
+                                    Ejecutar Proceso
+                                </button>
+                            </motion.div>
+                        )}
 
-                            <ModalMessage
-                                message="Presiona <strong>Continuar</strong> para confirmar que deseas ejecutar el proceso."
-                                textBtn1="Continuar"
-                                textBtn2="Cancelar"
-                                btn1={handleConfirm}
-                                btn2={() => setIsModalOpen(false)}
-                                isOpen={isModalOpen}
-                                onClose={() => setIsModalOpen(false)}
-                            />
-                            <ModalMessage
-                                message={localMessage}
-                                textBtn1="Aceptar"
-                                btn1={handleModalCloseMessage}
-                                isOpen={modalMessageOpen}
-                                onClose={handleModalCloseMessage}
-                            />
-                        </Card>
-                        <ModalProgress
-                            title={'Proceso en ejecución...'}
-                            isOpen={modalOpenProgress}
-                        />
+                        {/* Status Indicator */}
+                        {ProcessInProgress && (
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                className="fixed bottom-6 right-6 bg-white rounded-xl shadow-lg border border-gray-200 p-4 flex items-center gap-3"
+                            >
+                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600"></div>
+                                <span className="text-sm font-medium text-gray-700">Proceso en ejecución...</span>
+                            </motion.div>
+                        )}
                     </div>
-                </main>
 
+                    {/* Modals */}
+                    <ModalMessage
+                        message="Presiona <strong>Continuar</strong> para confirmar que deseas ejecutar el proceso."
+                        textBtn1="Continuar"
+                        textBtn2="Cancelar"
+                        btn1={handleConfirm}
+                        btn2={() => setIsModalOpen(false)}
+                        isOpen={isModalOpen}
+                        onClose={() => setIsModalOpen(false)}
+                        allowBackgroundClose={true}
+                    />
+                    <ModalMessage
+                        message={localMessage}
+                        textBtn1="Aceptar"
+                        btn1={handleModalCloseMessage}
+                        isOpen={modalMessageOpen}
+                        onClose={handleModalCloseMessage}
+                        allowBackgroundClose={true}
+                    />
+                    <ModalProgress
+                        title={'Proceso en ejecución...'}
+                        isOpen={modalOpenProgress}
+                    />
+                </main>
             </div>
         </div>
     );
-}
-
-function Card({ children, className }) {
-    return (
-        <div className={` ${className}`}>
-            {children}
-        </div>
-    );
-}
+};
 
 export default ExecuteProcess;

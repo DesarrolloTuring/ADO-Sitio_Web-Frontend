@@ -2,11 +2,11 @@ import React from 'react';
 import '../css/modal.css';
 import imgCerrar from '../assets/images/cerrar.png'
 
-const BaseModal = ({ id, title, listInputs, textBtn1, functionBtn1, isOpen, onClose }) => {
+const BaseModal = ({ id, title, listInputs, textBtn1, functionBtn1, isOpen, onClose, allowBackgroundClose = true }) => {
     if (!isOpen) return null;
 
     const handleBackgroundClick = (e) => {
-        if (e.target.className === 'modal') {
+        if (e.target === e.currentTarget && allowBackgroundClose) {
             onClose();
         }
     };

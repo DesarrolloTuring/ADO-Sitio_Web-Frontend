@@ -10,7 +10,7 @@
   justify-content: space-between;
   position: fixed; /* Cambiar a fixed para que se mantenga en la parte superior */
   top: 0; /* Fijar en la parte superior */
-  left: 220px; /* Dejar espacio para el sidebar expandido */
+  left: 240px; /* Dejar espacio para el sidebar expandido */
   right: 0; /* Extender hasta el borde derecho */
   height: 60px;
   z-index: 999; /* Menor que el sidebar para que esté debajo */
@@ -19,7 +19,7 @@
 
 /* Header cuando el sidebar está colapsado */
 .header.sidebar-collapsed {
-  left: 60px; /* Ajustar para el sidebar colapsado */
+  left: 70px; /* Ajustar para el sidebar colapsado */
 }
 
 .unauthenticated-header {

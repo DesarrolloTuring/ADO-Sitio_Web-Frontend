@@ -6,7 +6,7 @@ const NotFound = () => {
 
   const goToMain = () => {
     setTimeout(() => {
-      navigate("/home");
+      navigate("/executeStoreProcedure");
     }, 100);
   };
 
