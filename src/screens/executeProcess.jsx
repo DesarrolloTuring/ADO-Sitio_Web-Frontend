@@ -23,6 +23,7 @@ import {
     FiClock,
     FiLayers
 } from 'react-icons/fi';
+import { useSystemStatus } from '../hooks/useSystemStatus';
 
 // Mover FilterDropdown FUERA del componente principal y memoizarlo
 const FilterDropdown = React.memo(({ 
@@ -204,6 +205,8 @@ const ExecuteProcess = () => {
         disabled,
         startProcess,
     } = useProcess();
+
+    const { systemBusy } = useSystemStatus();
 
     // Memoizar períodos para evitar recreación
     const periods = useMemo(() => [
@@ -769,7 +772,7 @@ const ExecuteProcess = () => {
     ), []);
 
     // Loading screen con títulos
-    if (isInitialLoading) {
+    if (isInitialLoading || systemBusy && !ProcessInProgress) {
         return (
             <div className="app-container bg-gray-50 min-h-screen">
                 <Header />
@@ -784,7 +787,9 @@ const ExecuteProcess = () => {
                             
                             <div className="flex flex-col items-center justify-center h-64">
                                 <LoadingSpinner />
-                                <p className="mt-4 text-gray-600">Cargando datos iniciales...</p>
+                                <p className="mt-4 text-gray-600">
+                                    {isInitialLoading ? 'Cargando datos iniciales...' : 'Sistema ocupado, verificando estado...'}
+                                </p>
                             </div>
                         </div>
                     </main>

@@ -245,3 +245,20 @@
     box-shadow: none;
     background: rgba(173, 181, 189, 0.1) !important;
 }
+
+/* Agregar estos estilos */
+.link.disabled {
+    pointer-events: none;
+    opacity: 0.5;
+    filter: grayscale(50%);
+}
+
+.lock-indicator {
+    margin-left: auto;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.link:hover .lock-indicator {
+    opacity: 1;
+}

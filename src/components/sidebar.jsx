@@ -4,12 +4,13 @@ import '../css/sidebar.css';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useSync } from '../hooks/contextSync';
 import { useProcess } from '../hooks/contextProcess';
+import { useSystemStatus } from '../hooks/useSystemStatus';
+import { useAuth } from '../context/AuthContext';
 import { BsCloudUpload, BsFileEarmarkText } from "react-icons/bs";
 import { GrCycle, GrDocument } from "react-icons/gr";
 import { BiNotepad } from "react-icons/bi";
 import { FiEdit3 } from "react-icons/fi";
 import { ImTable2 } from "react-icons/im";
-import { useAuth } from '../context/AuthContext';
 import { RiBriefcase4Line } from "react-icons/ri";
 import logo from '/mobility_ado.png';
 import logo2 from '/logo2.png';
@@ -17,18 +18,25 @@ import logo2 from '/logo2.png';
 const Sidebar = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
+    const { isSidebarOpen } = useSidebar();
     const { syncInProgress } = useSync();
     const { ProcessInProgress } = useProcess();
+    const { processInProgress, syncInProgress: systemSyncInProgress } = useSystemStatus();
     const { user } = useAuth();
 
     const navigateTo = (path) => {
-        if (syncInProgress && (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
+        // Lógica de bloqueo específica según requerimientos
+        
+        // Bloquear sincronización y administración durante procesos
+        if (processInProgress && (path === '/sincronizacion' || path === '/administradorCatalogos')) {
             return;
         }
-        if (ProcessInProgress && (path === '/sincronizacion' || path === '/administradorCatalogos')) {
+        
+        // Bloquear editor de registros y ejecución de procesos durante sincronización
+        if (systemSyncInProgress && (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
             return;
         }
+        
         navigate(path);
     };
 
@@ -38,7 +46,8 @@ const Sidebar = () => {
             icon: GrCycle,
             text: 'Ejecutar procesos',
             checkPathAgainst: '/executeStoreProcedure',
-            disabledCondition: syncInProgress,
+            // Bloquear si hay sincronización en curso
+            disabledCondition: systemSyncInProgress,
             requiredPermissions: ['Ejecutar_Procesos']
         },
         {
@@ -46,7 +55,8 @@ const Sidebar = () => {
             icon: BsCloudUpload,
             text: 'Sincronización',
             checkPathAgainst: '/sincronizacion',
-            disabledCondition: ProcessInProgress,
+            // Bloquear si hay proceso en curso
+            disabledCondition: processInProgress,
             requiredPermissions: ['Sincronizar']
         },
         {
@@ -95,7 +105,6 @@ const Sidebar = () => {
             requiredPermissions: ['Administración']
         },
     ];
-
 
     const checkUserPermissions = (itemPermissions) => {
         if (!itemPermissions || itemPermissions.length === 0) return true;

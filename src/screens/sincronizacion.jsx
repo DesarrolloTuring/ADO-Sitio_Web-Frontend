@@ -20,6 +20,7 @@ import {
     FiSettings,
     FiPlay
 } from 'react-icons/fi';
+import { useSystemStatus } from '../hooks/useSystemStatus';
 
 const Sincronizacion = () => {
     // Estados del componente
@@ -490,6 +491,32 @@ const Sincronizacion = () => {
             </div>
         </div>
     ), []);
+
+    const { systemBusy } = useSystemStatus();
+
+    if (systemBusy && !syncInProgress) {
+        return (
+            <div className="app-container bg-gray-50 min-h-screen">
+                <Header />
+                <div className="main-container flex">
+                    <Sidebar />
+                    <main className="main-content p-6">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="mb-8">
+                                <h1 className="text-3xl font-bold text-gray-900 mb-2">Sincronización</h1>
+                                <p className="text-gray-600">Sistema de sincronización de datos</p>
+                            </div>
+                            
+                            <div className="flex flex-col items-center justify-center h-64">
+                                <LoadingSpinner />
+                                <p className="mt-4 text-gray-600">Sistema ocupado, verificando estado...</p>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="app-container bg-gray-50 min-h-screen">
