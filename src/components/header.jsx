@@ -1,11 +1,11 @@
 import '../css/Header.css';
-import LogoAdo from '../assets/images/logo-ado.png';
 import { useNavigate } from 'react-router-dom';
 import { useSidebar } from '../hooks/sidebarContext';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { FaUser, FaSignOutAlt } from 'react-icons/fa';
 import { FiMenu } from "react-icons/fi";
+import { User } from "lucide-react";
 
 const Header = () => {
     const { isSidebarOpen, setIsSidebarOpen } = useSidebar();
@@ -47,10 +47,10 @@ const Header = () => {
                     className="header__logo-container"
                     onClick={() => setShowLogout(!showLogout)}
                 >
-                    <img
+                    <User 
                         className="header__logo"
-                        src={LogoAdo}
-                        alt="Logo ADO"
+                        size={28}
+                        color="white"
                     />
                 </div>
                 <div className={`header__logout-menu ${showLogout ? 'show' : ''} flex gap-2 text-sm`}>

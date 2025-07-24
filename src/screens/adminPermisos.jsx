@@ -273,7 +273,7 @@ const AdminPermisos = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-3">
                       {permiso.grupos.map((grupo, i) => (
                         <span
                           key={i}
@@ -519,12 +519,12 @@ const AdminPermisos = () => {
                                       {group.nombre}
                                     </div>
                                   </td>
-                                  <td className="px-6 py-4 align-top">
-                                    <div className="flex flex-wrap gap-2">
+                                  <td className="px-6 py-4">
+                                    <div className="flex flex-wrap gap-3">
                                       {(group.permisos || []).map((permiso, i) => (
                                         <span
                                           key={i}
-                                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ede9fe] text-[#6d28d9] mb-1"
+                                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ede9fe] text-[#6d28d9]"
                                         >
                                           {permiso.nombre}
                                         </span>
