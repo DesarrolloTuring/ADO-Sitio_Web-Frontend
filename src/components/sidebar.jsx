@@ -121,18 +121,16 @@ const Sidebar = () => {
                     // Vista expandida
                     <>
                         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-                            {/* <img src={logo} alt="Logo ADO" style={{ width: '140px', height: 'auto'}}/> */}
-                            <User size={50} />
+                            <img src={logo} alt="Logo ADO" style={{ width: '140px', height: 'auto'}}/>
                         </div>
                         <div className="sidebar-item-header">
-                            <span>APP</span>
+                            <span>Administrador de Procesos Financieros</span>
                         </div>
                     </>
                 ) : (
                     // Vista colapsada - solo logo pequeño
                     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', paddingBottom: '10px' }}>
-                        {/* <img src={logo2} alt="Logo ADO" style={{ width: '40px', height: 'auto'}}/> */}
-                        <User size={35} />
+                        <img src={logo2} alt="Logo ADO" style={{ width: '40px', height: 'auto'}}/>
                     </div>
                 )}
             </div>
