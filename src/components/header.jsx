@@ -39,7 +39,7 @@ const Header = () => {
                     </div>
                 </div>
                 <div className="header__title-container">
-                    <h1 className='header__title'>Sitio Web Administrador de Tableau</h1>
+                    <h1 className='header__title'>Administrador de Procesos Financieros</h1>
                 </div>
             </div>
             <div className={`header__logo-wrapper `}>

@@ -14,6 +14,7 @@ import { ImTable2 } from "react-icons/im";
 import { RiBriefcase4Line } from "react-icons/ri";
 import logo from '/mobility_ado.png';
 import logo2 from '/logo2.png';
+import { User } from "lucide-react"
 
 const Sidebar = () => {
     const navigate = useNavigate();
@@ -120,16 +121,18 @@ const Sidebar = () => {
                     // Vista expandida
                     <>
                         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-                            <img src={logo} alt="Logo ADO" style={{ width: '140px', height: 'auto'}}/>
+                            {/* <img src={logo} alt="Logo ADO" style={{ width: '140px', height: 'auto'}}/> */}
+                            <User size={50} />
                         </div>
                         <div className="sidebar-item-header">
-                            <span>Sitio Web</span>
+                            <span>APP</span>
                         </div>
                     </>
                 ) : (
                     // Vista colapsada - solo logo pequeño
-                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '10px' }}>
-                        <img src={logo2} alt="Logo ADO" style={{ width: '40px', height: 'auto'}}/>
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', paddingBottom: '10px' }}>
+                        {/* <img src={logo2} alt="Logo ADO" style={{ width: '40px', height: 'auto'}}/> */}
+                        <User size={35} />
                     </div>
                 )}
             </div>

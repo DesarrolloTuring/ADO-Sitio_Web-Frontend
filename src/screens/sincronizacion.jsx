@@ -654,18 +654,6 @@ const Sincronizacion = () => {
                                 </button>
                             </motion.div>
                         )}
-
-                        {/* Status Indicator */}
-                        {syncInProgress && (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="fixed bottom-6 right-6 bg-white rounded-xl shadow-lg border border-gray-200 p-4 flex items-center gap-3"
-                            >
-                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600"></div>
-                                <span className="text-sm font-medium text-gray-700">Sincronización en progreso...</span>
-                            </motion.div>
-                        )}
                     </div>
 
                     {/* Existing modals */}
