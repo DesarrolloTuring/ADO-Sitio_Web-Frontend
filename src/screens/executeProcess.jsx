@@ -23,6 +23,7 @@ import {
     FiClock,
     FiLayers
 } from 'react-icons/fi';
+import { useSystemStatus } from '../hooks/useSystemStatus';
 
 // Mover FilterDropdown FUERA del componente principal y memoizarlo
 const FilterDropdown = React.memo(({ 
@@ -205,6 +206,8 @@ const ExecuteProcess = () => {
         startProcess,
     } = useProcess();
 
+    const { systemBusy } = useSystemStatus();
+
     // Memoizar períodos para evitar recreación
     const periods = useMemo(() => [
         { id: 1, name: "Enero" },
@@ -299,9 +302,10 @@ const ExecuteProcess = () => {
                                     if (!dimensiones?.error) {
                                         const dims = dimensiones || [];
                                         setDimensions(dims);
-                                        if (dims.length > 0) {
-                                            setSelectedDimension(dims[0]);
-                                        }
+                                        // Remover la selección automática de la primera dimensión en la inicialización
+                                        // if (dims.length > 0) {
+                                        //     setSelectedDimension(dims[0]);
+                                        // }
                                         console.log("✅ Dimensiones iniciales cargadas:", dims.length);
                                     }
                                 } catch (error) {
@@ -407,9 +411,10 @@ const ExecuteProcess = () => {
             } else {
                 const dims = dimensiones || [];
                 setDimensions(dims);
-                if (dims.length > 0) {
-                    setSelectedDimension(dims[0]);
-                }
+                // Remover la selección automática de la primera dimensión
+                // if (dims.length > 0) {
+                //     setSelectedDimension(dims[0]);
+                // }
                 console.log("✅ Dimensiones cargadas:", dims.length);
             }
         } catch (error) {
@@ -769,7 +774,7 @@ const ExecuteProcess = () => {
     ), []);
 
     // Loading screen con títulos
-    if (isInitialLoading) {
+    if (isInitialLoading || systemBusy && !ProcessInProgress) {
         return (
             <div className="app-container bg-gray-50 min-h-screen">
                 <Header />
@@ -784,7 +789,9 @@ const ExecuteProcess = () => {
                             
                             <div className="flex flex-col items-center justify-center h-64">
                                 <LoadingSpinner />
-                                <p className="mt-4 text-gray-600">Cargando datos iniciales...</p>
+                                <p className="mt-4 text-gray-600">
+                                    {isInitialLoading ? 'Cargando datos iniciales...' : 'Sistema ocupado, verificando estado...'}
+                                </p>
                             </div>
                         </div>
                     </main>
@@ -1026,18 +1033,6 @@ const ExecuteProcess = () => {
                                 </button>
                             </motion.div>
                         )}
-
-                        {/* Status Indicator */}
-                        {ProcessInProgress && (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="fixed bottom-6 right-6 bg-white rounded-xl shadow-lg border border-gray-200 p-4 flex items-center gap-3"
-                            >
-                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600"></div>
-                                <span className="text-sm font-medium text-gray-700">Proceso en ejecución...</span>
-                            </motion.div>
-                        )}
                     </div>
 
                     {/* Modals */}
@@ -1062,6 +1057,8 @@ const ExecuteProcess = () => {
                     <ModalProgress
                         title={'Proceso en ejecución...'}
                         isOpen={modalOpenProgress}
+                        style={{ zIndex: 10000 }}
+                        className="fixed inset-0 z-50"
                     />
                 </main>
             </div>

@@ -20,6 +20,7 @@ import {
     FiSettings,
     FiPlay
 } from 'react-icons/fi';
+import { useSystemStatus } from '../hooks/useSystemStatus';
 
 const Sincronizacion = () => {
     // Estados del componente
@@ -491,6 +492,32 @@ const Sincronizacion = () => {
         </div>
     ), []);
 
+    const { systemBusy } = useSystemStatus();
+
+    if (systemBusy && !syncInProgress) {
+        return (
+            <div className="app-container bg-gray-50 min-h-screen">
+                <Header />
+                <div className="main-container flex">
+                    <Sidebar />
+                    <main className="main-content p-6">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="mb-8">
+                                <h1 className="text-3xl font-bold text-gray-900 mb-2">Sincronización</h1>
+                                <p className="text-gray-600">Sistema de sincronización de datos</p>
+                            </div>
+                            
+                            <div className="flex flex-col items-center justify-center h-64">
+                                <LoadingSpinner />
+                                <p className="mt-4 text-gray-600">Sistema ocupado, verificando estado...</p>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="app-container bg-gray-50 min-h-screen">
             <Header />
@@ -625,18 +652,6 @@ const Sincronizacion = () => {
                                     <FiRefreshCw className="w-5 h-5" />
                                     Iniciar Sincronización
                                 </button>
-                            </motion.div>
-                        )}
-
-                        {/* Status Indicator */}
-                        {syncInProgress && (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="fixed bottom-6 right-6 bg-white rounded-xl shadow-lg border border-gray-200 p-4 flex items-center gap-3"
-                            >
-                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600"></div>
-                                <span className="text-sm font-medium text-gray-700">Sincronización en progreso...</span>
                             </motion.div>
                         )}
                     </div>
