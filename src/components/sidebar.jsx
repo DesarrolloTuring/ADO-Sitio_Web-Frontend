@@ -28,13 +28,15 @@ const Sidebar = () => {
     const navigateTo = (path) => {
         // Lógica de bloqueo específica según requerimientos
         
-        // Bloquear sincronización y administración durante procesos
-        if (processInProgress && (path === '/sincronizacion' || path === '/administradorCatalogos')) {
+        // Bloquear sincronización, administración y variables durante procesos
+        if ((processInProgress || ProcessInProgress) && 
+            (path === '/sincronizacion' || path === '/administradorCatalogos' || path === '/adminVariables')) {
             return;
         }
         
         // Bloquear editor de registros y ejecución de procesos durante sincronización
-        if (systemSyncInProgress && (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
+        if ((systemSyncInProgress || syncInProgress) && 
+            (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
             return;
         }
         
@@ -47,8 +49,8 @@ const Sidebar = () => {
             icon: GrCycle,
             text: 'Ejecutar procesos',
             checkPathAgainst: '/executeStoreProcedure',
-            // Bloquear si hay sincronización en curso
-            disabledCondition: systemSyncInProgress,
+            // Bloquear si hay sincronización en curso (sistema o local)
+            disabledCondition: systemSyncInProgress || syncInProgress,
             requiredPermissions: ['Ejecutar_Procesos']
         },
         {
@@ -56,8 +58,8 @@ const Sidebar = () => {
             icon: BsCloudUpload,
             text: 'Sincronización',
             checkPathAgainst: '/sincronizacion',
-            // Bloquear si hay proceso en curso
-            disabledCondition: processInProgress,
+            // Bloquear si hay proceso en curso (sistema o local)
+            disabledCondition: processInProgress || ProcessInProgress,
             requiredPermissions: ['Sincronizar']
         },
         {
@@ -65,6 +67,8 @@ const Sidebar = () => {
             icon: BsFileEarmarkText,
             text: 'Admin. variables',
             checkPathAgainst: '/adminVariables',
+            // Bloquear si hay proceso en curso (sistema o local)
+            disabledCondition: processInProgress || ProcessInProgress,
             requiredPermissions: ['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']
         },
         // {
