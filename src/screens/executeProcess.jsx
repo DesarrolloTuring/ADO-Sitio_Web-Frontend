@@ -302,11 +302,7 @@ const ExecuteProcess = () => {
                                     if (!dimensiones?.error) {
                                         const dims = dimensiones || [];
                                         setDimensions(dims);
-                                        // Remover la selección automática de la primera dimensión en la inicialización
-                                        // if (dims.length > 0) {
-                                        //     setSelectedDimension(dims[0]);
-                                        // }
-                                        console.log("✅ Dimensiones iniciales cargadas:", dims.length);
+                                        console.log("✅ Dimensiones iniciales cargadas:", dims.length, dims);
                                     }
                                 } catch (error) {
                                     console.error("Error cargando dimensiones iniciales:", error);
@@ -360,8 +356,8 @@ const ExecuteProcess = () => {
     }, [message]);
 
     // Funciones de carga específicas
-    const loadProcessData = useCallback(async (processId) => {
-        if (!processId || loadingCache.current.processData.has(processId)) return;
+    const loadProcessData = useCallback(async (processId, forceReload = false) => {
+        if (!processId || (!forceReload && loadingCache.current.processData.has(processId))) return;
         
         console.log("📂 Cargando datos para proceso:", processId);
         loadingCache.current.processData.add(processId);
@@ -411,11 +407,7 @@ const ExecuteProcess = () => {
             } else {
                 const dims = dimensiones || [];
                 setDimensions(dims);
-                // Remover la selección automática de la primera dimensión
-                // if (dims.length > 0) {
-                //     setSelectedDimension(dims[0]);
-                // }
-                console.log("✅ Dimensiones cargadas:", dims.length);
+                console.log("✅ Dimensiones cargadas:", dims.length, dims);
             }
         } catch (error) {
             console.error("Error cargando dimensiones:", error);
@@ -476,15 +468,22 @@ const ExecuteProcess = () => {
             if (selected && selected.id !== selectedProcess?.id) {
                 console.log("🔄 Cambiando proceso a:", selected.description);
                 
+                // Limpiar estados relacionados al proceso anterior
                 setSelectedProcess(selected);
                 setSelectedTable(null);
                 setSelectedDimension(null);
                 setDimensions([]);
                 setDimensionFilters([]);
                 setSelectedFilters([]);
+                setTablasExtraccion([]); // Limpiar tablas del proceso anterior
                 setIsFilterDropdownOpen(false); // Cerrar dropdown
                 
-                loadProcessData(selected.id);
+                // Limpiar cache para forzar recarga de datos del proceso
+                loadingCache.current.processData.delete(selected.id);
+                loadingCache.current.dimensions.clear();
+                loadingCache.current.filters.clear();
+                
+                loadProcessData(selected.id, true); // Forzar recarga
             }
         }
     }, [process, selectedProcess?.id, loadProcessData]);
