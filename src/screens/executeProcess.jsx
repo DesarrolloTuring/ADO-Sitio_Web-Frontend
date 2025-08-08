@@ -157,6 +157,128 @@ const FilterDropdown = React.memo(({
 // Dar nombre al componente para debugging
 FilterDropdown.displayName = 'FilterDropdown';
 
+// Nuevo componente compacto para filtros de múltiples dimensiones
+const FilterDropdownCompact = React.memo(({ 
+    selectedFilters, 
+    availableFilters, 
+    onSelectFilter, 
+    onSelectAll, 
+    disabled,
+    dimensionId,
+    dimensionName
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => {
+                document.removeEventListener('mousedown', handleClickOutside);
+            };
+        }
+    }, [isOpen]);
+
+    useEffect(() => {
+        const handleEscapeKey = (event) => {
+            if (event.key === 'Escape' && isOpen) {
+                setIsOpen(false);
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('keydown', handleEscapeKey);
+            return () => {
+                document.removeEventListener('keydown', handleEscapeKey);
+            };
+        }
+    }, [isOpen]);
+
+    const toggleDropdown = () => setIsOpen(prev => !prev);
+
+    return (
+        <div className="relative" ref={dropdownRef}>
+            <button
+                onClick={toggleDropdown}
+                disabled={disabled || availableFilters.length === 0}
+                className="w-full px-3 py-2 pl-8 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 flex items-center justify-between disabled:bg-gray-50 disabled:cursor-not-allowed appearance-none cursor-pointer text-sm"
+            >
+                <FiFilter className="absolute left-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400" />
+                <span className="text-left truncate pl-4">
+                    {availableFilters.length === 0 
+                        ? "Cargando filtros..." 
+                        : selectedFilters.length === 0 
+                        ? "Seleccionar filtros" 
+                        : selectedFilters.length === availableFilters.length
+                        ? "Todos seleccionados"
+                        : `${selectedFilters.length} seleccionados`
+                    }
+                </span>
+                {isOpen ? 
+                    <FiChevronUp className="w-3 h-3 text-gray-400 pointer-events-none" /> : 
+                    <FiChevronDown className="w-3 h-3 text-gray-400 pointer-events-none" />
+                }
+            </button>
+
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 overflow-y-auto"
+                    >
+                        <div className="p-2">
+                            {availableFilters.length === 0 ? (
+                                <div className="flex items-center justify-center p-3">
+                                    <LoadingSpinner />
+                                    <span className="ml-2 text-xs text-gray-500">Cargando filtros...</span>
+                                </div>
+                            ) : (
+                                <>
+                                    <label className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedFilters.length === availableFilters.length && availableFilters.length > 0}
+                                            onChange={onSelectAll}
+                                            className="w-3 h-3 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                        />
+                                        <span className="ml-2 text-xs font-medium text-gray-900">Seleccionar todo</span>
+                                    </label>
+                                    <div className="border-t border-gray-100 mt-1 pt-1">
+                                        {availableFilters.map((filter) => (
+                                            <label key={filter.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedFilters.some(selected => selected.id === filter.id)}
+                                                    onChange={() => onSelectFilter(dimensionId, filter)}
+                                                    className="w-3 h-3 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                />
+                                                <span className="ml-2 text-xs text-gray-700">
+                                                    {filter.description === "Transportes México" ? `${filter.id}_${filter.description}` : filter.description}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+});
+
+// Dar nombre al componente para debugging
+FilterDropdownCompact.displayName = 'FilterDropdownCompact';
+
 const ExecuteProcess = () => {
     // Estados principales
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -179,6 +301,9 @@ const ExecuteProcess = () => {
     const [selectedTable, setSelectedTable] = useState(null);
     const [selectedDimension, setSelectedDimension] = useState(null);
     const [selectedFilters, setSelectedFilters] = useState([]);
+    // Nuevos estados para soporte multi-dimensión
+    const [selectedDimensionsWithFilters, setSelectedDimensionsWithFilters] = useState(new Map());
+    const [currentDimensionFilters, setCurrentDimensionFilters] = useState(new Map());
     const [extractionType, setExtractionType] = useState({ id: null, description: "Default" });
     const [loadType, setLoadType] = useState({ id: null, description: "" });
     const [year, setYear] = useState("");
@@ -423,7 +548,7 @@ const ExecuteProcess = () => {
         }
     }, [handleError]);
 
-    const loadFilters = useCallback(async (dimensionName) => {
+    const loadFilters = useCallback(async (dimensionName, dimensionId = null) => {
         if (!dimensionName) return;
 
         // Verificar si ya está en cache
@@ -438,35 +563,58 @@ const ExecuteProcess = () => {
         // Marcar como cargando ANTES de hacer la llamada
         loadingCache.current.filters.add(cacheKey);
         
-        // Limpiar filtros anteriores inmediatamente
-        setDimensionFilters([]);
-        setSelectedFilters([]);
+        // Limpiar filtros anteriores de la dimensión actual solo si es la única dimensión seleccionada
+        if (!dimensionId) {
+            setDimensionFilters([]);
+            setSelectedFilters([]);
+        }
 
         try {
             const filtros = await getFiltrosDimensiones(dimensionName);
             if (filtros?.error) {
                 console.error("Error cargando filtros:", filtros.error);
                 handleError(filtros, "Error al cargar filtros");
-                setDimensionFilters([]);
+                
+                // Si es para una dimensión específica, limpiar solo esa
+                if (dimensionId) {
+                    const newCurrentFilters = new Map(currentDimensionFilters);
+                    newCurrentFilters.set(dimensionName, []);
+                    setCurrentDimensionFilters(newCurrentFilters);
+                } else {
+                    setDimensionFilters([]);
+                }
+                
                 // Remover del cache si hay error
                 loadingCache.current.filters.delete(cacheKey);
             } else {
                 const filters = filtros || [];
-                setDimensionFilters(filters);
-                // Eliminar esta línea para que no se seleccione automáticamente el primer filtro
-                // if (filters.length > 0) {
-                //     setSelectedFilters([filters[0]]);
-                // }
+                
+                // Si es para una dimensión específica (multi-selección)
+                if (dimensionId) {
+                    const newCurrentFilters = new Map(currentDimensionFilters);
+                    newCurrentFilters.set(dimensionName, filters);
+                    setCurrentDimensionFilters(newCurrentFilters);
+                } else {
+                    // Compatibilidad con selección única
+                    setDimensionFilters(filters);
+                }
+                
                 console.log("✅ Filtros cargados:", filters.length);
             }
         } catch (error) {
             console.error("Error en loadFilters:", error);
-            setDimensionFilters([]);
-            setSelectedFilters([]);
+            if (dimensionId) {
+                const newCurrentFilters = new Map(currentDimensionFilters);
+                newCurrentFilters.set(dimensionName, []);
+                setCurrentDimensionFilters(newCurrentFilters);
+            } else {
+                setDimensionFilters([]);
+                setSelectedFilters([]);
+            }
             // Remover del cache si hay error
             loadingCache.current.filters.delete(cacheKey);
         }
-    }, [handleError]); // Remover dimensionFilters.length de las dependencias
+    }, [handleError, currentDimensionFilters]); // Remover dimensionFilters.length de las dependencias
 
     // Handlers optimizados - SIN React.unstable_batchedUpdates que estaba causando problemas
     const handleProcessChange = useCallback((e) => {
@@ -482,6 +630,9 @@ const ExecuteProcess = () => {
                 setDimensions([]);
                 setDimensionFilters([]);
                 setSelectedFilters([]);
+                // Limpiar estados multi-dimensión
+                setSelectedDimensionsWithFilters(new Map());
+                setCurrentDimensionFilters(new Map());
                 setIsFilterDropdownOpen(false); // Cerrar dropdown
                 
                 loadProcessData(selected.id);
@@ -502,6 +653,9 @@ const ExecuteProcess = () => {
             setDimensions([]);
             setDimensionFilters([]);
             setSelectedFilters([]);
+            // Limpiar estados multi-dimensión
+            setSelectedDimensionsWithFilters(new Map());
+            setCurrentDimensionFilters(new Map());
             return;
         }
 
@@ -512,6 +666,9 @@ const ExecuteProcess = () => {
                 setSelectedDimension(null);
                 setDimensionFilters([]);
                 setSelectedFilters([]);
+                // Limpiar estados multi-dimensión
+                setSelectedDimensionsWithFilters(new Map());
+                setCurrentDimensionFilters(new Map());
                 
                 // Limpiar cache de dimensiones y filtros al cambiar tabla
                 loadingCache.current.dimensions.delete(selected.id);
@@ -526,26 +683,108 @@ const ExecuteProcess = () => {
         const selectedId = e.target.value;
         if (selectedId) {
             const selected = dimensions.find(dimension => dimension.id.toString() === selectedId.toString());
-            if (selected && selected.id !== selectedDimension?.id) {
-                console.log("🔄 Cambiando dimensión a:", selected.description);
+            if (selected) {
+                console.log("🔄 Agregando dimensión:", selected.description);
                 
-                setSelectedDimension(selected);
-                setSelectedFilters([]);
-                setDimensionFilters([]);
-                
-                // Cerrar dropdown si está abierto
-                setIsFilterDropdownOpen(false);
-                
-                // IMPORTANTE: Limpiar cache para esta dimensión específica antes de cargar
-                loadingCache.current.filters.delete(selected.nameDimension);
-                
-                // Cargar filtros con un pequeño delay para asegurar que el estado se haya limpiado
-                setTimeout(() => {
-                    loadFilters(selected.nameDimension);
-                }, 100);
+                // Verificar si la dimensión ya está seleccionada
+                if (selectedDimensionsWithFilters.has(selected.id)) {
+                    console.log("⚠️ La dimensión ya está seleccionada");
+                    return;
+                }
+
+                // Agregar la nueva dimensión al mapa
+                const newSelectedDimensions = new Map(selectedDimensionsWithFilters);
+                newSelectedDimensions.set(selected.id, {
+                    dimension: selected,
+                    filters: []
+                });
+                setSelectedDimensionsWithFilters(newSelectedDimensions);
+
+                // Cargar filtros para esta dimensión si no están cargados
+                if (!currentDimensionFilters.has(selected.nameDimension)) {
+                    loadFilters(selected.nameDimension, selected.id);
+                }
+
+                // Limpiar la selección del dropdown
+                e.target.value = "";
             }
         }
-    }, [dimensions, selectedDimension?.id, loadFilters]);
+    }, [dimensions, selectedDimensionsWithFilters, currentDimensionFilters, loadFilters]);
+
+    // Nueva función para remover una dimensión
+    const handleRemoveDimension = useCallback((dimensionId) => {
+        console.log("🗑️ Removiendo dimensión:", dimensionId);
+        
+        const newSelectedDimensions = new Map(selectedDimensionsWithFilters);
+        const dimensionData = newSelectedDimensions.get(dimensionId);
+        
+        if (dimensionData) {
+            newSelectedDimensions.delete(dimensionId);
+            setSelectedDimensionsWithFilters(newSelectedDimensions);
+            
+            // También remover los filtros de cache si no hay otras dimensiones usando la misma
+            const dimensionName = dimensionData.dimension.nameDimension;
+            const stillUsed = Array.from(newSelectedDimensions.values()).some(
+                item => item.dimension.nameDimension === dimensionName
+            );
+            
+            if (!stillUsed) {
+                const newCurrentFilters = new Map(currentDimensionFilters);
+                newCurrentFilters.delete(dimensionName);
+                setCurrentDimensionFilters(newCurrentFilters);
+                loadingCache.current.filters.delete(dimensionName);
+            }
+        }
+    }, [selectedDimensionsWithFilters, currentDimensionFilters]);
+
+    // Nueva función para manejar selección de filtros por dimensión
+    const handleSelectFilterForDimension = useCallback((dimensionId, filter) => {
+        console.log("🔄 Cambiando filtro para dimensión:", dimensionId, filter);
+        
+        const newSelectedDimensions = new Map(selectedDimensionsWithFilters);
+        const dimensionData = newSelectedDimensions.get(dimensionId);
+        
+        if (dimensionData) {
+            const currentFilters = dimensionData.filters;
+            const isSelected = currentFilters.some(f => f.id === filter.id);
+            
+            const updatedFilters = isSelected
+                ? currentFilters.filter(f => f.id !== filter.id)
+                : [...currentFilters, filter];
+            
+            newSelectedDimensions.set(dimensionId, {
+                ...dimensionData,
+                filters: updatedFilters
+            });
+            
+            setSelectedDimensionsWithFilters(newSelectedDimensions);
+        }
+    }, [selectedDimensionsWithFilters]);
+
+    // Nueva función para seleccionar todos los filtros de una dimensión
+    const handleSelectAllFiltersForDimension = useCallback((dimensionId) => {
+        console.log("✅ Seleccionando todos los filtros para dimensión:", dimensionId);
+        
+        const newSelectedDimensions = new Map(selectedDimensionsWithFilters);
+        const dimensionData = newSelectedDimensions.get(dimensionId);
+        
+        if (dimensionData) {
+            const dimensionName = dimensionData.dimension.nameDimension;
+            const availableFilters = currentDimensionFilters.get(dimensionName) || [];
+            const currentFilters = dimensionData.filters;
+            
+            const updatedFilters = currentFilters.length === availableFilters.length
+                ? [] // Si todos están seleccionados, deseleccionar todos
+                : [...availableFilters]; // Si no todos están seleccionados, seleccionar todos
+            
+            newSelectedDimensions.set(dimensionId, {
+                ...dimensionData,
+                filters: updatedFilters
+            });
+            
+            setSelectedDimensionsWithFilters(newSelectedDimensions);
+        }
+    }, [selectedDimensionsWithFilters, currentDimensionFilters]);
 
     // Resto de handlers optimizados
     const handleExecute = useCallback(() => setIsModalOpen(true), []);
@@ -591,10 +830,73 @@ const ExecuteProcess = () => {
                 return;
             }
         }
+        
+        // Validación para múltiples dimensiones
+        if (selectedDimensionsWithFilters.size > 0) {
+            // Verificar que todas las dimensiones tengan al menos un filtro seleccionado
+            const dimensionsWithoutFilters = [];
+            for (const [, dimensionData] of selectedDimensionsWithFilters) {
+                if (dimensionData.filters.length === 0) {
+                    dimensionsWithoutFilters.push(dimensionData.dimension.description);
+                }
+            }
+            
+            if (dimensionsWithoutFilters.length > 0) {
+                setLocalMessage(`Tienes que seleccionar al menos un filtro para las dimensiones: ${dimensionsWithoutFilters.join(', ')}`);
+                setModalMessageOpen(true);
+                return;
+            }
+        }
+        
+        // Compatibilidad con selección única de dimensión
         if (selectedDimension && selectedFilters.length === 0) {
             setLocalMessage("Tienes que seleccionar al menos un filtro por dimensión para realizar la ejecución.");
             setModalMessageOpen(true);
             return;
+        }
+
+        // Preparar datos para envío
+        let finalSelectedDimensions = [];
+        let finalSelectedFilters = [];
+        let dimensionFilterMapping = [];
+
+        if (selectedDimensionsWithFilters.size > 0) {
+            // Usar datos de múltiples dimensiones - crear estructura más detallada
+            finalSelectedDimensions = Array.from(selectedDimensionsWithFilters.values()).map(item => item.dimension);
+            finalSelectedFilters = Array.from(selectedDimensionsWithFilters.values()).flatMap(item => item.filters);
+            
+            // Crear mapeo detallado de dimensión -> filtros para el backend
+            dimensionFilterMapping = Array.from(selectedDimensionsWithFilters.entries()).map(([id, data]) => ({
+                dimensionId: id,
+                dimension: data.dimension,
+                filters: data.filters,
+                dimensionName: data.dimension.nameDimension,
+                dimensionDescription: data.dimension.description
+            }));
+            
+            console.log("📊 Enviando datos de múltiples dimensiones:", {
+                totalDimensions: finalSelectedDimensions.length,
+                totalFilters: finalSelectedFilters.length,
+                mapping: dimensionFilterMapping
+            });
+        } else if (selectedDimension) {
+            // Compatibilidad con selección única
+            finalSelectedDimensions = [selectedDimension];
+            finalSelectedFilters = selectedFilters;
+            
+            // Crear estructura compatible para selección única
+            dimensionFilterMapping = [{
+                dimensionId: selectedDimension.id,
+                dimension: selectedDimension,
+                filters: selectedFilters,
+                dimensionName: selectedDimension.nameDimension,
+                dimensionDescription: selectedDimension.description
+            }];
+            
+            console.log("📊 Enviando datos de dimensión única:", {
+                dimension: selectedDimension.description,
+                filters: selectedFilters.length
+            });
         }
 
         const data = {
@@ -603,14 +905,20 @@ const ExecuteProcess = () => {
             selectedTable: selectedTable === "todas" ? tablasExtraccion : selectedTable,
             extractionType,
             loadType,
-            selectedDimension,
-            selectedFilters,
+            // Mantener compatibilidad con formato anterior
+            selectedDimension: finalSelectedDimensions.length === 1 ? finalSelectedDimensions[0] : finalSelectedDimensions,
+            selectedFilters: finalSelectedFilters,
+            // Nuevo formato con mapeo detallado
+            selectedDimensionsWithFilters: dimensionFilterMapping,
+            // Indicador de si es multi-dimensión
+            isMultiDimension: selectedDimensionsWithFilters.size > 1,
             selectedPeriods,
             year,
         };
 
+        console.log("🚀 Datos finales enviados al proceso:", data);
         await startProcess(data);
-    }, [user.email, selectedProcess, selectedTable, tablasExtraccion, extractionType, loadType, selectedDimension, selectedFilters, selectedPeriods, year, startProcess]);
+    }, [user.email, selectedProcess, selectedTable, tablasExtraccion, extractionType, loadType, selectedDimension, selectedFilters, selectedDimensionsWithFilters, selectedPeriods, year, startProcess]);
 
     const toggleFilterDropdown = useCallback(() => {
         setIsFilterDropdownOpen(prev => !prev);
@@ -773,6 +1081,56 @@ const ExecuteProcess = () => {
         </div>
     ), []);
 
+    // Nuevo componente para mostrar las dimensiones seleccionadas con sus filtros
+    const SelectedDimensionsList = useMemo(() => ({ selectedDimensionsWithFilters, currentDimensionFilters, onRemoveDimension, onSelectFilter, onSelectAllFilters, disabled }) => (
+        <div className="space-y-3">
+            {Array.from(selectedDimensionsWithFilters.entries()).map(([dimensionId, dimensionData]) => {
+                const availableFilters = currentDimensionFilters.get(dimensionData.dimension.nameDimension) || [];
+                const selectedFiltersForDimension = dimensionData.filters;
+                
+                return (
+                    <div key={dimensionId} className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                        <div className="flex items-center justify-between mb-2">
+                            <h4 className="font-medium text-gray-900 flex items-center text-sm">
+                                <FiLayers className="w-4 h-4 mr-2 text-gray-400" />
+                                {dimensionData.dimension.description}
+                            </h4>
+                            <button
+                                onClick={() => onRemoveDimension(dimensionId)}
+                                disabled={disabled}
+                                className="text-red-500 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed p-1 rounded hover:bg-red-50 transition-colors"
+                                title="Remover dimensión"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <div className="space-y-2">
+                            <div className="text-xs text-gray-600">
+                                Filtros seleccionados: {selectedFiltersForDimension.length} de {availableFilters.length}
+                            </div>
+                            
+                            <FilterDropdownCompact
+                                selectedFilters={selectedFiltersForDimension}
+                                availableFilters={availableFilters}
+                                onSelectFilter={onSelectFilter}
+                                onSelectAll={() => onSelectAllFilters(dimensionId)}
+                                disabled={disabled}
+                                dimensionId={dimensionId}
+                                dimensionName={dimensionData.dimension.nameDimension}
+                            />
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    ), []);
+    
+    // Dar nombre al componente para debugging
+    SelectedDimensionsList.displayName = 'SelectedDimensionsList';
+
     // Loading screen con títulos
     if (isInitialLoading || systemBusy && !ProcessInProgress) {
         return (
@@ -903,6 +1261,9 @@ const ExecuteProcess = () => {
                                                         if (option.description === "Default") {
                                                             setSelectedDimension(null);
                                                             setSelectedFilters([]);
+                                                            // Limpiar estados multi-dimensión
+                                                            setSelectedDimensionsWithFilters(new Map());
+                                                            setCurrentDimensionFilters(new Map());
                                                         }
                                                         if (option.description !== "Año y periodo") {
                                                             setYear("");
@@ -980,21 +1341,54 @@ const ExecuteProcess = () => {
                                         <div className="space-y-4">
                                             <div>
                                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                    Dimensiones
+                                                    Agregar Dimensión
                                                 </label>
                                                 <CustomSelect
-                                                    value={selectedDimension ? selectedDimension.id : ""}
+                                                    value=""
                                                     onChange={handleDimensionChange}
-                                                    options={hasDimensions ? dimensions.map(d => ({ value: d.id, label: d.description })) : []}
-                                                    placeholder={hasDimensions ? "Seleccionar dimensión" : "No hay dimensiones"}
+                                                    options={hasDimensions ? [
+                                                        ...dimensions
+                                                            .filter(d => !selectedDimensionsWithFilters.has(d.id))
+                                                            .map(d => ({ value: d.id, label: d.description }))
+                                                    ] : []}
+                                                    placeholder={hasDimensions ? "Seleccionar dimensiones" : "No hay dimensiones"}
                                                     disabled={disabled || ProcessInProgress || !hasDimensions}
+                                                    icon={FiLayers}
                                                 />
                                             </div>
 
-                                            {selectedDimension && (
+                                            {/* Mostrar dimensiones seleccionadas */}
+                                            {selectedDimensionsWithFilters.size > 0 && (
+                                                <div>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                                                        Dimensiones Seleccionadas ({selectedDimensionsWithFilters.size})
+                                                    </label>
+                                                    <SelectedDimensionsList
+                                                        selectedDimensionsWithFilters={selectedDimensionsWithFilters}
+                                                        currentDimensionFilters={currentDimensionFilters}
+                                                        onRemoveDimension={handleRemoveDimension}
+                                                        onSelectFilter={handleSelectFilterForDimension}
+                                                        onSelectAllFilters={handleSelectAllFiltersForDimension}
+                                                        disabled={disabled || ProcessInProgress}
+                                                    />
+                                                </div>
+                                            )}
+
+                                            {/* Mostrar mensaje si no hay dimensiones seleccionadas */}
+                                            {selectedDimensionsWithFilters.size === 0 && hasDimensions && (
+                                                <div className="text-center py-6 text-gray-500 border-2 border-dashed border-gray-200 rounded-lg">
+                                                    <FiFilter className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                                                    <p className="text-sm">
+                                                        Selecciona una o más dimensiones para aplicar filtros
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            {/* Compatibilidad con selección única (mantener por si acaso) */}
+                                            {selectedDimension && selectedDimensionsWithFilters.size === 0 && (
                                                 <div>
                                                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                        Filtros por dimensión
+                                                        Filtros por dimensión (Modo único)
                                                     </label>
                                                     <FilterDropdown
                                                         selectedFilters={selectedFilters}
