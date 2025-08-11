@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect, useRef, useMemo } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { redirectToLogin } from '../../utils/apiUtils';
 import { useSystemStatus } from './useSystemStatus';
@@ -62,7 +62,7 @@ export const SyncProvider = ({ children }) => {
     }
   };
 
-  const startPolling = (syncId) => {
+  const startPolling = useCallback(() => {
     if (pollingIntervalRef.current) {
       clearInterval(pollingIntervalRef.current);
     }
@@ -103,7 +103,7 @@ export const SyncProvider = ({ children }) => {
         stopPolling();
       }
     }, 5000);
-  };
+  }, [setSyncInProgress, setModalOpenProgress, setDisabled, setMessage]);
 
   const stopPolling = () => {
     if (pollingIntervalRef.current) {
@@ -113,58 +113,11 @@ export const SyncProvider = ({ children }) => {
     currentSyncIdRef.current = null;
   };
 
-  const validarSincronizacion = async (data) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/iniciar-sincronizar`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(data)
-      });
-
-      if (response && response.status === 401) {
-        redirectToLogin();
-        return { error: "Sesión expirada." };
-      }
-
-      let result;
-      try {
-        result = await response.json();
-      } catch {
-        result = { error: "Error desconocido al procesar la respuesta del servidor." };
-      }
-
-      if (!response.ok) {
-        let errorMessage = "Error al iniciar la sincronización. Favor de ponerse en contacto con el administrador del servicio.";
-
-        if (result.error) {
-          errorMessage = `${result.error} Favor de ponerse en contacto con el administrador del servicio.`;
-        } else if (result.exist) {
-          errorMessage = `${result.exist} Ya existe una sincronización activa para tablas de tipo ${data.tableType}`;
-        } else if (result.message) {
-          errorMessage = `${result.message} Actualmente hay un proceso en ejecución.`;
-        }
-
-        throw new Error(errorMessage);
-      }
-
-      return result;
-    } catch (error) {
-      if (error.message.includes("Failed to fetch") ||
-        error.message.includes("NetworkError") ||
-        error.message.includes("ERR_CONNECTION_REFUSED")) {
-        return { error: "Error al iniciar la sincronización. Verifique su conexión e inténtelo nuevamente. Si el problema persiste, comuníquese con el administrador del servicio." };
-      }
-
-      return { error: error.message };
-    }
-  };
-
-  const ejecutarSincronizacion = async (data) => {
+  const ejecutarSincronizacion = useCallback(async (data) => {
     console.log("🔍 ejecutarSincronizacion - Enviando datos:", data);
     
     try {
-      const response = await fetch(`${API_BASE_URL}/api/sincronizar`, {
+      const response = await fetch(`${API_BASE_URL}/api/iniciar-sincronizacion`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -187,9 +140,10 @@ export const SyncProvider = ({ children }) => {
       console.log("📨 Content-Type:", contentType);
 
       let result;
+      let responseText;
       try {
         // Primero obtener el texto de la respuesta
-        const responseText = await response.text();
+        responseText = await response.text();
         console.log("📨 Response text:", responseText);
         
         // Verificar si la respuesta es HTML (error del servidor)
@@ -227,36 +181,29 @@ export const SyncProvider = ({ children }) => {
 
       return { error: error.message };
     }
-  };
+  }, []);
 
-  const startSync = async (syncParams) => {
-    // Primero validar
-    const validationResult = await validarSincronizacion(syncParams);
-    if (validationResult.error) {
-      setMessage(validationResult.error);
-      return;
-    }
-
-    // Luego ejecutar
-    const executionResult = await ejecutarSincronizacion(syncParams);
-    if (executionResult.error) {
-      setMessage(executionResult.error);
+  const startSync = useCallback(async (syncParams) => {
+    // Ejecutar la sincronización (el backend maneja validación y ejecución en un solo endpoint)
+    const result = await ejecutarSincronizacion(syncParams);
+    if (result.error) {
+      setMessage(result.error);
       return;
     }
 
     // Si todo salió bien, iniciar estados locales y polling del sistema
-    if (executionResult.syncId || executionResult.success) {
+    if (result.syncId || result.success) {
       setSyncInProgress(true);
       setModalOpenProgress(true);
       setDisabled(true);
-      currentSyncIdRef.current = executionResult.syncId || `sync_${Date.now()}`;
+      currentSyncIdRef.current = result.syncId || `sync_${Date.now()}`;
       
       // Iniciar polling del sistema para detectar cuando termine
       startSystemPolling();
       
-      startPolling(currentSyncIdRef.current);
+      startPolling();
     }
-  };
+  }, [ejecutarSincronizacion, setMessage, setSyncInProgress, setModalOpenProgress, setDisabled, startSystemPolling, startPolling]);
 
   const value = useMemo(() => ({
     syncInProgress,
@@ -265,7 +212,7 @@ export const SyncProvider = ({ children }) => {
     disabled,
     setMessage,
     startSync,
-  }), [syncInProgress, message, modalOpenProgress, disabled]);
+  }), [syncInProgress, message, modalOpenProgress, disabled, startSync]);
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 };
