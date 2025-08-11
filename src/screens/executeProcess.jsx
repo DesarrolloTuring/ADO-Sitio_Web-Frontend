@@ -9,7 +9,7 @@ import ModalProgress from '../components/modalProgress';
 import "../css/executeProcess.css";
 import '../css/generalModulos.css';
 import '../css/modal.css';
-import { useProcess } from '../hooks/contextProcess';
+import { useProcess, PROCESS_MESSAGES } from '../hooks/contextProcess';
 import LoadingSpinner from '../components/loading';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -1909,11 +1909,11 @@ const ExecuteProcess = () => {
                     />
                     <ModalMessage
                         message={localMessage}
-                        textBtn1="Aceptar"
-                        btn1={handleModalCloseMessage}
+                        textBtn1={localMessage === PROCESS_MESSAGES.STARTING ? undefined : "Aceptar"}
+                        btn1={localMessage === PROCESS_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
                         isOpen={modalMessageOpen}
-                        onClose={handleModalCloseMessage}
-                        allowBackgroundClose={true}
+                        onClose={localMessage === PROCESS_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
+                        allowBackgroundClose={localMessage !== PROCESS_MESSAGES.STARTING}
                     />
                     <ModalProgress
                         title={'Proceso en ejecución...'}

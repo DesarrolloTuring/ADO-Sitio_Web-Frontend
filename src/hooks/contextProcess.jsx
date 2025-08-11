@@ -4,6 +4,13 @@ import { redirectToLogin } from "../../utils/apiUtils";
 
 const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
 
+// Constantes para mensajes
+export const PROCESS_MESSAGES = {
+  STARTING: "Iniciando proceso...",
+  SUCCESS: "Proceso iniciado correctamente. Se enviará correo al finalizar.",
+  IN_PROGRESS: "Hay un proceso en ejecución"
+};
+
 const ProcessContext = createContext();
 
 export const ProcessProvider = ({ children }) => {
@@ -91,7 +98,7 @@ export const ProcessProvider = ({ children }) => {
         if (data.processInProgress || data.syncInProgress) {
           setProcessInProgress(true);
           setModalOpenProgress(true);
-          setMessage(data.message || "Hay un proceso en ejecución");
+          setMessage(data.message || PROCESS_MESSAGES.IN_PROGRESS);
           setDisabled(true);
           
           // Iniciar polling del sistema para detectar cuando termine
@@ -176,7 +183,7 @@ export const ProcessProvider = ({ children }) => {
     // Mostrar estado de inicio
     setProcessInProgress(true);
     setModalOpenProgress(true);
-    setMessage("Iniciando proceso...");
+    setMessage(PROCESS_MESSAGES.STARTING);
     setDisabled(true);
     
     // Ejecutar proceso Fire and Forget
@@ -196,7 +203,7 @@ export const ProcessProvider = ({ children }) => {
       console.log(`✅ Proceso iniciado correctamente en modo Fire and Forget`);
       
       // Mostrar mensaje de que el proceso se inició
-      setMessage("Proceso iniciado correctamente. Se enviará correo al finalizar.");
+      setMessage(PROCESS_MESSAGES.SUCCESS);
       
       // Iniciar polling del sistema para detectar cuando termine
       startSystemPolling();
