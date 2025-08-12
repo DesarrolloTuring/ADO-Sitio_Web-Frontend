@@ -5,6 +5,13 @@ import { useSystemStatus } from './useSystemStatus';
 
 const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
 
+// Constantes para mensajes
+export const SYNC_MESSAGES = {
+  STARTING: "Iniciando sincronización...",
+  SUCCESS: "Sincronización iniciada correctamente. Se enviará correo al finalizar.",
+  IN_PROGRESS: "Hay una sincronización en ejecución"
+};
+
 const SyncContext = createContext();
 
 export const SyncProvider = ({ children }) => {
@@ -14,7 +21,6 @@ export const SyncProvider = ({ children }) => {
   const [disabled, setDisabled] = useState(false);
   
   const pollingIntervalRef = useRef(null);
-  const currentSyncIdRef = useRef(null);
   
   const { isAuthenticated, isLoading, user } = useAuth();
   const { startPolling: startSystemPolling } = useSystemStatus();
@@ -54,6 +60,7 @@ export const SyncProvider = ({ children }) => {
         if (data.syncInProgress && user.permisos.includes("Sincronizar")) {
           setSyncInProgress(true);
           setModalOpenProgress(true);
+          setMessage(data.message || SYNC_MESSAGES.IN_PROGRESS);
           setDisabled(true);
         }
       }
@@ -89,8 +96,7 @@ export const SyncProvider = ({ children }) => {
             setSyncInProgress(false);
             setModalOpenProgress(false);
             setDisabled(false);
-            
-            setMessage('Sincronización finalizada. Se enviará correo con los detalles.');
+            setMessage(''); // Limpiar mensaje cuando termine
             stopPolling();
           }
         }
@@ -110,7 +116,6 @@ export const SyncProvider = ({ children }) => {
       clearInterval(pollingIntervalRef.current);
       pollingIntervalRef.current = null;
     }
-    currentSyncIdRef.current = null;
   };
 
   const ejecutarSincronizacion = useCallback(async (data) => {
@@ -184,19 +189,32 @@ export const SyncProvider = ({ children }) => {
   }, []);
 
   const startSync = useCallback(async (syncParams) => {
-    // Ejecutar la sincronización (el backend maneja validación y ejecución en un solo endpoint)
+    console.log("🚀 Iniciando sincronización con parámetros:", syncParams);
+    
+    // Mostrar estado de inicio
+    setSyncInProgress(true);
+    setModalOpenProgress(true);
+    setMessage(SYNC_MESSAGES.STARTING);
+    setDisabled(true);
+    
+    // Ejecutar sincronización Fire and Forget
     const result = await ejecutarSincronizacion(syncParams);
+    
     if (result.error) {
+      // Si hay error, mostrar y volver al estado inicial
       setMessage(result.error);
+      setSyncInProgress(false);
+      setModalOpenProgress(false);
+      setDisabled(false);
       return;
     }
 
-    // Si todo salió bien, iniciar estados locales y polling del sistema
-    if (result.syncId || result.success) {
-      setSyncInProgress(true);
-      setModalOpenProgress(true);
-      setDisabled(true);
-      currentSyncIdRef.current = result.syncId || `sync_${Date.now()}`;
+    // Si la sincronización se inició correctamente
+    if (result.success) {
+      console.log(`✅ Sincronización iniciada correctamente en modo Fire and Forget`);
+      
+      // Mostrar mensaje de que la sincronización se inició
+      setMessage(SYNC_MESSAGES.SUCCESS);
       
       // Iniciar polling del sistema para detectar cuando termine
       startSystemPolling();

@@ -7,7 +7,7 @@ import Sidebar from "../components/sidebar";
 import { obtenerFiltros, obtenerTipoTablas, obtenerTablas } from '../api/sincronizacion';
 import ModalMessage from '../components/modalMessage';
 import ModalProgress from '../components/modalProgress';
-import { useSync } from '../hooks/contextSync';
+import { useSync, SYNC_MESSAGES } from '../hooks/contextSync';
 import LoadingSpinner from '../components/loading';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -932,12 +932,12 @@ const Sincronizacion = () => {
                         allowBackgroundClose={true}
                     />
                     <ModalMessage
-                        isOpen={modalOpenMessage}
-                        onClose={handleModalCloseMessage}
                         message={localMessage}
-                        textBtn1="Aceptar"
-                        btn1={handleModalCloseMessage}
-                        allowBackgroundClose={true}
+                        textBtn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : "Aceptar"}
+                        btn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
+                        isOpen={modalOpenMessage}
+                        onClose={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
+                        allowBackgroundClose={localMessage !== SYNC_MESSAGES.STARTING}
                     />
                 </main>
             </div>
