@@ -68,14 +68,6 @@ const appRoutes = [
       </ProtectedRoute>
     ),
   },
-  {
-    path: ('/administradorCatalogos'),
-    element: (
-      <ProtectedRoute>
-        <AdministradorCatalogos />
-      </ProtectedRoute>
-    ),
-  },
   // {
   //   path: ('/cargarInformacion'),
   //   element: (
@@ -92,14 +84,22 @@ const appRoutes = [
   //     </ProtectedRoute>
   //   ),
   // },
-  {
-    path: ('/registroLogs'),
-    element: (
-      <ProtectedRoute>
-        <RegistroLogs />
-      </ProtectedRoute>
-    ),
-  },
+  // {
+  //   path: ('/administradorCatalogos'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <AdministradorCatalogos />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: ('/registroLogs'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <RegistroLogs />
+  //     </ProtectedRoute>
+  //   ),
+  // },
   {
     path: ('/adminPermisos'),
     element: (
