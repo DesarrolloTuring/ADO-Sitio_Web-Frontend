@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import React from 'react'; // Asegúrate de importar React
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
@@ -166,7 +165,6 @@ const FilterDropdownCompact = React.memo(({
     disabled,
     dimensionId,
     dimensionName,
-    currentDimensionFilters,
     loadingCache
 }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -584,7 +582,6 @@ const ExecuteProcess = () => {
     
     // Estados de selección
     const [selectedProcess, setSelectedProcess] = useState(null);
-    const [selectedTable, setSelectedTable] = useState(null);
     const [selectedTables, setSelectedTables] = useState([]); // Nuevo: Array para múltiples tablas
     const [allTablesSelected, setAllTablesSelected] = useState(false); // Nuevo: Para "todas las tablas"
     const [selectedDimension, setSelectedDimension] = useState(null);
@@ -609,7 +606,6 @@ const ExecuteProcess = () => {
         dimensions: new Set(),
         filters: new Set()
     });
-    const filterDropdownRef = useRef(null);
 
     const { user } = useAuth();
     const {
@@ -809,32 +805,6 @@ const ExecuteProcess = () => {
             handleError(null, "Error al cargar datos del proceso:", error);
         } finally {
             setIsSecondaryLoading(false);
-        }
-    }, [handleError]);
-
-    const loadDimensions = useCallback(async (tableId) => {
-        if (!tableId || tableId === "todas" || loadingCache.current.dimensions.has(tableId)) return;
-
-        console.log("📊 Cargando dimensiones para tabla:", tableId);
-        loadingCache.current.dimensions.add(tableId);
-
-        try {
-            const dimensiones = await getDimensiones(tableId);
-            if (dimensiones?.error) {
-                handleError(dimensiones, "Error al cargar dimensiones");
-                setDimensions([]);
-            } else {
-                const dims = dimensiones || [];
-                setDimensions(dims);
-                // Remover la selección automática de la primera dimensión
-                // if (dims.length > 0) {
-                //     setSelectedDimension(dims[0]);
-                // }
-                console.log("✅ Dimensiones cargadas:", dims.length);
-            }
-        } catch (error) {
-            console.error("Error cargando dimensiones:", error);
-            setDimensions([]);
         }
     }, [handleError]);
 
@@ -1119,38 +1089,6 @@ const ExecuteProcess = () => {
             });
             
             setSelectedDimensionsWithFilters(newSelectedDimensions);
-        }
-    }, [dimensions, selectedDimensionsWithFilters, currentDimensionFilters, loadFilters]);
-
-    const handleDimensionChange = useCallback((e) => {
-        const selectedId = e.target.value;
-        if (selectedId) {
-            const selected = dimensions.find(dimension => dimension.id.toString() === selectedId.toString());
-            if (selected) {
-                console.log("🔄 Agregando dimensión:", selected.description);
-                
-                // Verificar si la dimensión ya está seleccionada
-                if (selectedDimensionsWithFilters.has(selected.id)) {
-                    console.log("⚠️ La dimensión ya está seleccionada");
-                    return;
-                }
-
-                // Agregar la nueva dimensión al mapa
-                const newSelectedDimensions = new Map(selectedDimensionsWithFilters);
-                newSelectedDimensions.set(selected.id, {
-                    dimension: selected,
-                    filters: []
-                });
-                setSelectedDimensionsWithFilters(newSelectedDimensions);
-
-                // Cargar filtros para esta dimensión si no están cargados
-                if (!currentDimensionFilters.has(selected.nameDimension)) {
-                    loadFilters(selected.nameDimension, selected.id);
-                }
-
-                // Limpiar la selección del dropdown
-                e.target.value = "";
-            }
         }
     }, [dimensions, selectedDimensionsWithFilters, currentDimensionFilters, loadFilters]);
 
