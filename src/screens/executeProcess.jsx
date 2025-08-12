@@ -702,7 +702,6 @@ const ExecuteProcess = () => {
                             // Seleccionar la primera tabla real (no "todas")
                             if (tablas.length > 0) {
                                 const firstTable = tablas[0];
-                                setSelectedTable(firstTable);
                                 
                                 // Cargar dimensiones para la primera tabla
                                 console.log("📊 Cargando dimensiones iniciales para tabla:", firstTable.description);
@@ -930,7 +929,6 @@ const ExecuteProcess = () => {
                 console.log("🔄 Cambiando proceso a:", selected.description);
                 
                 setSelectedProcess(selected);
-                setSelectedTable(null);
                 setSelectedTables([]); // Limpiar tablas múltiples
                 setAllTablesSelected(false); // Limpiar "todas las tablas"
                 setSelectedDimension(null);
@@ -1017,7 +1015,6 @@ const ExecuteProcess = () => {
         }
         
         // Limpiar estados relacionados
-        setSelectedTable(null); // Mantener compatibilidad
         setSelectedDimension(null);
         setDimensions([]);
         setDimensionFilters([]);
