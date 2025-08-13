@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import '../css/generalModulos.css';
 import '../css/sincronizacion.css';
 import Header from "../components/header";
@@ -7,7 +7,7 @@ import Sidebar from "../components/sidebar";
 import { obtenerFiltros, obtenerTipoTablas, obtenerTablas } from '../api/sincronizacion';
 import ModalMessage from '../components/modalMessage';
 import ModalProgress from '../components/modalProgress';
-import { useSync } from '../hooks/contextSync';
+import { useSync, SYNC_MESSAGES } from '../hooks/contextSync';
 import LoadingSpinner from '../components/loading';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -16,9 +16,10 @@ import {
     FiFilter, 
     FiCalendar,
     FiChevronDown,
-    FiChevronUp,
     FiSettings,
-    FiPlay
+    FiDollarSign,
+    FiBriefcase,
+    FiTrendingUp
 } from 'react-icons/fi';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 
@@ -98,16 +99,14 @@ const Sincronizacion = () => {
             setIndicadores(data.indicadores || []);
             setYears(data.anios || []);
 
-            // Establecer valores por defecto
-            // Seleccionar el año más reciente
-            if (data.anios && data.anios.length > 0) {
-                const añoMasReciente = data.anios.reduce((max, año) => año.id > max.id ? año : max);
-                setSelectedYear(añoMasReciente.id);
-            }
-
-            // Seleccionar los primeros 3 periodos por defecto
-            const periodosDefecto = periods.slice(0, 3);
-            setSelectedPeriods(periodosDefecto);
+            // ✨ MODIFICADO: No establecer valores por defecto ya que todos son opcionales
+            // Los usuarios pueden seleccionar los filtros que necesiten
+            console.log('📋 Filtros cargados - todos opcionales:', {
+                años: data.anios?.length || 0,
+                negocios: data.negociosDetalle?.length || 0,
+                lineasFinancieras: data.lineasFinancieras?.length || 0,
+                indicadores: data.indicadores?.length || 0
+            });
 
         } catch (error) {
             console.error('Error al cargar los filtros:', error);
@@ -152,6 +151,39 @@ const Sincronizacion = () => {
             cargarFiltrosYDefaults();
         }
     }, [selectedTableType, selectionType, initialLoadComplete]);
+
+    // Efecto para cerrar dropdowns al hacer click fuera
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            // Cerrar dropdown de periodos si está abierto y el click no es dentro del dropdown
+            if (isPeriodDropdownOpen && !event.target.closest('[data-dropdown="periodo"]')) {
+                setIsPeriodDropdownOpen(false);
+            }
+            
+            // Cerrar dropdown de líneas financieras si está abierto y el click no es dentro del dropdown
+            if (isLineasFinancierasDropdownOpen && !event.target.closest('[data-dropdown="lineas-financieras"]')) {
+                setIsLineasFinancierasDropdownOpen(false);
+            }
+            
+            // Cerrar dropdown de negocios si está abierto y el click no es dentro del dropdown
+            if (isBusinessDropdownOpen && !event.target.closest('[data-dropdown="negocios"]')) {
+                setIsBusinessDropdownOpen(false);
+            }
+            
+            // Cerrar dropdown de indicadores si está abierto y el click no es dentro del dropdown
+            if (isIndicadoresDropdownOpen && !event.target.closest('[data-dropdown="indicadores"]')) {
+                setIsIndicadoresDropdownOpen(false);
+            }
+        };
+
+        // Agregar el event listener
+        document.addEventListener('mousedown', handleClickOutside);
+        
+        // Cleanup del event listener
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [isPeriodDropdownOpen, isLineasFinancierasDropdownOpen, isBusinessDropdownOpen, isIndicadoresDropdownOpen]);
 
     // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
     useEffect(() => {
@@ -278,11 +310,6 @@ const Sincronizacion = () => {
         return text.length > 15 ? `${text.slice(0, 12)}… (${selectedBusinesses.length})` : text;
     };
 
-    const handleSelectionChange = (e) => {
-        const selection = e.target.value;
-        setSelectionType(selection);
-    };
-
     const handleTableTypeChange = async (e) => {
         const selectedId = parseInt(e.target.value, 10);
         const selectedType = typeTables.find((tableType) => tableType.id === selectedId);
@@ -311,10 +338,6 @@ const Sincronizacion = () => {
         }
     };
 
-    const handleSyncTypeChange = (e) => {
-        setSyncType(e.target.value);
-    };
-
     const splitIntoColumns = (array) => {
         const midpoint = Math.ceil(array.length / 2);
         return {
@@ -325,10 +348,6 @@ const Sincronizacion = () => {
 
     const getSelectedTables = () => {
         return splitIntoColumns(listTables);
-    };
-
-    const handleSyncClick = () => {
-        setModalOpen(true);
     };
 
     const handleModalClose = () => {
@@ -344,12 +363,7 @@ const Sincronizacion = () => {
     // Actualizado para usar el contexto nuevo
     const handleConfirmSync = async () => {
 
-        if (selectedTableType.id === 310 && selectionType === "custom" && (!selectedYear || selectedPeriods.length === 0)) {
-            setModalOpenMessage(true);
-            setLocalMessage('Tienes que seleccionar un año y al menos un periodo para realizar la sincronización.');
-            setModalOpen(false);
-            return;
-        }
+        // Solo validar que se seleccionen tablas en modo personalizado
         if (selectionType === "custom" && selectedTables.length === 0) {
             setModalOpenMessage(true);
             setLocalMessage('Tienes que seleccionar al menos una tabla para sincronización personalizada.');
@@ -417,8 +431,6 @@ const Sincronizacion = () => {
         { id: 12, name: "Diciembre" }
     ];
 
-    const { column1, column2 } = getSelectedTables();
-
     // Card component similar to ExecuteProcess
     const Card = ({ children, className = "", icon: Icon, title, subtitle }) => (
         <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`}>
@@ -456,41 +468,42 @@ const Sincronizacion = () => {
         </div>
     );
 
-    // Nuevo componente para Radio Button Group (igual que en executeProcess)
-    const RadioButtonGroup = useMemo(() => ({ options, value, onChange, name, disabled, title }) => (
-        <div className="space-y-3">
-            {title && (
-                <label className="block text-sm font-medium text-gray-700">
-                    {title}
-                </label>
-            )}
-            <div className="space-y-2">
-                {options.map((option) => (
-                    <label
-                        key={option.id}
-                        className={`flex items-center p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
-                            value === option.id
-                                ? 'border-indigo-500 bg-indigo-50'
-                                : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                        } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={option.id}
-                            checked={value === option.id}
-                            onChange={() => onChange(option.id)}
-                            disabled={disabled}
-                            className="w-4 h-4 accent-indigo-600 border-gray-300 focus:ring-indigo-500 flex-shrink-0"
-                        />
-                        <span className="ml-3 text-sm font-medium text-gray-900">
-                            {option.label}
-                        </span>
+    const RadioButtonGroup = React.memo(function RadioButtonGroup({ options, value, onChange, name, disabled, title }) {
+        return (
+            <div className="space-y-3">
+                {title && (
+                    <label className="block text-sm font-medium text-gray-700">
+                        {title}
                     </label>
-                ))}
+                )}
+                <div className="space-y-2">
+                    {options.map((option) => (
+                        <label
+                            key={option.id}
+                            className={`flex items-center p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
+                                value === option.id
+                                    ? 'border-indigo-500 bg-indigo-50'
+                                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                            } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        >
+                            <input
+                                type="radio"
+                                name={name}
+                                value={option.id}
+                                checked={value === option.id}
+                                onChange={() => onChange(option.id)}
+                                disabled={disabled}
+                                className="w-4 h-4 accent-indigo-600 border-gray-300 focus:ring-indigo-500 flex-shrink-0"
+                            />
+                            <span className="ml-3 text-sm font-medium text-gray-900">
+                                {option.label}
+                            </span>
+                        </label>
+                    ))}
+                </div>
             </div>
-        </div>
-    ), []);
+        );
+    });
 
     const { systemBusy } = useSystemStatus();
 
@@ -530,6 +543,263 @@ const Sincronizacion = () => {
                             <h1 className="text-3xl font-bold text-gray-900 mb-2">Sincronización de Datos</h1>
                             <p className="text-gray-600">Configura y ejecuta procesos de sincronización con el servidor</p>
                         </div>
+
+                        {/* Filters Section - when needed */}
+                        {selectedTableType?.id === 310 && selectionType === "custom" && (
+                            <div className="mb-8">
+                                <Card 
+                                    title="Filtros (Opcionales)" 
+                                    subtitle="Configura filtros específicos para la sincronización"
+                                    icon={FiFilter}
+                                >
+                                    {/* Filtros - Todos opcionales */}
+                                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                                        {/* Año */}
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                Año
+                                            </label>
+                                            <CustomSelect
+                                                value={selectedYear}
+                                                onChange={(e) => setSelectedYear(e.target.value)}
+                                                options={years.map(year => ({ id: year.id, descripcion: year.id }))}
+                                                placeholder="Seleccionar año"
+                                                disabled={disabled || syncInProgress}
+                                                icon={FiCalendar}
+                                            />
+                                        </div>
+
+                                        {/* Periodo */}
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                Periodo
+                                            </label>
+                                            <div className="relative">
+                                                <div
+                                                    data-dropdown="periodo"
+                                                    tabIndex={0}
+                                                    onBlur={(e) => {
+                                                        if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                            setIsPeriodDropdownOpen(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        onClick={togglePeriodDropdown}
+                                                        disabled={disabled || syncInProgress}
+                                                        className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-left disabled:bg-gray-50 disabled:cursor-not-allowed"
+                                                    >
+                                                        <span className="block truncate">{getSelectedPeriodsText()}</span>
+                                                    </button>
+                                                    <FiCalendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    
+                                                    {isPeriodDropdownOpen && !disabled && !syncInProgress && (
+                                                        <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                                                            <div className="p-2">
+                                                                <label className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={selectedPeriods.length === periods.length}
+                                                                        onChange={handleSelectAllPeriods}
+                                                                        className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                    />
+                                                                    <span className="ml-3 text-sm font-medium text-gray-900">Seleccionar todo</span>
+                                                                </label>
+                                                                {periods.map((period) => (
+                                                                    <label key={period.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedPeriods.some(selected => selected.id === period.id)}
+                                                                            onChange={() => handleSelectPeriod(period)}
+                                                                            className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                        />
+                                                                        <span className="ml-3 text-sm text-gray-900">{period.name}</span>
+                                                                    </label>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Líneas Financieras */}
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                Líneas Financieras
+                                            </label>
+                                            <div className="relative">
+                                                <div
+                                                    data-dropdown="lineas-financieras"
+                                                    tabIndex={0}
+                                                    onBlur={(e) => {
+                                                        if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                            setIsLineasFinancierasDropdownOpen(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        onClick={toggleLineasFinancierasDropdown}
+                                                        disabled={disabled || syncInProgress}
+                                                        className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-left disabled:bg-gray-50 disabled:cursor-not-allowed"
+                                                    >
+                                                        <span className="block truncate">{getSelectedLineasFinancierasText()}</span>
+                                                    </button>
+                                                    <FiDollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    
+                                                    {isLineasFinancierasDropdownOpen && !disabled && !syncInProgress && (
+                                                        <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                                                            <div className="p-2">
+                                                                <label className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={selectedLineasFinancieras.length === lineasFinancieras.length}
+                                                                        onChange={handleSelectAllLineasFinancieras}
+                                                                        className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                    />
+                                                                    <span className="ml-3 text-sm font-medium text-gray-900">Seleccionar todo</span>
+                                                                </label>
+                                                                {lineasFinancieras.map((linea) => (
+                                                                    <label key={linea.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedLineasFinancieras.some(selected => selected.id === linea.id)}
+                                                                            onChange={() => handleSelectLineaFinanciera(linea)}
+                                                                            className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                        />
+                                                                        <span className="ml-3 text-sm text-gray-900">{linea.descripcion}</span>
+                                                                    </label>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Negocio */}
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                Negocio
+                                            </label>
+                                            <div className="relative">
+                                                <div
+                                                    data-dropdown="negocios"
+                                                    tabIndex={0}
+                                                    onBlur={(e) => {
+                                                        if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                            setIsBusinessDropdownOpen(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        onClick={toggleBusinessDropdown}
+                                                        disabled={disabled || syncInProgress}
+                                                        className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-left disabled:bg-gray-50 disabled:cursor-not-allowed"
+                                                    >
+                                                        <span className="block truncate">{getSelectedBusinessesText()}</span>
+                                                    </button>
+                                                    <FiBriefcase className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    
+                                                    {isBusinessDropdownOpen && !disabled && !syncInProgress && (
+                                                        <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                                                            <div className="p-2">
+                                                                <label className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={selectedBusinesses.length === negocios.length}
+                                                                        onChange={handleSelectAllBusinesses}
+                                                                        className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                    />
+                                                                    <span className="ml-3 text-sm font-medium text-gray-900">Seleccionar todo</span>
+                                                                </label>
+                                                                {negocios.map((negocio) => (
+                                                                    <label key={negocio.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedBusinesses.some(selected => selected.id === negocio.id)}
+                                                                            onChange={() => handleSelectBusiness(negocio)}
+                                                                            className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                        />
+                                                                        <span className="ml-3 text-sm text-gray-900">
+                                                                            {negocio.descripcion.trim() === 'Transportes México'
+                                                                                ? `${negocio.id}_${negocio.descripcion.trim()}`
+                                                                                : negocio.descripcion.trim()}
+                                                                        </span>
+                                                                    </label>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Indicadores */}
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                Indicadores
+                                            </label>
+                                            <div className="relative">
+                                                <div
+                                                    data-dropdown="indicadores"
+                                                    tabIndex={0}
+                                                    onBlur={(e) => {
+                                                        if (!e.currentTarget.contains(e.relatedTarget)) {
+                                                            setIsIndicadoresDropdownOpen(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        onClick={toggleIndicadoresDropdown}
+                                                        disabled={disabled || syncInProgress}
+                                                        className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-left disabled:bg-gray-50 disabled:cursor-not-allowed"
+                                                    >
+                                                        <span className="block truncate">{getSelectedIndicadoresText()}</span>
+                                                    </button>
+                                                    <FiTrendingUp className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                                    
+                                                    {isIndicadoresDropdownOpen && !disabled && !syncInProgress && (
+                                                        <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                                                            <div className="p-2">
+                                                                <label className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={selectedIndicadores.length === indicadores.length}
+                                                                        onChange={handleSelectAllIndicadores}
+                                                                        className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                    />
+                                                                    <span className="ml-3 text-sm font-medium text-gray-900">Seleccionar todo</span>
+                                                                </label>
+                                                                {indicadores.map((indicador) => (
+                                                                    <label key={indicador.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={selectedIndicadores.some(selected => selected.id === indicador.id)}
+                                                                            onChange={() => handleSelectIndicador(indicador)}
+                                                                            className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                                        />
+                                                                        <span className="ml-3 text-sm text-gray-900">{indicador.descripcion}</span>
+                                                                    </label>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+                            </div>
+                        )}
 
                         {/* Main Content Grid */}
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
@@ -572,7 +842,7 @@ const Sincronizacion = () => {
                                         <RadioButtonGroup
                                             options={[
                                                 { id: "diferencial", label: "Diferencial" },
-                                                { id: "completa", label: "Completa" }
+                                                // { id: "completa", label: "Completa", disabled: true }
                                             ]}
                                             value={syncType}
                                             onChange={(value) => setSyncType(value)}
@@ -583,16 +853,6 @@ const Sincronizacion = () => {
                                     </div>
                                 </div>
                             </Card>
-
-                            {/* Filters - when needed */}
-                            {/* {selectedTableType?.id === 310 && selectionType === "custom" && (
-                                <Card 
-                                    title="Filtros" 
-                                    subtitle="Configura filtros específicos"
-                                    icon={FiFilter}
-                                >
-                                </Card>
-                            )} */}
 
                             {/* Tables Selection */}
                             {selectedTableType && (
@@ -672,12 +932,12 @@ const Sincronizacion = () => {
                         allowBackgroundClose={true}
                     />
                     <ModalMessage
-                        isOpen={modalOpenMessage}
-                        onClose={handleModalCloseMessage}
                         message={localMessage}
-                        textBtn1="Aceptar"
-                        btn1={handleModalCloseMessage}
-                        allowBackgroundClose={true}
+                        textBtn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : "Aceptar"}
+                        btn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
+                        isOpen={modalOpenMessage}
+                        onClose={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
+                        allowBackgroundClose={localMessage !== SYNC_MESSAGES.STARTING}
                     />
                 </main>
             </div>

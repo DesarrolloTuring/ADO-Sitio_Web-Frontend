@@ -1,9 +1,15 @@
-import React, { createContext, useContext, useState, useRef, useMemo, useEffect } from "react";
+import React, { createContext, useContext, useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import { redirectToLogin } from "../../utils/apiUtils";
-import { useSystemStatus } from './useSystemStatus';
 
 const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
+
+// Constantes para mensajes
+export const PROCESS_MESSAGES = {
+  STARTING: "Iniciando proceso...",
+  SUCCESS: "Proceso iniciado correctamente. Se enviará correo al finalizar.",
+  IN_PROGRESS: "Hay un proceso en ejecución"
+};
 
 const ProcessContext = createContext();
 
@@ -14,10 +20,8 @@ export const ProcessProvider = ({ children }) => {
   const [disabled, setDisabled] = useState(false);
   
   const pollingIntervalRef = useRef(null);
-  const currentProcessIdRef = useRef(null);
   
   const { user, isAuthenticated, isLoading } = useAuth();
-  const { startPolling: startSystemPolling } = useSystemStatus();
 
   // Cleanup al desmontar
   useEffect(() => {
@@ -28,14 +32,54 @@ export const ProcessProvider = ({ children }) => {
     };
   }, []);
 
-  // Verificar procesos existentes al cargar
-  useEffect(() => {
-    if (!isLoading && isAuthenticated && user && user.permisos && user.permisos.includes("Ejecutar_Procesos")) {
-      checkExistingProcess();
+  // Función para detener polling del sistema
+  const stopSystemPolling = useCallback(() => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
     }
-  }, [isAuthenticated, isLoading, user]);
+  }, []);
 
-  const checkExistingProcess = async () => {
+  // Función para iniciar polling del sistema (verificar si hay procesos activos)
+  const startSystemPolling = useCallback(() => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+    }
+
+    pollingIntervalRef.current = setInterval(async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/verificar-estado-sistema`, {
+          method: 'GET',
+          credentials: 'include',
+        });
+
+        if (response.status === 401) {
+          redirectToLogin();
+          stopSystemPolling();
+          return;
+        }
+
+        if (response.ok) {
+          const data = await response.json();
+          
+          // Si NO hay procesos activos, detener polling y resetear interfaz
+          if (!data.processInProgress && !data.syncInProgress) {
+            setProcessInProgress(false);
+            setModalOpenProgress(false);
+            setDisabled(false);
+            setMessage('');
+            stopSystemPolling();
+          }
+          // Si hay procesos activos, mantener el estado actual
+        }
+      } catch (error) {
+        console.error('Error en polling del sistema:', error);
+        // En caso de error, mantener el estado actual y continuar polling
+      }
+    }, 5000); // Verificar cada 5 segundos
+  }, [stopSystemPolling]);
+
+  const checkExistingProcess = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/verificar-estado-sistema`, {
         method: 'GET',
@@ -50,78 +94,48 @@ export const ProcessProvider = ({ children }) => {
       if (response.ok) {
         const data = await response.json();
         
-        // Solo activar si hay un PROCESO activo Y el usuario tiene permisos de procesos
-        if (data.processInProgress && user.permisos.includes("Ejecutar_Procesos")) {
+        // Si hay procesos activos, configurar interfaz y empezar polling
+        if (data.processInProgress || data.syncInProgress) {
           setProcessInProgress(true);
           setModalOpenProgress(true);
+          setMessage(data.message || PROCESS_MESSAGES.IN_PROGRESS);
           setDisabled(true);
+          
+          // Iniciar polling del sistema para detectar cuando termine
+          startSystemPolling();
+        } else {
+          setProcessInProgress(false);
+          setModalOpenProgress(false);
+          setDisabled(false);
         }
       }
     } catch (error) {
       console.error('Error verificando proceso existente:', error);
     }
-  };
+  }, [startSystemPolling]);
 
-  const startPolling = (processId) => {
-    if (pollingIntervalRef.current) {
-      clearInterval(pollingIntervalRef.current);
+  // Verificar procesos existentes al cargar
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && user?.permisos?.includes("Ejecutar_Procesos")) {
+      checkExistingProcess();
     }
+  }, [isAuthenticated, isLoading, user, checkExistingProcess]);
 
-    pollingIntervalRef.current = setInterval(async () => {
-      try {
-        // Verificar estado específico del proceso
-        const response = await fetch(`${API_BASE_URL}/api/verificar-proceso/${processId}`, {
-          method: 'GET',
-          credentials: 'include',
-        });
-
-        if (response.status === 401) {
-          redirectToLogin();
-          stopPolling();
-          return;
-        }
-
-        if (response.ok) {
-          const data = await response.json();
-          
-          // Si el proceso específico terminó
-          if (!data.inProgress) {
-            setProcessInProgress(false);
-            setModalOpenProgress(false);
-            setDisabled(false);
-            
-            let finalMessage = 'Proceso finalizado. Se enviará correo con los detalles.';
-            setMessage(finalMessage);
-            stopPolling();
-          }
-        }
-      } catch (error) {
-        console.error('Error en polling:', error);
-        setMessage("Error al verificar el estado del proceso. Verifique su conexión e inténtelo nuevamente.");
-        setProcessInProgress(false);
-        setModalOpenProgress(false);
-        setDisabled(false);
-        stopPolling();
-      }
-    }, 5000);
-  };
-
-  const stopPolling = () => {
-    if (pollingIntervalRef.current) {
-      clearInterval(pollingIntervalRef.current);
-      pollingIntervalRef.current = null;
-    }
-    currentProcessIdRef.current = null;
-  };
-
-  const validarProceso = async (data) => {
+  const ejecutarProceso = useCallback(async (data) => {
+    console.log("🔍 Ejecutando proceso unificado - Enviando datos:", data);
+    
     try {
       const response = await fetch(`${API_BASE_URL}/api/iniciar-proceso`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
         credentials: 'include',
         body: JSON.stringify(data)
       });
+
+      console.log("📨 Response status:", response.status);
 
       if (response.status === 401) {
         redirectToLogin();
@@ -136,14 +150,14 @@ export const ProcessProvider = ({ children }) => {
       }
 
       if (!response.ok) {
-        let errorMessage = "Error al iniciar el proceso.<br>Favor de ponerse en contacto con el administrador del servicio.";
+        let errorMessage = "Error al iniciar el proceso. Favor de ponerse en contacto con el administrador del servicio.";
 
         if (result.error) {
-          errorMessage = `${result.error}<br>Favor de ponerse en contacto con el administrador del servicio.`;
+          errorMessage = `${result.error} Favor de ponerse en contacto con el administrador del servicio.`;
         } else if (result.exist) {
-          errorMessage = `${result.exist}<br> Actualmente hay un proceso en ejecución`;
+          errorMessage = `${result.exist} Actualmente hay un proceso en ejecución`;
         } else if (result.message) {
-          errorMessage = `${result.message}<br>Actualmente hay una sincronización en curso.`;
+          errorMessage = `${result.message} Actualmente hay una sincronización en curso.`;
         }
 
         throw new Error(errorMessage);
@@ -151,70 +165,50 @@ export const ProcessProvider = ({ children }) => {
 
       return result;
     } catch (error) {
+      console.error("❌ Error en ejecutarProceso:", error);
+      
       if (error.message.includes("Failed to fetch") ||
         error.message.includes("NetworkError") ||
         error.message.includes("ERR_CONNECTION_REFUSED")) {
-        return { error: "Error al iniciar el proceso. Verifique su conexión e inténtelo nuevamente.<br>Si el problema persiste, comuníquese con el administrador del servicio." };
+        return { error: "Error de conexión. Verifique su conexión de red e inténtelo nuevamente." };
       }
 
       return { error: error.message };
     }
-  };
+  }, []);
 
-  const ejecutarProceso = async (data) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/ejecutar-proceso`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(data)
-      });
-
-      if (response.status === 401) {
-        redirectToLogin();
-        return { error: "Sesión expirada." };
-      }
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Error al ejecutar el proceso");
-      }
-
-      return result;
-    } catch (error) {
-      return { error: error.message };
-    }
-  };
-
-  const startProcess = async (processParams) => {
-    // Primero validar
-    const validationResult = await validarProceso(processParams);
-    if (validationResult.error) {
-      setMessage(validationResult.error);
-      return;
-    }
-
-    // Luego ejecutar
+  const startProcess = useCallback(async (processParams) => {
+    console.log("🚀 Iniciando proceso con parámetros:", processParams);
+    
+    // Mostrar estado de inicio
+    setProcessInProgress(true);
+    setModalOpenProgress(true);
+    setMessage(PROCESS_MESSAGES.STARTING);
+    setDisabled(true);
+    
+    // Ejecutar proceso Fire and Forget
     const executionResult = await ejecutarProceso(processParams);
+    
     if (executionResult.error) {
+      // Si hay error, mostrar y volver al estado inicial
       setMessage(executionResult.error);
+      setProcessInProgress(false);
+      setModalOpenProgress(false);
+      setDisabled(false);
       return;
     }
 
-    // Si todo salió bien, iniciar estados locales y polling del sistema
-    if (executionResult.processId) {
-      setProcessInProgress(true);
-      setModalOpenProgress(true);
-      setDisabled(true);
-      currentProcessIdRef.current = executionResult.processId;
+    // Si el proceso se inició correctamente
+    if (executionResult.success) {
+      console.log(`✅ Proceso iniciado correctamente en modo Fire and Forget`);
+      
+      // Mostrar mensaje de que el proceso se inició
+      setMessage(PROCESS_MESSAGES.SUCCESS);
       
       // Iniciar polling del sistema para detectar cuando termine
       startSystemPolling();
-      
-      startPolling(executionResult.processId);
     }
-  };
+  }, [ejecutarProceso, startSystemPolling]);
 
   const value = useMemo(() => ({
     ProcessInProgress,
@@ -223,7 +217,7 @@ export const ProcessProvider = ({ children }) => {
     disabled,
     setMessage,
     startProcess,
-  }), [ProcessInProgress, message, modalOpenProgress, disabled]);
+  }), [ProcessInProgress, message, modalOpenProgress, disabled, startProcess]);
 
   return <ProcessContext.Provider value={value}>{children}</ProcessContext.Provider>;
 };

@@ -69,14 +69,6 @@ const appRoutes = [
     ),
   },
   // {
-  //   path: ('/administradorCatalogos'),
-  //   element: (
-  //     <ProtectedRoute>
-  //       <AdministradorCatalogos />
-  //     </ProtectedRoute>
-  //   ),
-  // },
-  // {
   //   path: ('/cargarInformacion'),
   //   element: (
   //     <ProtectedRoute>
@@ -89,6 +81,14 @@ const appRoutes = [
   //   element: (
   //     <ProtectedRoute>
   //       <EditorDeRegistros />
+  //     </ProtectedRoute>
+  //   ),
+  // },
+  // {
+  //   path: ('/administradorCatalogos'),
+  //   element: (
+  //     <ProtectedRoute>
+  //       <AdministradorCatalogos />
   //     </ProtectedRoute>
   //   ),
   // },
