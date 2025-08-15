@@ -3,6 +3,7 @@ import '../css/generalModulos.css';
 import React from 'react';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
+import fondo2 from '/fondo2.jpg';
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LoadingSpinner from '../components/loading';
@@ -24,7 +25,7 @@ import {
 
 // Mover el componente Card fuera del componente principal
 const Card = ({ children, className = "", icon: Icon, title, subtitle }) => (
-    <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`}>
+    <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`} style={{ position: 'relative', zIndex: 3 }}>
         {(title || Icon) && (
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
                 {Icon && <Icon className="w-5 h-5 text-indigo-600" />}
@@ -258,9 +259,24 @@ const AdminVariables = () => {
     return (
         <div className="app-container bg-gray-50 min-h-screen">
             <Header />
-            <div className="main-container flex">
+            <div className="main-container flex" style={{ position: 'relative' }}>
                 <Sidebar />
-                <main className="main-content p-6">
+                <img 
+                    src={fondo2} 
+                    alt="" 
+                    style={{
+                        opacity: 0.2,
+                        objectFit: 'cover',
+                        objectPosition: 'center center',
+                        zIndex: 1,
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%'
+                    }}
+                />
+                <main className="main-content p-6" style={{ position: 'relative', zIndex: 2, backgroundColor: 'transparent' }}>
                     <div className="max-w-7xl mx-auto">
                         {/* Header Section */}
                         <div className="mb-8">
