@@ -1,16 +1,18 @@
 import { useSidebar } from '../hooks/sidebarContext';
 
-const ModalProgress = ({ title, isOpen}) => {
+const ModalProgress = ({ title, isOpen, style = {}, className = "" }) => {
   const { isSidebarOpen } = useSidebar();
   
   if (!isOpen) return null;
 
   return (
     <div 
-      className="absolute bottom-2 right-2 mx-auto max-w-[95%]"
+      className={`absolute bottom-2 right-2 mx-auto max-w-[95%] ${className}`}
       style={{
-        left: isSidebarOpen ? '250px' : '80px', // Ajustar según el estado del sidebar
-        right: '10px'
+        left: isSidebarOpen ? '250px' : '80px',
+        right: '10px',
+        zIndex: 999999,
+        ...style
       }}
     >
       <div className="relative flex-1 h-8 bg-gray-300 rounded-full overflow-hidden">

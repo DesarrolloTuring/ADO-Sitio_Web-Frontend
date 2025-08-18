@@ -44,7 +44,7 @@ const Sincronizacion = () => {
     const [isIndicadoresDropdownOpen, setIsIndicadoresDropdownOpen] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [years, setYears] = useState([]);
-    const [modalOpenMessage, setModalOpenMessage] = useState(false);
+    const [modalMessageOpen, setModalMessageOpen] = useState(false);
     const [localMessage, setLocalMessage] = useState('');
     const [loading, setLoading] = useState(false);
     const [typeTables, setTypeTables] = useState([]);
@@ -82,7 +82,7 @@ const Sincronizacion = () => {
             } catch (error) {
                 console.error('Error al cargar las tablas:', error);
                 setLocalMessage(error.message);
-                setModalOpenMessage(true);
+                setModalMessageOpen(true);
             }
         }
     };
@@ -112,7 +112,7 @@ const Sincronizacion = () => {
         } catch (error) {
             console.error('Error al cargar los filtros:', error);
             setLocalMessage(error.message);
-            setModalOpenMessage(true);
+            setModalMessageOpen(true);
         }
     };
 
@@ -133,7 +133,7 @@ const Sincronizacion = () => {
             } catch (error) {
                 console.error('Error al cargar los tipos de tablas:', error);
                 setLocalMessage(error.message);
-                setModalOpenMessage(true);
+                setModalMessageOpen(true);
             } finally {
                 setLoading(false);
                 setInitialLoadComplete(true);
@@ -188,11 +188,11 @@ const Sincronizacion = () => {
 
     // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
     useEffect(() => {
-        if (message) {
+        if (message && message !== localMessage && !modalMessageOpen) {
             setLocalMessage(message);
-            setModalOpenMessage(true);
+            setModalMessageOpen(true);
         }
-    }, [message]);
+    }, [message, localMessage, modalMessageOpen]);
 
     const toggleLineasFinancierasDropdown = () => {
         setIsLineasFinancierasDropdownOpen(!isLineasFinancierasDropdownOpen);
@@ -332,7 +332,7 @@ const Sincronizacion = () => {
             } catch (error) {
                 console.error('Error al cargar las tablas:', error);
                 setLocalMessage(error.message);
-                setModalOpenMessage(true);
+                setModalMessageOpen(true);
             } finally {
                 setLoading(false);
             }
@@ -356,7 +356,7 @@ const Sincronizacion = () => {
     };
 
     const handleModalCloseMessage = () => {
-        setModalOpenMessage(false);
+        setModalMessageOpen(false);
         setLocalMessage('');
         setMessage('');
     };
@@ -366,7 +366,7 @@ const Sincronizacion = () => {
 
         // Solo validar que se seleccionen tablas en modo personalizado
         if (selectionType === "custom" && selectedTables.length === 0) {
-            setModalOpenMessage(true);
+            setModalMessageOpen(true);
             setLocalMessage('Tienes que seleccionar al menos una tabla para sincronización personalizada.');
             setModalOpen(false);
             return;
@@ -434,7 +434,7 @@ const Sincronizacion = () => {
 
     // Card component similar to ExecuteProcess
     const Card = ({ children, className = "", icon: Icon, title, subtitle }) => (
-        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`} style={{ position: 'relative', zIndex: 3 }}>
+        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`}>
             {(title || Icon) && (
                 <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
                     {Icon && <Icon className="w-5 h-5 text-indigo-600" />}
@@ -513,6 +513,20 @@ const Sincronizacion = () => {
             <div className="app-container bg-gray-50 min-h-screen">
                 <Header />
                 <div className="main-container flex">
+                    <img 
+                        src={fondo2} 
+                        alt="" 
+                        style={{
+                            opacity: 0.2,
+                            objectFit: 'cover',
+                            zIndex: 0,
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            width: '100%',
+                            height: '100%'
+                        }}
+                    />
                     <Sidebar />
                     <main className="main-content p-6">
                         <div className="max-w-7xl mx-auto">
@@ -535,24 +549,24 @@ const Sincronizacion = () => {
     return (
         <div className="app-container bg-gray-50 min-h-screen">
             <Header />
-            <div className="main-container flex" style={{ position: 'relative' }}>
-                <Sidebar />
-                <img 
-                    src={fondo2} 
-                    alt="" 
-                    style={{
-                        opacity: 0.2,
-                        objectFit: 'cover',
-                        objectPosition: 'center center',
-                        zIndex: 1,
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%'
-                    }}
-                />
-                <main className="main-content p-6" style={{ position: 'relative', zIndex: 2, backgroundColor: 'transparent' }}>
+            <div className="main-container flex" style={{ 
+                backgroundImage: `url(${fondo2})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center center',
+                backgroundRepeat: 'no-repeat',
+                position: 'relative'
+            }}>
+                <div style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(249, 250, 251, 0.8)',
+                    zIndex: 0
+                }}></div>
+                <Sidebar style={{ position: 'relative', zIndex: 1 }} />
+                <main className="main-content p-6" style={{ position: 'relative', zIndex: 1 }}>
                     <div className="max-w-7xl mx-auto">
                         {/* Header Section */}
                         <div className="mb-8">
@@ -933,10 +947,6 @@ const Sincronizacion = () => {
                     </div>
 
                     {/* Existing modals */}
-                    <ModalProgress
-                        title={'Sincronización en curso...'}
-                        isOpen={modalOpenProgress}
-                    />
                     <ModalMessage
                         isOpen={modalOpen}
                         onClose={handleModalClose}
@@ -951,12 +961,18 @@ const Sincronizacion = () => {
                         message={localMessage}
                         textBtn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : "Aceptar"}
                         btn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
-                        isOpen={modalOpenMessage}
+                        isOpen={modalMessageOpen}
                         onClose={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
                         allowBackgroundClose={localMessage !== SYNC_MESSAGES.STARTING}
                     />
                 </main>
             </div>
+
+            {/* Modal de progreso con estilo original pero z-index alto */}
+            <ModalProgress
+                title={'Sincronización en curso...'}
+                isOpen={modalOpenProgress}
+            />
         </div>
     );
 };
