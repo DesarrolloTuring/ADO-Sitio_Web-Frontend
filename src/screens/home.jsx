@@ -1,7 +1,6 @@
 import '../css/generalModulos.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import fondo2 from '/fondo2.jpg';
 import { useVariables } from '../hooks/contextVariables';
 import ModalMessage from '../components/modalMessage';
 import { useEffect, useState } from "react";
@@ -26,24 +25,9 @@ const Home = () => {
         <>
             <div className="app-container">
                 <Header />
-                <div className="main-container" style={{ position: 'relative' }}>
+                <div className="main-container">
                     <Sidebar  />
-                    <img 
-                        src={fondo2} 
-                        alt="" 
-                        style={{
-                            opacity: 0.2,
-                            objectFit: 'cover',
-                            objectPosition: 'center center',
-                            zIndex: 1,
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            height: '100%'
-                        }}
-                    />
-                    <main className="main-content" style={{ position: 'relative', zIndex: 2, backgroundColor: 'transparent' }}>
+                    <main className="main-content">
                     <div className="content_base">
                         
                     </div>

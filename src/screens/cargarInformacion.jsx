@@ -2,7 +2,6 @@ import '../css/cargarInformacion.css';
 import '../css/generalModulos.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import fondo2 from '/fondo2.jpg';
 import React, { useState } from 'react';
 import ExcelJS from 'exceljs';
 
@@ -150,24 +149,9 @@ const CargarInformacion = () => {
     return (
         <div className="app-container">
             <Header />
-            <div className="main-container" style={{ position: 'relative' }}>
+            <div className="main-container">
                 <Sidebar />
-                <img 
-                    src={fondo2} 
-                    alt="" 
-                    style={{
-                        opacity: 0.2,
-                        objectFit: 'cover',
-                        objectPosition: 'center center',
-                        zIndex: 1,
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%'
-                    }}
-                />
-                <main className="main-content" style={{ position: 'relative', zIndex: 2, backgroundColor: 'transparent' }}>
+                <main className="main-content">
                     <h1>Cargar Información</h1>
                     <div className="container-carga-informacion">
                         <div className="carga-grid">
