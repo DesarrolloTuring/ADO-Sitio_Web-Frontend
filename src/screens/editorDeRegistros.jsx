@@ -2,7 +2,6 @@ import '../css/editorDeRegistros.css';
 import '../css/generalModulos.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import fondo2 from '/fondo2.jpg';
 import React, { useState } from 'react';
 import { fetchRecords, editRecord } from '../api/editHistoricos';
 import BaseModal from '../components/modalForm';
@@ -110,24 +109,9 @@ const EditorDeRegistros = () => {
     return (
         <div className="app-container">
             <Header />
-            <div className="main-container" style={{ position: 'relative' }}>
+            <div className="main-container">
                 <Sidebar />
-                <img 
-                    src={fondo2} 
-                    alt="" 
-                    style={{
-                        opacity: 0.2,
-                        objectFit: 'cover',
-                        objectPosition: 'center center',
-                        zIndex: 1,
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%'
-                    }}
-                />
-                <main className="main-content" style={{ position: 'relative', zIndex: 2, backgroundColor: 'transparent' }}>
+                <main className="main-content">
                     <div className="select-container">
                         <h1>Editor de Registros</h1>
                         <label htmlFor="table-select">Selecciona la tabla a editar:</label>

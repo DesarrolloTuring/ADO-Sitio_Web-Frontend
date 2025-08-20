@@ -12,7 +12,6 @@ import "../css/registroLogs.css";
 import "../css/generalModulos.css";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import fondo2 from '/fondo2.jpg';
 import ModalMessage from "../components/modalMessage";
 // import { obtenerLogs, exportarLogs } from '../api/logs';
 
@@ -44,7 +43,6 @@ const RegistroLogs = () => {
   const Card = ({ children, className = "", icon: Icon, title, subtitle }) => (
     <div
       className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`}
-      style={{ position: 'relative', zIndex: 3 }}
     >
       {(title || Icon) && (
         <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
@@ -181,24 +179,9 @@ const RegistroLogs = () => {
   return (
     <div className="app-container">
       <Header />
-      <div className="main-container" style={{ position: 'relative' }}>
+      <div className="main-container">
         <Sidebar />
-        <img 
-          src={fondo2} 
-          alt="" 
-          style={{
-            opacity: 0.2,
-            objectFit: 'cover',
-            objectPosition: 'center center',
-            zIndex: 1,
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%'
-          }}
-        />
-        <main className="main-content p-6" style={{ position: 'relative', zIndex: 2, backgroundColor: 'transparent' }}>
+        <main className="main-content p-6">
           <div className="max-w-7xl mx-auto space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between">

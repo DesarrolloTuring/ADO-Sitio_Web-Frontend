@@ -1,7 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { redirectToLogin } from '../../utils/apiUtils';
-import { useSystemStatus } from './useSystemStatus';
 
 const API_BASE_URL = `${import.meta.env.VITE_API_URL}/sitiowebBack`;
 
@@ -23,7 +22,6 @@ export const SyncProvider = ({ children }) => {
   const pollingIntervalRef = useRef(null);
   
   const { isAuthenticated, isLoading, user } = useAuth();
-  const { startPolling: startSystemPolling } = useSystemStatus();
 
   // Cleanup al desmontar
   useEffect(() => {
@@ -34,14 +32,54 @@ export const SyncProvider = ({ children }) => {
     };
   }, []);
 
-  // Verificar sincronizaciones existentes al cargar
-  useEffect(() => {
-    if (!isLoading && isAuthenticated && user && user.permisos && user.permisos.includes("Sincronizar")) {
-      checkExistingSync();
+  // Función para detener polling del sistema
+  const stopSystemPolling = useCallback(() => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
     }
-  }, [isAuthenticated, isLoading, user]);
+  }, []);
 
-  const checkExistingSync = async () => {
+  // Función para iniciar polling del sistema (verificar si hay sincronizaciones activas)
+  const startSystemPolling = useCallback(() => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+    }
+
+    pollingIntervalRef.current = setInterval(async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/verificar-estado-sistema`, {
+          method: 'GET',
+          credentials: 'include',
+        });
+
+        if (response.status === 401) {
+          redirectToLogin();
+          stopSystemPolling();
+          return;
+        }
+
+        if (response.ok) {
+          const data = await response.json();
+          
+          // Si NO hay sincronizaciones activas, detener polling y resetear interfaz
+          if (!data.syncInProgress) {
+            setSyncInProgress(false);
+            setModalOpenProgress(false);
+            setDisabled(false);
+            setMessage('');
+            stopSystemPolling();
+          }
+          // Si hay sincronizaciones activas, mantener el estado actual
+        }
+      } catch (error) {
+        console.error('Error en polling del sistema:', error);
+        // En caso de error, mantener el estado actual y continuar polling
+      }
+    }, 5000); // Verificar cada 5 segundos
+  }, [stopSystemPolling]);
+
+  const checkExistingSync = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/verificar-estado-sistema`, {
         method: 'GET',
@@ -56,67 +94,32 @@ export const SyncProvider = ({ children }) => {
       if (response.ok) {
         const data = await response.json();
         
-        // Solo activar si hay una SINCRONIZACIÓN activa Y el usuario tiene permisos de sincronización
-        if (data.syncInProgress && user.permisos.includes("Sincronizar")) {
+        // Solo configurar interfaz si hay SINCRONIZACIONES activas, no procesos
+        if (data.syncInProgress) {
           setSyncInProgress(true);
           setModalOpenProgress(true);
           setMessage(data.message || SYNC_MESSAGES.IN_PROGRESS);
           setDisabled(true);
+          
+          // Iniciar polling del sistema para detectar cuando termine
+          startSystemPolling();
+        } else {
+          setSyncInProgress(false);
+          setModalOpenProgress(false);
+          setDisabled(false);
         }
       }
     } catch (error) {
       console.error('Error verificando sincronización existente:', error);
     }
-  };
+  }, [startSystemPolling]);
 
-  const startPolling = useCallback(() => {
-    if (pollingIntervalRef.current) {
-      clearInterval(pollingIntervalRef.current);
+  // Verificar sincronizaciones existentes al cargar
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && user?.permisos?.includes("Sincronizar")) {
+      checkExistingSync();
     }
-
-    pollingIntervalRef.current = setInterval(async () => {
-      try {
-        // Verificar estado general del sistema para sincronizaciones
-        const response = await fetch(`${API_BASE_URL}/api/verificar-estado-sistema`, {
-          method: 'GET',
-          credentials: 'include',
-        });
-
-        if (response.status === 401) {
-          redirectToLogin();
-          stopPolling();
-          return;
-        }
-
-        if (response.ok) {
-          const data = await response.json();
-          
-          // Si el sistema ya no está ocupado, la sincronización terminó
-          if (!data.systemBusy) {
-            setSyncInProgress(false);
-            setModalOpenProgress(false);
-            setDisabled(false);
-            setMessage(''); // Limpiar mensaje cuando termine
-            stopPolling();
-          }
-        }
-      } catch (error) {
-        console.error('Error en polling de sincronización:', error);
-        setMessage("Error al verificar el estado de la sincronización. Verifique su conexión e inténtelo nuevamente.");
-        setSyncInProgress(false);
-        setModalOpenProgress(false);
-        setDisabled(false);
-        stopPolling();
-      }
-    }, 5000);
-  }, [setSyncInProgress, setModalOpenProgress, setDisabled, setMessage]);
-
-  const stopPolling = () => {
-    if (pollingIntervalRef.current) {
-      clearInterval(pollingIntervalRef.current);
-      pollingIntervalRef.current = null;
-    }
-  };
+  }, [isAuthenticated, isLoading, user, checkExistingSync]);
 
   const ejecutarSincronizacion = useCallback(async (data) => {
     console.log("🔍 ejecutarSincronizacion - Enviando datos:", data);
@@ -171,7 +174,17 @@ export const SyncProvider = ({ children }) => {
       }
 
       if (!response.ok) {
-        throw new Error(result.error || result.message || "Error al ejecutar la sincronización");
+        let errorMessage = "Error al iniciar el proceso. Favor de ponerse en contacto con el administrador del servicio.";
+
+        if (result.error) {
+          errorMessage = `${result.error} Favor de ponerse en contacto con el administrador del servicio.`;
+        } else if (result.exist) {
+          errorMessage = `${result.exist}`;
+        } else if (result.message) {
+          errorMessage = `${result.message}`;
+        }
+
+        throw new Error(errorMessage);
       }
 
       return result;
@@ -191,7 +204,7 @@ export const SyncProvider = ({ children }) => {
   const startSync = useCallback(async (syncParams) => {
     console.log("🚀 Iniciando sincronización con parámetros:", syncParams);
     
-    // Mostrar estado de inicio
+    // Mostrar estado de inicio en la UI
     setSyncInProgress(true);
     setModalOpenProgress(true);
     setMessage(SYNC_MESSAGES.STARTING);
@@ -201,9 +214,9 @@ export const SyncProvider = ({ children }) => {
     const result = await ejecutarSincronizacion(syncParams);
     
     if (result.error) {
-      // Si hay error, mostrar y volver al estado inicial
-      setMessage(result.error);
+      // Si hay error, limpiar estado y mostrar error
       setSyncInProgress(false);
+      setMessage(result.error);
       setModalOpenProgress(false);
       setDisabled(false);
       return;
@@ -218,10 +231,8 @@ export const SyncProvider = ({ children }) => {
       
       // Iniciar polling del sistema para detectar cuando termine
       startSystemPolling();
-      
-      startPolling();
     }
-  }, [ejecutarSincronizacion, setMessage, setSyncInProgress, setModalOpenProgress, setDisabled, startSystemPolling, startPolling]);
+  }, [ejecutarSincronizacion, setMessage, setModalOpenProgress, setDisabled, startSystemPolling]);
 
   const value = useMemo(() => ({
     syncInProgress,

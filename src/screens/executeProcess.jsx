@@ -23,7 +23,6 @@ import {
     FiLayers
 } from 'react-icons/fi';
 import { useSystemStatus } from '../hooks/useSystemStatus';
-import fondo2 from '/fondo2.jpg';
 
 // Mover FilterDropdown FUERA del componente principal y memoizarlo
 const FilterDropdown = React.memo(({ 
@@ -764,11 +763,11 @@ const ExecuteProcess = () => {
 
     // useEffect para mensajes
     useEffect(() => {
-        if (message && message !== localMessage && !modalMessageOpen) {
+        if (message) {
             setLocalMessage(message);
             setModalMessageOpen(true);
         }
-    }, [message, localMessage, modalMessageOpen]);
+    }, [message]);
 
     // Funciones de carga específicas
     const loadProcessData = useCallback(async (processId) => {
@@ -1380,7 +1379,7 @@ const ExecuteProcess = () => {
 
     // Memoizar componentes UI para evitar re-renders innecesarios
     const Card = useMemo(() => ({ children, className = "", icon: Icon, title, subtitle }) => (
-        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`} style={{ position: 'relative', zIndex: 1 }}>
+        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all duration-200 ${className}`}>
             {(title || Icon) && (
                 <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
                     {Icon && <Icon className="w-5 h-5 text-indigo-600" />}
@@ -1532,20 +1531,6 @@ const ExecuteProcess = () => {
             <div className="app-container bg-gray-50 min-h-screen">
                 <Header />
                 <div className="main-container flex">
-                    <img 
-                        src={fondo2} 
-                        alt="" 
-                        style={{
-                            opacity: 0.2,
-                            objectFit: 'cover',
-                            zIndex: 0,
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            height: '100%'
-                        }}
-                    />
                     <Sidebar />
                     <main className="main-content p-6">
                         <div className="max-w-7xl mx-auto">
@@ -1570,24 +1555,10 @@ const ExecuteProcess = () => {
     return (
         <div className="app-container bg-gray-50 min-h-screen">
             <Header />
-            <div className="main-container flex" style={{ position: 'relative', zIndex: 1 }}>
+            <div className="main-container flex">
                 <Sidebar />
-                <main className="main-content p-6" style={{ position: 'relative', zIndex: 1, backgroundColor: 'transparent' }}>
-                <img 
-                    src={fondo2} 
-                    alt="" 
-                    style={{
-                        opacity: 0.2,
-                        objectFit: 'cover',
-                        zIndex: 0,
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%'
-                    }}
-                />
-                    <div className="max-w-7xl mx-auto" style={{ position: 'relative', zIndex: 1 }}>
+                <main className="main-content p-6">
+                    <div className="max-w-7xl mx-auto">
                         {/* Header Section */}
                         <div className="mb-8">
                             <h1 className="text-3xl font-bold text-gray-900 mb-2">Ejecutar Procesos</h1>
@@ -1879,14 +1850,14 @@ const ExecuteProcess = () => {
                         onClose={localMessage === PROCESS_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
                         allowBackgroundClose={localMessage !== PROCESS_MESSAGES.STARTING}
                     />
+                    <ModalProgress
+                        title={'Proceso en ejecución...'}
+                        isOpen={modalOpenProgress}
+                        style={{ zIndex: 10000 }}
+                        className="fixed inset-0 z-50"
+                    />
                 </main>
             </div>
-
-            {/* Modal de progreso con estilo original pero z-index alto */}
-            <ModalProgress
-                title={'Proceso en ejecución...'}
-                isOpen={modalOpenProgress}
-            />
         </div>
     );
 };

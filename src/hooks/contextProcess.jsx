@@ -63,7 +63,8 @@ export const ProcessProvider = ({ children }) => {
           const data = await response.json();
           
           // Si NO hay procesos activos, detener polling y resetear interfaz
-          if (!data.processInProgress && !data.syncInProgress) {
+          // (independientemente de si hay sincronizaciones activas)
+          if (!data.processInProgress) {
             setProcessInProgress(false);
             setModalOpenProgress(false);
             setDisabled(false);
@@ -94,8 +95,8 @@ export const ProcessProvider = ({ children }) => {
       if (response.ok) {
         const data = await response.json();
         
-        // Si hay procesos activos, configurar interfaz y empezar polling
-        if (data.processInProgress || data.syncInProgress) {
+        // Solo configurar interfaz si hay PROCESOS activos, no sincronizaciones
+        if (data.processInProgress) {
           setProcessInProgress(true);
           setModalOpenProgress(true);
           setMessage(data.message || PROCESS_MESSAGES.IN_PROGRESS);
@@ -155,9 +156,9 @@ export const ProcessProvider = ({ children }) => {
         if (result.error) {
           errorMessage = `${result.error} Favor de ponerse en contacto con el administrador del servicio.`;
         } else if (result.exist) {
-          errorMessage = `${result.exist} Actualmente hay un proceso en ejecución`;
+          errorMessage = `${result.exist}`;
         } else if (result.message) {
-          errorMessage = `${result.message} Actualmente hay una sincronización en curso.`;
+          errorMessage = `${result.message}`;
         }
 
         throw new Error(errorMessage);

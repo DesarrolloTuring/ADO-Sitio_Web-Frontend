@@ -29,7 +29,6 @@ body::before {
   left: 0;
   width: 100%;
   height: 100%;
-  background-image: url('/fondo1.png');
   background-image: url('/fondo2.jpg');
   opacity: 0.2;
   background-size: cover;
@@ -41,10 +40,6 @@ body::before {
 .app-container {
   background-color: transparent !important;
 }
-
-/* .main-container {
-  background-color: transparent !important;
-} */
 
 .content_base {
   background-color: transparent !important;

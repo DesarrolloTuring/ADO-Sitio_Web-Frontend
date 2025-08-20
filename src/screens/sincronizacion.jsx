@@ -4,7 +4,6 @@ import '../css/generalModulos.css';
 import '../css/sincronizacion.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
-import fondo2 from '/fondo2.jpg';
 import { obtenerFiltros, obtenerTipoTablas, obtenerTablas } from '../api/sincronizacion';
 import ModalMessage from '../components/modalMessage';
 import ModalProgress from '../components/modalProgress';
@@ -44,7 +43,7 @@ const Sincronizacion = () => {
     const [isIndicadoresDropdownOpen, setIsIndicadoresDropdownOpen] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [years, setYears] = useState([]);
-    const [modalMessageOpen, setModalMessageOpen] = useState(false);
+    const [modalOpenMessage, setModalOpenMessage] = useState(false);
     const [localMessage, setLocalMessage] = useState('');
     const [loading, setLoading] = useState(false);
     const [typeTables, setTypeTables] = useState([]);
@@ -82,7 +81,7 @@ const Sincronizacion = () => {
             } catch (error) {
                 console.error('Error al cargar las tablas:', error);
                 setLocalMessage(error.message);
-                setModalMessageOpen(true);
+                setModalOpenMessage(true);
             }
         }
     };
@@ -112,7 +111,7 @@ const Sincronizacion = () => {
         } catch (error) {
             console.error('Error al cargar los filtros:', error);
             setLocalMessage(error.message);
-            setModalMessageOpen(true);
+            setModalOpenMessage(true);
         }
     };
 
@@ -133,7 +132,7 @@ const Sincronizacion = () => {
             } catch (error) {
                 console.error('Error al cargar los tipos de tablas:', error);
                 setLocalMessage(error.message);
-                setModalMessageOpen(true);
+                setModalOpenMessage(true);
             } finally {
                 setLoading(false);
                 setInitialLoadComplete(true);
@@ -188,11 +187,11 @@ const Sincronizacion = () => {
 
     // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
     useEffect(() => {
-        if (message && message !== localMessage && !modalMessageOpen) {
+        if (message) {
             setLocalMessage(message);
-            setModalMessageOpen(true);
+            setModalOpenMessage(true);
         }
-    }, [message, localMessage, modalMessageOpen]);
+    }, [message]);
 
     const toggleLineasFinancierasDropdown = () => {
         setIsLineasFinancierasDropdownOpen(!isLineasFinancierasDropdownOpen);
@@ -332,7 +331,7 @@ const Sincronizacion = () => {
             } catch (error) {
                 console.error('Error al cargar las tablas:', error);
                 setLocalMessage(error.message);
-                setModalMessageOpen(true);
+                setModalOpenMessage(true);
             } finally {
                 setLoading(false);
             }
@@ -356,7 +355,7 @@ const Sincronizacion = () => {
     };
 
     const handleModalCloseMessage = () => {
-        setModalMessageOpen(false);
+        setModalOpenMessage(false);
         setLocalMessage('');
         setMessage('');
     };
@@ -366,7 +365,7 @@ const Sincronizacion = () => {
 
         // Solo validar que se seleccionen tablas en modo personalizado
         if (selectionType === "custom" && selectedTables.length === 0) {
-            setModalMessageOpen(true);
+            setModalOpenMessage(true);
             setLocalMessage('Tienes que seleccionar al menos una tabla para sincronización personalizada.');
             setModalOpen(false);
             return;
@@ -513,20 +512,6 @@ const Sincronizacion = () => {
             <div className="app-container bg-gray-50 min-h-screen">
                 <Header />
                 <div className="main-container flex">
-                    <img 
-                        src={fondo2} 
-                        alt="" 
-                        style={{
-                            opacity: 0.2,
-                            objectFit: 'cover',
-                            zIndex: 0,
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            height: '100%'
-                        }}
-                    />
                     <Sidebar />
                     <main className="main-content p-6">
                         <div className="max-w-7xl mx-auto">
@@ -549,24 +534,9 @@ const Sincronizacion = () => {
     return (
         <div className="app-container bg-gray-50 min-h-screen">
             <Header />
-            <div className="main-container flex" style={{ 
-                backgroundImage: `url(${fondo2})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center center',
-                backgroundRepeat: 'no-repeat',
-                position: 'relative'
-            }}>
-                <div style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    backgroundColor: 'rgba(249, 250, 251, 0.8)',
-                    zIndex: 0
-                }}></div>
-                <Sidebar style={{ position: 'relative', zIndex: 1 }} />
-                <main className="main-content p-6" style={{ position: 'relative', zIndex: 1 }}>
+            <div className="main-container flex">
+                <Sidebar />
+                <main className="main-content p-6">
                     <div className="max-w-7xl mx-auto">
                         {/* Header Section */}
                         <div className="mb-8">
@@ -947,6 +917,10 @@ const Sincronizacion = () => {
                     </div>
 
                     {/* Existing modals */}
+                    <ModalProgress
+                        title={'Sincronización en curso...'}
+                        isOpen={modalOpenProgress}
+                    />
                     <ModalMessage
                         isOpen={modalOpen}
                         onClose={handleModalClose}
@@ -961,18 +935,12 @@ const Sincronizacion = () => {
                         message={localMessage}
                         textBtn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : "Aceptar"}
                         btn1={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
-                        isOpen={modalMessageOpen}
+                        isOpen={modalOpenMessage}
                         onClose={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
                         allowBackgroundClose={localMessage !== SYNC_MESSAGES.STARTING}
                     />
                 </main>
             </div>
-
-            {/* Modal de progreso con estilo original pero z-index alto */}
-            <ModalProgress
-                title={'Sincronización en curso...'}
-                isOpen={modalOpenProgress}
-            />
         </div>
     );
 };
