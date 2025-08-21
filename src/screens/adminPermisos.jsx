@@ -674,7 +674,7 @@ const AdminPermisos = () => {
           <AnimatePresence>
             {modalOpen && (
               <div
-                className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center modal-backdrop"
+                className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 modal-backdrop"
                 style={{ 
                   zIndex: 9999,
                   backdropFilter: 'blur(4px)',
@@ -686,7 +686,7 @@ const AdminPermisos = () => {
                   initial={{ opacity: 0, scale: 0.9, y: 20 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                  className="bg-white rounded-xl shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden"
+                  className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col"
                   style={{ zIndex: 10000 }}
                 >
                   {/* Header */}
@@ -706,7 +706,7 @@ const AdminPermisos = () => {
                   </div>
 
                   {/* Search */}
-                  <div className="p-6 border-b border-gray-200">
+                  <div className="p-6 border-b border-gray-200 flex-shrink-0">
                     <div className="relative">
                       <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                       <input
@@ -723,7 +723,7 @@ const AdminPermisos = () => {
                   </div>
 
                   {/* Permissions List */}
-                  <div className="p-6 max-h-64 overflow-y-auto">
+                  <div className="p-6 flex-1 overflow-y-auto min-h-0">
                     <div className="space-y-2">
                       {filteredPermisos.map((permiso) => (
                         <label
@@ -747,7 +747,7 @@ const AdminPermisos = () => {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-3 p-6 bg-gray-50 rounded-b-xl">
+                  <div className="flex gap-3 p-6 bg-gray-50 rounded-b-xl flex-shrink-0 border-t border-gray-200">
                     <button
                       onClick={() => {
                         setConfirmModalOpen(true);
