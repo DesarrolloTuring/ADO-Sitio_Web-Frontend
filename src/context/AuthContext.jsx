@@ -1,5 +1,5 @@
 // src/context/AuthContext.js
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import { createContext, useState, useContext, useEffect } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -69,21 +69,15 @@ export const AuthProvider = ({ children }) => {
         method: 'POST',
         credentials: 'include', 
       });
-      if (response.ok) {
-        const data = await response.json();
-        console.log('Respuesta del backend para logout:', data.message);
-        if (data.logoutUrl) {
-          console.log('Redirigiendo a la URL de logout del proveedor OIDC:', data.logoutUrl);
-          window.location.href = data.logoutUrl;
-        } else {
-          console.warn("Logout local exitoso, pero no se proporcionó URL de logout del proveedor OIDC.");
-        }
-      } else {
-        console.error("Error en la respuesta del backend al cerrar sesión:", response.status, response.statusText);
+      
+      if (!response.ok) {
+        console.error("Error en logout:", response?.status, response?.statusText);
+        window.location.href = '/sitioweb/login';
       }
+      // ✅ Si response.ok, la redirección la maneja el backend (res.redirect)
     } catch (error) {
       console.error("Error de red al intentar cerrar sesión:", error);
-
+      window.location.href = '/sitioweb/login';
     }
   };
 
