@@ -95,14 +95,14 @@ const AdministradorCatalogos = () => {
       try {
         console.log('Cargando tipos de catálogo...');
         const response = await obtenerTiposCatalogo();
-        console.log('Respuesta de obtenerTiposCatalogo:', response);
+        // console.log('Respuesta de obtenerTiposCatalogo:', response);
         
         // La respuesta viene directamente del backend sin wrapper success
         if (response && response.tipos) {
-          console.log('Tipos de catálogo obtenidos:', response.tipos);
+          // console.log('Tipos de catálogo obtenidos:', response.tipos);
           setTiposCatalogo(response.tipos);
         } else {
-          console.error('Error: respuesta sin tipos:', response);
+          // console.error('Error: respuesta sin tipos:', response);
         }
       } catch (error) {
         console.error('Error al cargar tipos de catálogo:', error);
@@ -121,14 +121,14 @@ const AdministradorCatalogos = () => {
         return;
       }
 
-      console.log('Cargando tablas para tipo:', tipoTabla);
+      // console.log('Cargando tablas para tipo:', tipoTabla);
 
       try {
         setLoading(true);
 
         // Usar la función de la API en vez de fetch directo
         const data = await obtenerTablasPorTipo(tipoTabla);
-        console.log('Respuesta de obtenerTablasPorTipo:', data);
+        // console.log('Respuesta de obtenerTablasPorTipo:', data);
 
         let tablasFormateadas = [];
         if (data && data.tablas) {
@@ -161,7 +161,7 @@ const AdministradorCatalogos = () => {
   useEffect(() => {
     console.log('tablasDisponibles cambió:', tablasDisponibles);
     console.log('Longitud de tablasDisponibles:', tablasDisponibles.length);
-    console.log('tipoTabla actual:', tipoTabla);
+    // console.log('tipoTabla actual:', tipoTabla);
   }, [tablasDisponibles]);
 
   // Cargar datos de la tabla seleccionada

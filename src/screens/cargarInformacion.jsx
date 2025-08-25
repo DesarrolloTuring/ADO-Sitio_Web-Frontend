@@ -112,12 +112,12 @@ const CargarInformacion = () => {
     
             if (!response.ok) {
                 const errorData = await response.json();
-                console.error('Upload failed:', errorData);
+                // console.error('Upload failed:', errorData);
                 throw new Error(errorData.error || 'Upload failed');
             }
     
             const reader = response.body.getReader();
-            let receivedLength = 0;
+            // let receivedLength = 0;
     
             while (true) {
                 const { done, value } = await reader.read();

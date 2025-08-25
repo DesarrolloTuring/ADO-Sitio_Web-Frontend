@@ -144,15 +144,15 @@ export const SyncProvider = ({ children }) => {
       }
 
       // Obtener el content-type de la respuesta
-      const contentType = response.headers.get('content-type');
-      console.log("📨 Content-Type:", contentType);
+      // const contentType = response.headers.get('content-type');
+      // console.log("📨 Content-Type:", contentType);
 
       let result;
       let responseText;
       try {
         // Primero obtener el texto de la respuesta
         responseText = await response.text();
-        console.log("📨 Response text:", responseText);
+        // console.log("📨 Response text:", responseText);
         
         // Verificar si la respuesta es HTML (error del servidor)
         if (responseText.trim().startsWith('<')) {
@@ -164,10 +164,9 @@ export const SyncProvider = ({ children }) => {
         
         // Intentar parsear como JSON
         result = JSON.parse(responseText);
-        console.log("📨 Parsed result:", result);
+        // console.log("📨 Parsed result:", result);
       } catch (parseError) {
         console.error("❌ Error parsing JSON:", parseError);
-        console.error("❌ Response text was:", responseText?.substring(0, 500));
         return { 
           error: `Error de formato en la respuesta del servidor. Contacte al administrador del sistema.` 
         };
