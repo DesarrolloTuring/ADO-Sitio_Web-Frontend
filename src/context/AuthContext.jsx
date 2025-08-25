@@ -71,7 +71,7 @@ export const AuthProvider = ({ children }) => {
       });
       
       if (!response.ok) {
-        console.error("Error en logout:", response?.status, response?.statusText);
+        console.error("Error en logout");
         window.location.href = '/sitioweb/login';
       }
       // ✅ Si response.ok, la redirección la maneja el backend (res.redirect)

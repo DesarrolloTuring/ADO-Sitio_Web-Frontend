@@ -667,7 +667,7 @@ const ExecuteProcess = () => {
                 if (anios.length > 0) {
                     setYear(anios[0].id);
                 }
-                console.log("✅ Años cargados:", anios.length);
+                // console.log("✅ Años cargados:", anios.length);
             }
 
             // Procesar procesos
@@ -677,7 +677,7 @@ const ExecuteProcess = () => {
             } else {
                 const procesos = procesosRes || [];
                 setProcess(procesos);
-                console.log("✅ Procesos cargados:", procesos.length);
+                // console.log("✅ Procesos cargados:", procesos.length);
                 
                 // Si hay procesos, cargar datos del primero
                 if (procesos.length > 0) {
@@ -704,7 +704,7 @@ const ExecuteProcess = () => {
                                 const firstTable = tablas[0];
                                 
                                 // Cargar dimensiones para la primera tabla
-                                console.log("📊 Cargando dimensiones iniciales para tabla:", firstTable.description);
+                                // console.log("📊 Cargando dimensiones iniciales para tabla:", firstTable.description);
                                 loadingCache.current.dimensions.add(firstTable.id);
                                 
                                 try {
@@ -712,17 +712,13 @@ const ExecuteProcess = () => {
                                     if (!dimensiones?.error) {
                                         const dims = dimensiones || [];
                                         setDimensions(dims);
-                                        // Remover la selección automática de la primera dimensión en la inicialización
-                                        // if (dims.length > 0) {
-                                        //     setSelectedDimension(dims[0]);
-                                        // }
-                                        console.log("✅ Dimensiones iniciales cargadas:", dims.length);
+                                        // console.log("✅ Dimensiones iniciales cargadas:", dims.length);
                                     }
                                 } catch (error) {
                                     console.error("Error cargando dimensiones iniciales:", error);
                                 }
                             }
-                            console.log("✅ Tablas cargadas:", tablas.length);
+                            // console.log("✅ Tablas cargadas:", tablas.length);
                         }
                         
                         // Procesar tipos
@@ -733,7 +729,7 @@ const ExecuteProcess = () => {
                             setLoadOptions(tiposRes.tiposCarga || []);
                             if (tiposRes.tipos?.length > 0) setExtractionType(tiposRes.tipos[0]);
                             if (tiposRes.tiposCarga?.length > 0) setLoadType(tiposRes.tiposCarga[0]);
-                            console.log("✅ Tipos cargados - Extracción:", tiposRes.tipos?.length, "Carga:", tiposRes.tiposCarga?.length);
+                            // console.log("✅ Tipos cargados - Extracción:", tiposRes.tipos?.length, "Carga:", tiposRes.tiposCarga?.length);
                         }
                         
                     } catch (error) {
@@ -874,7 +870,7 @@ const ExecuteProcess = () => {
         try {
             const filtros = await getFiltrosDimensiones(dimensionName);
             if (filtros?.error) {
-                console.error("Error cargando filtros:", filtros.error);
+                console.error("Error cargando filtros");
                 handleError(filtros, "Error al cargar filtros");
                 
                 // Si es para una dimensión específica, limpiar solo esa
@@ -900,7 +896,7 @@ const ExecuteProcess = () => {
                     setDimensionFilters(filters);
                 }
                 
-                console.log("✅ Filtros cargados:", filters.length);
+                // console.log("✅ Filtros cargados:", filters.length);
             }
         } catch (error) {
             console.error("Error en loadFilters:", error);
@@ -926,7 +922,7 @@ const ExecuteProcess = () => {
         if (selectedId) {
             const selected = process.find(proc => proc.id.toString() === selectedId.toString());
             if (selected && selected.id !== selectedProcess?.id) {
-                console.log("🔄 Cambiando proceso a:", selected.description);
+                // console.log("🔄 Cambiando proceso a:", selected.description);
                 
                 setSelectedProcess(selected);
                 setSelectedTables([]); // Limpiar tablas múltiples

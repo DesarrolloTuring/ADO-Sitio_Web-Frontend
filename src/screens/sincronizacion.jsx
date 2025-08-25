@@ -100,13 +100,12 @@ const Sincronizacion = () => {
             setYears(data.anios || []);
 
             // ✨ MODIFICADO: No establecer valores por defecto ya que todos son opcionales
-            // Los usuarios pueden seleccionar los filtros que necesiten
-            console.log('📋 Filtros cargados - todos opcionales:', {
-                años: data.anios?.length || 0,
-                negocios: data.negociosDetalle?.length || 0,
-                lineasFinancieras: data.lineasFinancieras?.length || 0,
-                indicadores: data.indicadores?.length || 0
-            });
+            // console.log('📋 Filtros cargados - todos opcionales:', {
+            //     años: data.anios?.length || 0,
+            //     negocios: data.negociosDetalle?.length || 0,
+            //     lineasFinancieras: data.lineasFinancieras?.length || 0,
+            //     indicadores: data.indicadores?.length || 0
+            // });
 
         } catch (error) {
             console.error('Error al cargar los filtros:', error);
@@ -123,7 +122,7 @@ const Sincronizacion = () => {
                 if (data.error) {
                     throw new Error(data.error);
                 }
-                console.log('Tipo de tablas:', data);
+                // console.log('Tipo de tablas:', data);
                 setTypeTables(data);
                 
                 // Cargar el primer tipo de tabla por defecto
@@ -146,7 +145,7 @@ const Sincronizacion = () => {
         // Solo ejecutar si no es la carga inicial (ya se manejó en cargarPrimerTipoTabla)
         if (!initialLoadComplete) return;
         
-        console.log('selectedTableType:', selectedTableType);
+        // console.log('selectedTableType:', selectedTableType);
         if (selectedTableType && selectedTableType.id === 310 && selectionType === "custom") {
             cargarFiltrosYDefaults();
         }
@@ -326,7 +325,7 @@ const Sincronizacion = () => {
                     throw new Error(data.error);
                 }
 
-                console.log(`Tablas obtenidas para el tipo ${selectedType.descripcion}:`, data);
+                // console.log(`Tablas obtenidas para el tipo ${selectedType.descripcion}:`, data);
                 setListTables(data); // Guardar las tablas obtenidas en listTables
             } catch (error) {
                 console.error('Error al cargar las tablas:', error);
