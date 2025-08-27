@@ -4,7 +4,6 @@ import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";
 import LoadingSpinner from "../components/loading";
-import "../css/adminPermisos.css";
 import {
   FiUsers,
   FiShield,

@@ -1,5 +1,3 @@
-import '../css/editorDeRegistros.css';
-import '../css/generalModulos.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import React, { useState } from 'react';

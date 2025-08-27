@@ -1,12 +1,3 @@
-* {
-  -webkit-box-sizing: border-box;
-          box-sizing: border-box;
-}
-
-body {
-  padding: 0;
-  margin: 0;
-}
 /* agrega estos estilos a .btn-inicio bgGradient="linear(to-l, #CA0A46, purple.700)"
           color="white"
           colorScheme="red"

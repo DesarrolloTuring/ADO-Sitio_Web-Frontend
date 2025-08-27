@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import '../css/generalModulos.css';
-import '../css/sincronizacion.css';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import { obtenerFiltros, obtenerTipoTablas, obtenerTablas } from '../api/sincronizacion';

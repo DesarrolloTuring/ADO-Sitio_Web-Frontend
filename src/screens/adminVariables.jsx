@@ -1,5 +1,3 @@
-import '../css/adminVariables.css';
-import '../css/generalModulos.css';
 import React from 'react';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";

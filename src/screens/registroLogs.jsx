@@ -8,8 +8,6 @@ import {
   FiDownload,
   FiRefreshCw,
 } from "react-icons/fi";
-import "../css/registroLogs.css";
-import "../css/generalModulos.css";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";

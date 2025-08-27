@@ -28,6 +28,11 @@
   transition: margin-left 0.3s ease-in-out; /* Transición suave */
 }
 
+.main-content h1{
+  font-size: 18px;
+  /* color: #4a526f; */
+}
+
 /* Main content cuando el sidebar está colapsado */
 /* Usar un selector más específico que se active cuando el body tenga una clase especial */
 .sidebar-collapsed .main-content,
