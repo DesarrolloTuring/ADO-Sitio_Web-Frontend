@@ -9,8 +9,6 @@ import {
   FiFilter,
   FiRefreshCw,
 } from "react-icons/fi";
-import "../css/administradorCatalogos.css";
-import "../css/generalModulos.css";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";

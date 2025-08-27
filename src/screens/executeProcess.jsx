@@ -5,8 +5,6 @@ import Sidebar from "../components/sidebar";
 import { getJobs, getTablasExtraccion, getDimensiones, getFiltrosDimensiones, getAnios, getTipoExtraccionYCarga } from "../api/process";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from '../components/modalProgress';
-import "../css/executeProcess.css";
-import '../css/generalModulos.css';
 import '../css/modal.css';
 import { useProcess, PROCESS_MESSAGES } from '../hooks/contextProcess';
 import LoadingSpinner from '../components/loading';
