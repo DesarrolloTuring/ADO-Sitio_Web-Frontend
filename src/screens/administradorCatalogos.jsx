@@ -36,6 +36,7 @@ const AdministradorCatalogos = () => {
   const [metadatos, setMetadatos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchColumn, setSearchColumn] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
   const [editingRecord, setEditingRecord] = useState(null);
@@ -175,6 +176,7 @@ const AdministradorCatalogos = () => {
         const response = await obtenerCatalogos({
           nombreTabla,
           busqueda: searchTerm,
+          columna: searchColumn,
           estado: 'Activo',
           limit: pagination.limit,
           offset: (pagination.page - 1) * pagination.limit
@@ -395,19 +397,6 @@ const AdministradorCatalogos = () => {
                     ))}
                   </select>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Buscar
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Buscar en registros..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
-                  />
-                </div>
               </div>
             </Card>
 
@@ -417,19 +406,35 @@ const AdministradorCatalogos = () => {
               subtitle="Administre los registros del catálogo seleccionado"
               icon={FiDatabase}
             >
-              {/* Search and Add */}
+              {/* Filtro de columna y búsqueda */}
               <div className="flex justify-between items-center mb-6">
-                <div className="relative flex-1 max-w-md">
-                  <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Buscar registros..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
-                  />
+                <div className="flex items-center gap-2 flex-1 max-w-md">
+                  {/* Selector de columna para búsqueda */}
+                  <select
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 min-w-[120px]"
+                    value={searchColumn}
+                    onChange={e => setSearchColumn(e.target.value)}
+                    disabled={metadatos.length === 0}
+                  >
+                    <option value="">Todas las columnas</option>
+                    {metadatos.map(col => (
+                      <option key={col.nombre} value={col.nombre}>
+                        {col.nombre.replace(/^(SK_|DX_|DN_|KN_)/, '').replace(/Dsc$/, '')}
+                      </option>
+                    ))}
+                  </select>
+                  {/* Input de búsqueda */}
+                  <div className="relative flex-1">
+                    <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Buscar registros..."
+                      value={searchTerm}
+                      onChange={e => setSearchTerm(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                    />
+                  </div>
                 </div>
-
                 <button
                   onClick={handleAddRecord}
                   className="ml-4 flex items-center gap-2 px-4 py-2 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
