@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiDatabase,
@@ -7,8 +7,8 @@ import {
   FiEdit3,
   FiTrash2,
   FiFilter,
-  FiChevronLeft,
-  FiChevronRight,
+  FiChevronDown,
+  FiX,
 } from "react-icons/fi";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
@@ -63,6 +63,9 @@ const AdministradorCatalogos = () => {
     trigger: false,
   });
 
+  // Ref para el input de búsqueda
+  const searchInputRef = useRef(null);
+
   // Card component similar to other modules
   const Card = (
     { children, className = "", icon: Icon, title, subtitle } // eslint-disable-line react/prop-types
@@ -96,6 +99,11 @@ const AdministradorCatalogos = () => {
         if (response && !response.error && response.tipos) {
           console.log("Tipos de tabla obtenidos:", response.tipos);
           setTiposCatalogo(response.tipos);
+
+          // Seleccionar la primera opción por defecto
+          if (response.tipos.length > 0) {
+            setTipoTabla(response.tipos[0].id);
+          }
         } else {
           console.error("Error: respuesta sin tipos:", response);
           setModalMessage(response?.error || "Error al cargar tipos de tabla");
@@ -136,6 +144,11 @@ const AdministradorCatalogos = () => {
             estatus: catalogo.estatus,
           }));
           setTablasDisponibles(tablasFormateadas);
+
+          // Seleccionar la primera tabla por defecto
+          if (tablasFormateadas.length > 0) {
+            setNombreTabla(tablasFormateadas[0].nombre);
+          }
         } else {
           console.error(
             "Error en respuesta:",
@@ -156,10 +169,79 @@ const AdministradorCatalogos = () => {
     cargarTablas();
   }, [tipoTabla]);
 
-  // Debug para monitorear cambios en deleteConfirmation
-  useEffect(() => {
-  // ...existing code...
-  }, [deleteConfirmation]);
+  // Filtrar registros localmente - optimizado con useMemo
+  const catalogosFiltrados = useMemo(() => {
+    if (!catalogos.length) {
+      return [];
+    }
+
+    let filtrados = catalogos;
+
+    // Verificar si la tabla tiene columna de estatus
+    const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
+
+    // Filtrar registros inactivos solo si la tabla tiene columna de estatus
+    if (tieneColumnaEstatus) {
+      filtrados = filtrados.filter((record) => {
+        const estatus = record.DN_ESTATUS_CODIGO;
+        return estatus === 1 || estatus === true;
+      });
+    }
+
+    // Filtrar por término de búsqueda
+    if (searchTerm.trim()) {
+      if (searchColumn) {
+        // Filtrar por columna específica
+        filtrados = catalogos.filter((record) => {
+          const valor = record[searchColumn];
+          if (valor === null || valor === undefined) return false;
+
+          // Convertir a string para búsqueda
+          const valorString = String(valor).toLowerCase();
+          const terminoBusqueda = searchTerm.toLowerCase();
+
+          return valorString.includes(terminoBusqueda);
+        });
+      } else {
+        // Filtrar por todas las columnas disponibles
+        filtrados = catalogos.filter((record) => {
+          return Object.keys(record).some((key) => {
+            const valor = record[key];
+            if (valor === null || valor === undefined) return false;
+
+            const valorString = String(valor).toLowerCase();
+            const terminoBusqueda = searchTerm.toLowerCase();
+
+            return valorString.includes(terminoBusqueda);
+          });
+        });
+      }
+    }
+
+    return filtrados;
+  }, [catalogos, searchTerm, searchColumn, metadatos]); // Agregada dependencia de metadatos
+
+  // Opciones del selector de columnas - memoizado para evitar re-renders
+  const columnOptions = useMemo(() => {
+    return metadatos.map((col) => ({
+      value: col.nombre,
+      label: col.nombre.startsWith("SK_")
+        ? "ID"
+        : col.nombre.replace(/^(DX_|DN_|KN_)/, "")
+    }));
+  }, [metadatos]);
+
+  // Headers de la tabla - memoizados para evitar re-renders
+  const tableHeaders = useMemo(() => {
+    return metadatos.map((columna) => ({
+      key: columna.nombre,
+      label: columna.nombre.startsWith("SK_")
+        ? "ID"
+        : columna.nombre.replace(/^(DX_|DN_|KN_)/, ""),
+      nombre: columna.nombre,
+      tipo: columna.tipo
+    }));
+  }, [metadatos]);
 
   // Función para cargar datos de la tabla
   const cargarDatos = useCallback(async () => {
@@ -175,8 +257,8 @@ const AdministradorCatalogos = () => {
       const options = {
         page: pagination.page,
         limit: pagination.limit,
-        searchTerm: searchTerm,
-        searchColumn: searchColumn,
+        // searchTerm: searchTerm, // Removido - ahora se filtra localmente
+        // searchColumn: searchColumn, // Removido - ahora se filtra localmente
       };
 
       const response = await obtenerDatosTabla(nombreTabla, options);
@@ -203,8 +285,6 @@ const AdministradorCatalogos = () => {
     nombreTabla,
     pagination.page,
     pagination.limit,
-    searchTerm,
-    searchColumn,
   ]);
 
   // Cargar tablas disponibles cuando cambia el tipo
@@ -238,10 +318,34 @@ const AdministradorCatalogos = () => {
     cargarTablas();
   }, [tipoTabla]);
 
-  // Cargar datos cuando cambian los parámetros de búsqueda o paginación
+  // Resetear búsqueda cuando cambia la tabla
   useEffect(() => {
-    cargarDatos();
-  }, [cargarDatos]);
+    setSearchTerm("");
+    setSearchColumn("");
+  }, [nombreTabla]);
+
+  // Mantener foco en el input de búsqueda durante la escritura
+  useEffect(() => {
+    if (searchInputRef.current && searchTerm && document.activeElement !== searchInputRef.current) {
+      // Solo restaurar foco si el input existe, hay texto, y no tiene foco actualmente
+      const timeoutId = setTimeout(() => {
+        if (searchInputRef.current && searchTerm) {
+          searchInputRef.current.focus();
+          // Mantener la posición del cursor al final
+          searchInputRef.current.setSelectionRange(searchTerm.length, searchTerm.length);
+        }
+      }, 10);
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [searchTerm]);
+
+  // Cargar datos cuando cambia la tabla
+  useEffect(() => {
+    if (nombreTabla) {
+      cargarDatos();
+    }
+  }, [nombreTabla, cargarDatos]);
   useEffect(() => {
     const cargarMetadatos = async () => {
       if (!nombreTabla) {
@@ -269,6 +373,11 @@ const AdministradorCatalogos = () => {
   }, [nombreTabla]);
 
   const handleAddRecord = () => {
+    if (!nombreTabla) {
+      setModalMessage("Debes seleccionar una tabla antes de agregar un registro.");
+      return;
+    }
+
     // Crear un objeto vacío con todas las columnas de la tabla
     const initialData = {};
     metadatos.forEach((col) => {
@@ -346,11 +455,11 @@ const AdministradorCatalogos = () => {
         recordId: recordId,
         message: "¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer.",
         type: "warning",
-        textBtn1: "Cancelar",
-        textBtn2: "Eliminar",
-        btn1: handleCancelDelete,
-        btn2: () => handleConfirmDelete(recordId, record),
-        colorBtn2: "red",
+        textBtn1: "Eliminar",
+        textBtn2: "Cancelar",
+        btn1: () => handleConfirmDelete(recordId),
+        btn2: handleCancelDelete,
+        colorBtn2: "#6b7280",
       };
       setDeleteConfirmation(newDeleteConfirmation);
     } catch (error) {
@@ -358,7 +467,7 @@ const AdministradorCatalogos = () => {
     }
   };
 
-  const handleConfirmDelete = async (recordId, record) => {
+  const handleConfirmDelete = async (recordId) => {
     try {
       if (!recordId) {
         setModalMessage("Error: No se pudo obtener el ID del registro para eliminar");
@@ -416,6 +525,22 @@ const AdministradorCatalogos = () => {
     }
 
     try {
+      // Preparar los datos para guardar
+      let datosParaGuardar = { ...formData };
+
+      // Verificar si la tabla tiene columna de estatus
+      const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
+
+      // Asegurar que DN_ESTATUS_CODIGO siempre sea activo para nuevos registros solo si la columna existe
+      if (!editingRecord && tieneColumnaEstatus) {
+        datosParaGuardar.DN_ESTATUS_CODIGO = true;
+      }
+
+      // Para registros existentes, mantener el estatus activo si la columna existe
+      if (editingRecord && tieneColumnaEstatus) {
+        datosParaGuardar.DN_ESTATUS_CODIGO = true; // Mantener activo
+      }
+
       let response;
       if (editingRecord) {
         // Obtener el ID del registro en edición
@@ -425,9 +550,9 @@ const AdministradorCatalogos = () => {
           return;
         }
         const recordId = editingRecord[idColumn.nombre];
-        response = await actualizarRegistro(nombreTabla, recordId, formData);
+        response = await actualizarRegistro(nombreTabla, recordId, datosParaGuardar);
       } else {
-        response = await crearRegistro(nombreTabla, formData);
+        response = await crearRegistro(nombreTabla, datosParaGuardar);
       }
 
       if (response.success) {
@@ -483,31 +608,10 @@ const AdministradorCatalogos = () => {
       return null;
     }
 
-    // Campo especial para estatus
+    // Campo especial para estatus - OCULTO para usuarios normales
     if (columna.nombre === "DN_ESTATUS_CODIGO") {
-      return (
-        <div key={columna.nombre}>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            {nombreAmigable}
-          </label>
-          <select
-            value={valor === true || valor === 1 ? true : false}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                [columna.nombre]: e.target.value === "true",
-              })
-            }
-            className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-              isReadOnly ? "bg-gray-100 cursor-not-allowed" : ""
-            }`}
-            disabled={isReadOnly}
-          >
-            <option value={true}>Activo</option>
-            <option value={false}>Inactivo</option>
-          </select>
-        </div>
-      );
+      // No mostrar el campo de estatus en el formulario
+      return null;
     }
 
     // Campos de texto
@@ -531,7 +635,7 @@ const AdministradorCatalogos = () => {
               })
             }
             className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-              isReadOnly ? "bg-gray-100 cursor-not-allowed" : ""
+              isReadOnly ? "text-gray-500 bg-gray-100 cursor-not-allowed" : ""
             }`}
             placeholder={`Ingrese ${nombreAmigable.toLowerCase()}`}
             maxLength={columna.longitudMaxima || undefined}
@@ -688,44 +792,52 @@ const AdministradorCatalogos = () => {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Tipo de tabla
                   </label>
-                  <select
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
-                    value={tipoTabla}
-                    onChange={(e) => setTipoTabla(e.target.value)}
-                  >
-                    <option value="">Seleccionar tipo</option>
-                    {tiposCatalogo.map((tipo) => (
-                      <option key={tipo.id} value={tipo.id}>
-                        {tipo.descripcion}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
+                      value={tipoTabla}
+                      onChange={(e) => setTipoTabla(e.target.value)}
+                    >
+                      <option value="" disabled>Seleccionar tipo</option>
+                      {tiposCatalogo.map((tipo) => (
+                        <option key={tipo.id} value={tipo.id}>
+                          {tipo.descripcion}
+                        </option>
+                      ))}
+                    </select>
+                    <FiDatabase className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Tabla
                   </label>
-                  <select
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
-                    value={nombreTabla}
-                    onChange={(e) => setNombreTabla(e.target.value)}
-                    disabled={!tipoTabla || tablasDisponibles.length === 0}
-                  >
-                    <option value="">Seleccionar tabla</option>
-                    {tablasDisponibles.map((tabla) => (
-                      <option key={tabla.nombre} value={tabla.nombre}>
-                        {tabla.nombre}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
+                      value={nombreTabla}
+                      onChange={(e) => setNombreTabla(e.target.value)}
+                      disabled={!tipoTabla || tablasDisponibles.length === 0}
+                    >
+                      <option value="" disabled>Seleccionar tabla</option>
+                      {tablasDisponibles.map((tabla) => (
+                        <option key={tabla.nombre} value={tabla.nombre}>
+                          {tabla.nombre}
+                        </option>
+                      ))}
+                    </select>
+                    <FiDatabase className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  </div>
                 </div>
               </div>
             </Card>
 
             {/* Data Management Card */}
             <Card
-              title="Gestión de Registros"
+              title={`Gestión de Catálogos${nombreTabla ? `: ${nombreTabla}` : ''}`}
               subtitle="Administre los registros del catálogo seleccionado"
               icon={FiDatabase}
             >
@@ -733,36 +845,42 @@ const AdministradorCatalogos = () => {
               <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-2 flex-1 max-w-md">
                   {/* Selector de columna para búsqueda */}
-                  <select
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 min-w-[120px]"
-                    value={searchColumn}
-                    onChange={(e) => setSearchColumn(e.target.value)}
-                    disabled={metadatos.length === 0}
-                  >
-                    <option value="">Todas las columnas</option>
-                    {metadatos.map((col) => (
-                      <option key={col.nombre} value={col.nombre}>
-                        {col.nombre.startsWith("SK_")
-                          ? "ID"
-                          : col.nombre.replace(/^(DX_|DN_|KN_)/, "")}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      className="px-4 py-3 pl-10 pr-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer min-w-[120px] disabled:bg-gray-50 disabled:cursor-not-allowed"
+                      value={searchColumn}
+                      onChange={(e) => setSearchColumn(e.target.value)}
+                      disabled={metadatos.length === 0}
+                    >
+                      <option value="" disabled>Buscar por columna</option>
+                      {columnOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  </div>
                   {/* Input de búsqueda */}
                   <div className="relative flex-1">
                     <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
+                      ref={searchInputRef}
                       type="text"
                       placeholder="Buscar registros..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                      autoComplete="off"
+                      autoFocus={false}
+                      spellCheck={false}
                     />
                   </div>
                 </div>
                 <button
                   onClick={handleAddRecord}
-                  className="ml-4 flex items-center gap-2 px-4 py-2 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
+                  className="ml-4 flex items-center gap-2 px-4 py-3 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
                 >
                   <FiPlus className="w-4 h-4" />
                   Agregar Registro
@@ -775,14 +893,12 @@ const AdministradorCatalogos = () => {
                   <table className="w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50 sticky top-0">
                       <tr>
-                        {metadatos.map((columna) => (
+                        {tableHeaders.map((header) => (
                           <th
-                            key={columna.nombre}
+                            key={header.key}
                             className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
                           >
-                            {columna.nombre.startsWith("SK_")
-                              ? "ID"
-                              : columna.nombre.replace(/^(DX_|DN_|KN_)/, "")}
+                            {header.label}
                           </th>
                         ))}
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -794,7 +910,7 @@ const AdministradorCatalogos = () => {
                       {loading ? (
                         <tr>
                           <td
-                            colSpan={metadatos.length + 1}
+                            colSpan={tableHeaders.length + 1}
                             className="px-6 py-8 text-center"
                           >
                             <div className="flex items-center justify-center">
@@ -808,50 +924,59 @@ const AdministradorCatalogos = () => {
                       ) : !nombreTabla ? (
                         <tr>
                           <td
-                            colSpan={metadatos.length + 1}
+                            colSpan={tableHeaders.length + 1}
                             className="px-6 py-8 text-center text-gray-500"
                           >
                             Seleccione una tabla para ver los registros
                           </td>
                         </tr>
-                      ) : catalogos.length === 0 ? (
+                      ) : catalogosFiltrados.length === 0 && !searchTerm.trim() ? (
                         <tr>
                           <td
-                            colSpan={metadatos.length + 1}
+                            colSpan={tableHeaders.length + 1}
                             className="px-6 py-8 text-center text-gray-500"
                           >
                             No hay registros disponibles
                           </td>
                         </tr>
+                      ) : catalogosFiltrados.length === 0 && searchTerm.trim() ? (
+                        <tr>
+                          <td
+                            colSpan={tableHeaders.length + 1}
+                            className="px-6 py-8 text-center text-gray-500"
+                          >
+                            {`No se encontraron registros que coincidan con "${searchTerm}"${searchColumn ? ` en la columna ${searchColumn.startsWith("SK_") ? "ID" : searchColumn.replace(/^(DX_|DN_|KN_)/, "")}` : ""}`}
+                          </td>
+                        </tr>
                       ) : (
-                        catalogos.map((record, index) => (
+                        catalogosFiltrados.map((record, index) => (
                           <motion.tr
-                            key={record[metadatos[0]?.nombre] || index}
+                            key={record[tableHeaders[0]?.key] || index}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             className="hover:bg-gray-50 transition-colors duration-200"
                           >
-                            {metadatos.map((columna) => (
+                            {tableHeaders.map((header) => (
                               <td
-                                key={columna.nombre}
+                                key={header.key}
                                 className="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
                               >
-                                {columna.nombre === "DN_ESTATUS_CODIGO" ? (
+                                {header.nombre === "DN_ESTATUS_CODIGO" ? (
                                   <span
                                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                      record[columna.nombre] === true ||
-                                      record[columna.nombre] === 1
+                                      record[header.nombre] === true ||
+                                      record[header.nombre] === 1
                                         ? "bg-green-100 text-green-800"
                                         : "bg-red-100 text-red-800"
                                     }`}
                                   >
-                                    {record[columna.nombre] === true ||
-                                    record[columna.nombre] === 1
+                                    {record[header.nombre] === true ||
+                                    record[header.nombre] === 1
                                       ? "Activo"
                                       : "Inactivo"}
                                   </span>
                                 ) : (
-                                  record[columna.nombre]
+                                  record[header.nombre]
                                 )}
                               </td>
                             ))}
@@ -881,87 +1006,107 @@ const AdministradorCatalogos = () => {
                 </div>
               </div>
             </Card>
-
-            {/* Modal para agregar/editar */}
-            <AnimatePresence>
-              {modalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className="bg-white rounded-xl shadow-xl max-w-2xl w-full mx-4 p-6 max-h-[90vh] overflow-hidden flex flex-col"
-                  >
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                      {editingRecord
-                        ? `Editar Registro - ${nombreTabla}`
-                        : `Agregar Registro - ${nombreTabla}`}
-                    </h3>
-
-                    <div className="flex-1 overflow-y-auto">
-                      <div className="space-y-4 pr-2">
-                        {metadatos.length > 0 ? (
-                          metadatos.map((columna) =>
-                            renderCampoDinamico(columna)
-                          )
-                        ) : (
-                          <div className="text-center text-gray-500 py-8">
-                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600 mx-auto mb-2"></div>
-                            <p>Cargando estructura de la tabla...</p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
-                      <button
-                        onClick={() => setModalOpen(false)}
-                        className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors duration-200"
-                        disabled={metadatos.length === 0}
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        onClick={() => handleSaveRecord()}
-                        disabled={metadatos.length === 0}
-                        className="px-4 py-2 bg-purple-700 text-white rounded-lg hover:bg-purple-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200"
-                      >
-                        {editingRecord ? "Actualizar" : "Agregar"}
-                      </button>
-                    </div>
-                  </motion.div>
-                </div>
-              )}
-            </AnimatePresence>
-
-            {/* Modal de mensaje */}
-            <ModalMessage
-              isOpen={deleteConfirmation.show || !!modalMessage}
-              onClose={() => {
-                if (deleteConfirmation.show) {
-                  handleCancelDelete();
-                } else {
-                  setModalMessage("");
-                }
-              }}
-              message={deleteConfirmation.show ? deleteConfirmation.message : modalMessage}
-              type={deleteConfirmation.show ? deleteConfirmation.type : "info"}
-              textBtn1={deleteConfirmation.show ? deleteConfirmation.textBtn1 : "Aceptar"}
-              textBtn2={deleteConfirmation.show ? deleteConfirmation.textBtn2 : undefined}
-              btn1={() => {
-                if (deleteConfirmation.show) {
-                  deleteConfirmation.btn1();
-                } else {
-                  setModalMessage("");
-                }
-              }}
-              btn2={deleteConfirmation.show ? () => {
-                deleteConfirmation.btn2();
-              } : undefined}
-            />
           </div>
         </main>
       </div>
+
+      {/* Modales fuera de la estructura principal */}
+      {/* Modal para agregar/editar */}
+      <AnimatePresence>
+        {modalOpen && (
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center modal-backdrop"
+            style={{
+              backdropFilter: 'blur(4px)',
+              WebkitBackdropFilter: 'blur(4px)',
+              zIndex: 10001
+            }}
+            onClick={() => setModalOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="bg-white rounded-xl shadow-xl max-w-2xl w-full mx-4 p-6 max-h-[90vh] overflow-hidden flex flex-col"
+              style={{ zIndex: 10002 }}
+              onClick={(e) => e.stopPropagation()} // Prevenir que el click en el modal cierre el modal
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {editingRecord
+                    ? `Editar Registro - ${nombreTabla}`
+                    : `Agregar Registro - ${nombreTabla}`}
+                </h3>
+                <button
+                  onClick={() => setModalOpen(false)}
+                  className="p-1 hover:bg-gray-100 rounded-md transition-colors duration-200"
+                >
+                  <FiX className="w-5 h-5 text-gray-500" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                <div className="space-y-4 pr-2">
+                  {metadatos.length > 0 ? (
+                    metadatos.map((columna) =>
+                      renderCampoDinamico(columna)
+                    )
+                  ) : (
+                    <div className="text-center text-gray-500 py-8">
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600 mx-auto mb-2"></div>
+                      <p>Cargando estructura de la tabla...</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-6 pt-4 border-t border-gray-200">
+                <button
+                  onClick={() => handleSaveRecord()}
+                  disabled={metadatos.length === 0}
+                  className="flex-1 px-4 py-2 bg-purple-700 text-white rounded-lg hover:bg-purple-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200"
+                >
+                  {editingRecord ? "Actualizar" : "Agregar"}
+                </button>
+                <button
+                  onClick={() => setModalOpen(false)}
+                  className="flex-1 px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors duration-200"
+                  disabled={metadatos.length === 0}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal de mensaje */}
+      <ModalMessage
+        isOpen={deleteConfirmation.show || !!modalMessage}
+        onClose={() => {
+          if (deleteConfirmation.show) {
+            handleCancelDelete();
+          } else {
+            setModalMessage("");
+          }
+        }}
+        message={deleteConfirmation.show ? deleteConfirmation.message : modalMessage}
+        type={deleteConfirmation.show ? deleteConfirmation.type : "info"}
+        textBtn1={deleteConfirmation.show ? deleteConfirmation.textBtn1 : "Aceptar"}
+        textBtn2={deleteConfirmation.show ? deleteConfirmation.textBtn2 : undefined}
+        btn1={() => {
+          if (deleteConfirmation.show) {
+            deleteConfirmation.btn1();
+          } else {
+            setModalMessage("");
+          }
+        }}
+        btn2={deleteConfirmation.show ? () => {
+          deleteConfirmation.btn2();
+        } : undefined}
+        allowBackgroundClose={true}
+      />
     </div>
   );
 };
