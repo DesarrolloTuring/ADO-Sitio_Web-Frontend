@@ -1,13 +1,19 @@
 import { FiChevronDown } from 'react-icons/fi';
 
-const CustomSelect = ({ value, onChange, options, placeholder, disabled, icon: Icon }) => {
+const CustomSelect = ({ value, onChange, options, placeholder, disabled, icon: Icon, size = "medium" }) => {
+    const sizeClasses = {
+        small: "h-9",
+        medium: "h-10",
+        large: "h-11"
+    };
+
     return (
         <div className="relative">
             <select
                 value={value}
                 onChange={onChange}
                 disabled={disabled}
-                className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-sm text-gray-900 disabled:bg-gray-50 disabled:cursor-not-allowed appearance-none"
+                className={`w-full px-4 ${sizeClasses[size]} pl-10 pr-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-sm text-gray-900 disabled:bg-gray-50 disabled:cursor-not-allowed appearance-none`}
             >
                 {placeholder && (
                     <option value="" disabled>

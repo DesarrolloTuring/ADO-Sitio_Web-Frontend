@@ -1,4 +1,3 @@
-import { FiMenu, FiHome } from "react-icons/fi";
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../css/sidebar.css';
 import { useSidebar } from '../hooks/sidebarContext';
@@ -6,15 +5,16 @@ import { useSync } from '../hooks/contextSync';
 import { useProcess } from '../hooks/contextProcess';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 import { useAuth } from '../context/AuthContext';
-import { BsCloudUpload, BsFileEarmarkText } from "react-icons/bs";
-import { GrCycle, GrDocument } from "react-icons/gr";
-import { BiNotepad } from "react-icons/bi";
-import { FiEdit3 } from "react-icons/fi";
-import { ImTable2 } from "react-icons/im";
-import { RiBriefcase4Line } from "react-icons/ri";
+import { 
+    Play, 
+    CloudUpload, 
+    Settings, 
+    Database, 
+    FileText, 
+    Shield
+} from "lucide-react";
 import logo from '/mobility_ado.png';
 import logo2 from '/logo2.png';
-import { User } from "lucide-react"
 
 const Sidebar = () => {
     const navigate = useNavigate();
@@ -46,7 +46,7 @@ const Sidebar = () => {
     const menuItems = [
         {
             pathString: '/executeStoreProcedure',
-            icon: GrCycle,
+            icon: Play,
             text: 'Ejecutar procesos',
             checkPathAgainst: '/executeStoreProcedure',
             // Usar el estado combinado de useSync que incluye el estado temporal
@@ -55,7 +55,7 @@ const Sidebar = () => {
         },
         {
             pathString: '/sincronizacion',
-            icon: BsCloudUpload,
+            icon: CloudUpload,
             text: 'Sincronización',
             checkPathAgainst: '/sincronizacion',
             // Bloquear solo durante procesos de extracción (correcto según reglas de negocio)
@@ -64,7 +64,7 @@ const Sidebar = () => {
         },
         {
             pathString: '/adminVariables',
-            icon: BsFileEarmarkText,
+            icon: Settings,
             text: 'Admin. variables',
             checkPathAgainst: '/adminVariables',
             // Bloquear solo durante procesos de extracción (correcto según reglas de negocio)
@@ -89,7 +89,7 @@ const Sidebar = () => {
         // },
         {
             pathString: '/administradorCatalogos',
-            icon: ImTable2,
+            icon: Database,
             text: 'Admin. catálogos',
             checkPathAgainst: '/administradorCatalogos',
             disabledCondition: ProcessInProgress,
@@ -97,14 +97,14 @@ const Sidebar = () => {
         },
         {
             pathString: '/registroLogs',
-            icon: BiNotepad,
+            icon: FileText,
             text: 'Logs',
             checkPathAgainst: '/registroLogs',
             requiredPermissions: ['Ver_Logs']
         },
         {
             pathString: '/adminPermisos',
-            icon: RiBriefcase4Line,
+            icon: Shield,
             text: 'Administración',
             checkPathAgainst: '/adminPermisos',
             requiredPermissions: ['Administración']

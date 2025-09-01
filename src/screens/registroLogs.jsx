@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
-import { FiActivity, FiSearch, FiFilter, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiChevronDown, FiUser } from "react-icons/fi";
+import { FiActivity, FiSearch, FiFilter, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiUser, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";
@@ -31,7 +31,18 @@ const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
     try {
         const date = new Date(dateString);
-        return date.toLocaleString('es-MX', {
+        
+        // Verificar si la fecha es válida
+        if (isNaN(date.getTime())) {
+            return 'Fecha inválida';
+        }
+        
+        // Crear fecha ajustando por la diferencia de zona horaria
+        // para mantener la hora tal como viene de la base de datos
+        const offsetMs = date.getTimezoneOffset() * 60 * 1000;
+        const adjustedDate = new Date(date.getTime() + offsetMs);
+        
+        return adjustedDate.toLocaleString('es-MX', {
             year: 'numeric',
             month: '2-digit',
             day: '2-digit',
@@ -53,7 +64,7 @@ const RegistroLogs = () => {
         page: 1,
         totalPages: 1,
         total: 0,
-        limit: 5
+        limit: 100
     });
     const [modalMessage, setModalMessage] = useState({ 
         isOpen: false, 
@@ -64,25 +75,21 @@ const RegistroLogs = () => {
     const [showExportConfirm, setShowExportConfirm] = useState(false);
 
     const [filters, setFilters] = useState({
-        fechaInicio: '',
-        fechaFin: '',
+    fechaInicio: new Date().toLocaleDateString('en-CA'),
+    fechaFin: new Date().toLocaleDateString('en-CA'),
         usuario: "",
         modulos: [], 
         estado: "todos",
+        limit: 100
     });
 
-    const modulos = {
-        'Ejecucion procesos': 'Ejecucion procesos',
-        'Sincronizacion': 'Sincronizacion', 
-        'Administración de Variables': 'Administración de Variables',
-        'Administracion': 'Administracion',
-    };
-    
     const modulosObject = {
-    'Ejecucion procesos': 'Ejecucion procesos',
-    'Sincronizacion': 'Sincronizacion', 
-    'Administración de Variables': 'Administración de Variables',
-    'Administracion': 'Administración',
+        'Ejecucion procesos': 'Ejecucion procesos',
+        'Sincronización': 'Sincronización', 
+        'Admin. Variables': 'Administración de Variables',
+        'Administración': 'Administración',
+        'Admin. Catalogos': 'Admin. Catalogos',
+        'Autenticación': 'Autenticación',
     };
 
     // Convertir a array para MultiSelect
@@ -159,7 +166,7 @@ const RegistroLogs = () => {
                 modulo: filters.modulos.length > 0 ? filters.modulos.join(',') : undefined,
                 tipo: logType, 
                 page, 
-                limit: pagination.limit 
+                limit: filters.limit 
             };
 
             // Convert date strings to ISO format if they exist
@@ -202,11 +209,11 @@ const RegistroLogs = () => {
         } finally {
             setLoading(false);
         }
-    }, [filters, pagination.limit]);
+    }, [filters]);
 
     useEffect(() => {
         fetchLogs(1);
-    }, [filters]);
+    }, [filters, fetchLogs]);
 
     const handleFilterChange = (field, value) => {
         setFilters((prev) => ({ ...prev, [field]: value }));
@@ -217,8 +224,12 @@ const RegistroLogs = () => {
         }
         if (field === 'estado') {
             setRecords([]);
-            setPagination({ page: 1, totalPages: 1, total: 0, limit: 5 });
+            setPagination({ page: 1, totalPages: 1, total: 0, limit: filters.limit });
             setDateValidationError('');
+        }
+        if (field === 'limit') {
+            setFilters(prev => ({ ...prev, limit: value }));
+            return;
         }
     };
 
@@ -285,6 +296,7 @@ const RegistroLogs = () => {
             usuario: "",
             modulos: [],
             estado: "todos",
+            limit: 100
         });
         setDateValidationError('');
     };
@@ -327,7 +339,7 @@ const RegistroLogs = () => {
 
                         <Card title="Filtros de Búsqueda" icon={FiFilter}>
                             <div className="flex flex-wrap items-end gap-4">
-                                <div className="min-w-[180px]">
+                                <div className="min-w-[180px] w-40">
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Estado
                                     </label>
@@ -344,7 +356,7 @@ const RegistroLogs = () => {
                                     />
                                 </div>
 
-                                <div className="min-w-[180px]">
+                                <div className="min-w-[180px] w-40">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Fecha Inicio
                                     </label>
@@ -352,7 +364,7 @@ const RegistroLogs = () => {
                                         type="date" 
                                         value={filters.fechaInicio} 
                                         onChange={(e) => handleFilterChange("fechaInicio", e.target.value)} 
-                                        className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm h-10 ${
+                                        className={`w-full px-4 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm h-10 ${
                                             dateValidationError 
                                                 ? 'border-red-300 focus:border-red-500' 
                                                 : 'border-gray-300 focus:border-indigo-500'
@@ -360,7 +372,7 @@ const RegistroLogs = () => {
                                     />
                                 </div>
 
-                                <div className="min-w-[180px]">
+                                <div className="min-w-[180px] w-40">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Fecha Fin
                                     </label>
@@ -376,7 +388,7 @@ const RegistroLogs = () => {
                                     />
                                 </div>
 
-                                <div className="min-w-[180px]">
+                                <div className="min-w-[180px] w-40">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Usuario
                                     </label>
@@ -392,7 +404,7 @@ const RegistroLogs = () => {
                                     </div>
                                 </div>
 
-                                <div className="min-w-[180px]">
+                                <div className="min-w-[180px] w-40">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Módulos
                                     </label>
@@ -408,9 +420,9 @@ const RegistroLogs = () => {
                                 <div className="min-w-[180px]">
                                     <button
                                         onClick={handleClearFilters}
-                                        className="flex items-center gap-2 px-4 py-2.5 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-400 transition-colors duration-200 h-10"
+                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-400 transition-colors duration-200 h-10"
                                     >
-                                        <FiX className="w-3 h-3" />
+                                        <FiX className="w-3 h-4" />
                                         Limpiar filtros
                                     </button>
                                 </div>
@@ -432,9 +444,9 @@ const RegistroLogs = () => {
                             icon={FiActivity}
                         >
                             <div className="overflow-hidden border border-gray-200 rounded-lg">
-                                <div className="overflow-x-auto">
+                                <div className="overflow-x-auto max-h-96 overflow-y-auto">
                                     <table className="w-full divide-y divide-gray-200">
-                                        <thead className="bg-gray-50">
+                                        <thead className="bg-gray-50 sticky top-0">
                                             <tr>
                                                 {currentColumns.map((col) => (
                                                     <th 
@@ -474,7 +486,7 @@ const RegistroLogs = () => {
                                                                 )
                                                             ) : col.key === 'DX_Modulo' || col.key === 'evento.DX_Modulo' ? (
                                                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                                                                    {modulos[getNestedValue(record, col.key)] || getNestedValue(record, col.key) || 'N/A'}
+                                                                    {modulosObject[getNestedValue(record, col.key)] || getNestedValue(record, col.key) || 'N/A'}
                                                                 </span>
                                                             ) : (
                                                                 String(getNestedValue(record, col.key) || 'N/A')
@@ -505,6 +517,20 @@ const RegistroLogs = () => {
                             {!loading && records.length > 0 && (
                                 <div className="flex justify-between items-center mt-6 pt-4 border-t border-gray-200">
                                     <div className="flex items-center gap-4">
+                                        <div className="flex items-center gap-2">
+                                            <label className="text-sm text-gray-600">Mostrar:</label>
+                                            <CustomSelect
+                                                value={filters.limit}
+                                                onChange={(e) => handleFilterChange('limit', parseInt(e.target.value))}
+                                                options={[
+                                                    { id: 50, descripcion: '50' },
+                                                    { id: 100, descripcion: '100' },
+                                                    { id: 200, descripcion: '200' }
+                                                ]}
+                                                icon={FiActivity}
+                                                size="small"
+                                            />
+                                        </div>
                                         <span className="text-sm text-gray-600">
                                             Página {pagination.page} de {pagination.totalPages}
                                         </span>
@@ -513,6 +539,13 @@ const RegistroLogs = () => {
                                         </span>
                                     </div>
                                     <div className="flex gap-2">
+                                        <button 
+                                            onClick={() => fetchLogs(1)} 
+                                            disabled={pagination.page <= 1 || loading} 
+                                            className="flex items-center gap-1 px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 h-10"
+                                        >
+                                            <FiChevronsLeft className="w-4 h-4" />
+                                        </button>
                                         <button 
                                             onClick={() => fetchLogs(pagination.page - 1)} 
                                             disabled={pagination.page <= 1 || loading} 
@@ -526,6 +559,13 @@ const RegistroLogs = () => {
                                             className="flex items-center gap-1 px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 h-10"
                                         >
                                             <FiChevronRight className="w-4 h-4" />
+                                        </button>
+                                        <button 
+                                            onClick={() => fetchLogs(pagination.totalPages)} 
+                                            disabled={pagination.page >= pagination.totalPages || loading} 
+                                            className="flex items-center gap-1 px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 h-10"
+                                        >
+                                            <FiChevronsRight className="w-4 h-4" />
                                         </button>
                                     </div>
                                 </div>

@@ -94,10 +94,10 @@ const AdministradorCatalogos = () => {
       try {
         console.log("Cargando tipos de tabla...");
         const response = await obtenerTiposTabla();
-        console.log("Respuesta de obtenerTiposTabla:", response);
+        // console.log("Respuesta de obtenerTiposTabla:", response);
 
         if (response && !response.error && response.tipos) {
-          console.log("Tipos de tabla obtenidos:", response.tipos);
+          // console.log("Tipos de tabla obtenidos:", response.tipos);
           setTiposCatalogo(response.tipos);
 
           // Seleccionar la primera opción por defecto
@@ -105,7 +105,7 @@ const AdministradorCatalogos = () => {
             setTipoTabla(response.tipos[0].id);
           }
         } else {
-          console.error("Error: respuesta sin tipos:", response);
+          // console.error("Error: respuesta sin tipos:", response);
           setModalMessage(response?.error || "Error al cargar tipos de tabla");
         }
       } catch (error) {
@@ -125,14 +125,14 @@ const AdministradorCatalogos = () => {
         return;
       }
 
-      console.log("Cargando catálogos para tipo:", tipoTabla);
+      // console.log("Cargando catálogos para tipo:", tipoTabla);
 
       try {
         setLoading(true);
 
         // Usar la nueva función de la API
         const data = await obtenerCatalogosPorTipo(tipoTabla);
-        console.log("Respuesta de obtenerCatalogosPorTipo:", data);
+        // console.log("Respuesta de obtenerCatalogosPorTipo:", data);
 
         let tablasFormateadas = [];
         if (data && !data.error && data.catalogos) {
@@ -355,12 +355,12 @@ const AdministradorCatalogos = () => {
 
       try {
         const response = await obtenerMetadatosTabla(nombreTabla);
-        console.log("Cargando metadatos para:", nombreTabla, ": ", response);
+        // console.log("Cargando metadatos para:", nombreTabla, ": ", response);
 
         if (response && response.success && response.metadatos) {
           setMetadatos(response.metadatos);
         } else {
-          console.error("Error en respuesta de metadatos:", response);
+          // console.error("Error en respuesta de metadatos:", response);
           setMetadatos([]);
         }
       } catch (error) {

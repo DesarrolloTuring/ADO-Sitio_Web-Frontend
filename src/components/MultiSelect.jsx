@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FiChevronDown } from 'react-icons/fi';
 
-const MultiSelect = ({ options = [], selectedValues = [], onChange, placeholder = 'Seleccionar', icon: Icon, disabled = false }) => {
+const MultiSelect = ({ options = [], selectedValues = [], onChange, placeholder = 'Seleccionar', icon: Icon, disabled = false, size = "medium" }) => {
     const [isOpen, setIsOpen] = useState(false);
     const selectRef = useRef(null);
+    const sizeClasses = {
+        small: "h-9",
+        medium: "h-10",
+        large: "h-11"
+    };
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -50,7 +55,7 @@ const MultiSelect = ({ options = [], selectedValues = [], onChange, placeholder 
                 type="button"
                 onClick={() => !disabled && setIsOpen(!isOpen)}
                 disabled={disabled}
-                className={`w-full px-4 py-3 ${Icon ? 'pl-10' : 'pl-4'} bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-left text-sm text-gray-900 disabled:bg-gray-50 disabled:cursor-not-allowed`}
+                className={`w-full px-4 ${sizeClasses[size]} ${Icon ? 'pl-10' : 'pl-4'} bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 text-left text-sm text-gray-900 disabled:bg-gray-50 disabled:cursor-not-allowed`}
             >
                 <span className="block truncate">{getSelectedText()}</span>
             </button>
