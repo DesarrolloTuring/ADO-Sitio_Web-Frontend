@@ -6,7 +6,10 @@
 # Node artifact files
 node_modules/
 dist/
+<<<<<<< HEAD
 .env
+=======
+>>>>>>> f64fe3a59ab916042a6ec8aa2ad16bd67fbd5647
 
 # Compiled Java class files
 *.class
@@ -49,5 +52,8 @@ Thumbs.db
 *.mov
 *.wmv
 
+<<<<<<< HEAD
 # vscode
 .vscode
+=======
+>>>>>>> f64fe3a59ab916042a6ec8aa2ad16bd67fbd5647
