@@ -1,0 +1,162 @@
+/* Header.css */
+
+/* Bloque principal del Header */
+.header {
+  background-color: #5f2167;
+  color: white;
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: fixed; /* Cambiar a fixed para que se mantenga en la parte superior */
+  top: 0; /* Fijar en la parte superior */
+  left: 240px; /* Dejar espacio para el sidebar expandido */
+  right: 0; /* Extender hasta el borde derecho */
+  height: 60px;
+  z-index: 999; /* Menor que el sidebar para que esté debajo */
+  transition: left 0.3s ease-in-out; /* Transición suave cuando cambie el sidebar */
+}
+
+/* Header cuando el sidebar está colapsado */
+.header.sidebar-collapsed {
+  left: 70px; /* Ajustar para el sidebar colapsado */
+}
+
+.unauthenticated-header {
+  background-color: #5f2167;
+  color: white;
+  padding: 0.5rem 1rem; /* Aumentado un poco el padding lateral */
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  position: fixed; /* Cambiar a fixed */
+  top: 0; /* Fijar en la parte superior */
+  left: 0; /* Sin sidebar, usar toda la pantalla */
+  right: 0;
+  height: 60px;
+  z-index: 999;
+}
+
+/* Sección izquierda del Header (iconos de home y sidebar) */
+.header__left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  /* overflow: hidden; */ /* Quitado a menos que sea estrictamente necesario para contenido interno de header__left */
+}
+
+.header__home {
+  display: flex;
+  align-items: center; /* Centra los iconos verticalmente */
+  gap: 1rem;
+}
+
+.header__icon {
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  stroke: currentColor; /* Hereda el color del texto (blanco) */
+  stroke-width: 2;
+  fill: none;
+  transition: transform 0.3s ease-in-out;
+}
+
+.header__icon.rotated {
+  transform: rotate(180deg);
+}
+
+/* Título del Header */
+.header__title {
+  font-weight: bold;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%); /* Centrado absoluto horizontal y vertical */
+  white-space: nowrap; 
+}
+
+/* Contenedor del logo y menú desplegable */
+.header__logo-wrapper {
+  position: relative; /* Ancla para el menú de logout posicionado absolutamente */
+  display: flex;
+  align-items: center;
+}
+
+
+/* Contenedor circular del logo */
+.header__logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; 
+  height: 38px;
+  border-radius: 50%;
+  /* border: 1.5px solid white;  */
+  cursor: pointer;
+  transition: background-color 0.2s ease; 
+}
+
+.header__logo-container:hover {
+  background-color: rgba(255, 255, 255, 0.1); 
+}
+
+/* Imagen del logo */
+.header__logo {
+  width: 28px; /* Ajustado para el nuevo tamaño del contenedor */
+  height: 28px;
+  object-fit: contain;
+}
+
+/* Estilos para el Menú de Logout */
+.header__logout-menu {
+  position: absolute;
+  top: calc(100% + 10px); 
+  right: -15px; 
+  background-color: white;
+  border-radius: 6px; 
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); 
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px) scale(0.95);
+  transform-origin: top right; 
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease; 
+  z-index: 1000; 
+  display: flex;
+  flex-direction: column;
+  padding: 8px; 
+  min-width: 200px; 
+  overflow: hidden; 
+}
+
+.header__logout-menu.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+/* Estilo para el email del usuario en el menú */
+.header__logout-menu span { 
+  white-space: nowrap; 
+  overflow: hidden;
+}
+
+/* Botón dentro del menú de logout */
+.header__logout-menu button {
+  display: block;
+  width: 100%;
+  padding: 5px; 
+  border: none;
+  background: none;
+  color: #d32f2f;
+  font-weight: 500; /* Ligeramente más bold */
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 4px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.header__logout-menu button:hover {
+  background-color: #ffebee; /* Fondo rojo muy claro al pasar el mouse */
+  color: #c62828; /* Rojo más oscuro al pasar el mouse */
+}

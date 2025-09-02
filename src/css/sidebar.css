@@ -1,0 +1,263 @@
+/* ====================================================== */
+/* Sidebar con diseño NobleUI mejorado                    */
+/* ====================================================== */
+
+/* --- Estructura Principal del Sidebar --- */
+
+.sidebar {
+    width: 240px;
+    border-right: 1px solid #e8ecef;
+    overflow-y: auto;
+    background: linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 1000;
+    color: #2c3e50;
+    font-weight: 500;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+}
+
+.sidebar-2 {
+    width: 70px;
+    border-right: 1px solid #e8ecef;
+    overflow-y: auto;
+    background: linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 1000;
+    color: #2c3e50;
+    padding-top: 2px;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+}
+
+/* Propiedad clave para que los tooltips se muestren fuera del contenedor */
+.sidebar,
+.sidebar-2 {
+    overflow: visible;
+}
+
+/* --- Elementos Internos del Sidebar --- */
+
+.sidebar-item-header {
+    padding: 10px 16px 0px 16px;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    transition: all 0.3s ease;
+    margin-bottom: 4px;
+    text-align: center;
+}
+
+/* Estilo para los items en modo expandido */
+.submenu-item {
+    padding: 12px 16px;
+    display: flex;
+    cursor: pointer;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    border-radius: 8px;
+    margin: 4px 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    color: black;
+}
+
+.submenu-item:hover {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    transform: translateX(2px);
+    box-shadow: 0 2px 8px rgba(95, 33, 103, 0.1);
+}
+
+.submenu-item .icon {
+    margin-right: 6px;
+    transition: all 0.3s ease;
+    font-size: 1.5rem;
+}
+
+.submenu-item:hover .icon {
+    color: #5F2167;
+    transform: scale(1.1);
+}
+
+/* Item activo mejorado */
+.submenu-item[style*="background-color: rgb(95, 33, 103)"] {
+    background: linear-gradient(135deg, #5F2167 0%, #7a2b7a 100%) !important;
+    color: white !important;
+    box-shadow: 0 4px 12px rgba(95, 33, 103, 0.3);
+    border: none;
+}
+
+/* --- Sidebar Colapsado con mejoras NobleUI --- */
+
+.submenu-item-2 {
+    padding: 12px 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-sizing: border-box;
+    min-height: 48px;
+    margin: 4px 8px;
+    border-radius: 8px;
+}
+
+.submenu-item-2:hover {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(95, 33, 103, 0.15);
+}
+
+.submenu-item-2.active {
+    background: linear-gradient(135deg, #5F2167 0%, #7a2b7a 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgba(95, 33, 103, 0.3);
+}
+
+.submenu-item-2.active svg {
+    color: white;
+}
+
+/* Tooltip mejorado con estilo NobleUI */
+.tooltip-text {
+    visibility: hidden;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition-delay: -1s;
+
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    
+    display: flex;
+    align-items: center;
+    
+    padding: 8px 12px;
+    white-space: nowrap;
+    z-index: 9999;
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    color: white;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border: none;
+}
+
+/* Flecha del tooltip */
+.tooltip-text::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 4px solid transparent;
+    border-right-color: #2c3e50;
+}
+
+.tooltip-text.active {
+    background: linear-gradient(135deg, #5F2167 0%, #7a2b7a 100%);
+}
+
+.tooltip-text.active::before {
+    border-right-color: #5F2167;
+}
+
+.tooltip-text.disabled {
+    background: linear-gradient(135deg, #6c757d 0%, #868e96 100%);
+    color: #dee2e6;
+}
+
+.tooltip-text.disabled::before {
+    border-right-color: #6c757d;
+}
+
+/* Muestra el tooltip mejorado */
+.submenu-item-2:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+    transition-delay: 0.2s;
+}
+
+/* Eliminamos los bordes anteriores ya que usamos el nuevo diseño */
+.submenu-item-2:hover::before {
+    display: none;
+}
+
+/* --- Mejoras en el logo --- */
+.sidebar-item.selected {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    /* Removemos el border-bottom y reducimos padding */
+    padding: 12px 0 4px 0;
+}
+
+/* Scrollbar personalizado */
+.sidebar::-webkit-scrollbar,
+.sidebar-2::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar::-webkit-scrollbar-track,
+.sidebar-2::-webkit-scrollbar-track {
+    background: #f1f3f4;
+}
+
+.sidebar::-webkit-scrollbar-thumb,
+.sidebar-2::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, #5F2167 0%, #7a2b7a 100%);
+    border-radius: 2px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover,
+.sidebar-2::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(135deg, #4a1a52 0%, #651f65 100%);
+}
+
+/* Animación sutil para el texto del submenu */
+.submenu-item-text {
+    transition: all 0.3s ease;
+}
+
+/* Estados disabled mejorados */
+.submenu-item[style*="color: rgb(168, 168, 168)"] {
+    background: transparent !important;
+    color: #adb5bd !important;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.submenu-item[style*="color: rgb(168, 168, 168)"]:hover {
+    transform: none;
+    box-shadow: none;
+    background: rgba(173, 181, 189, 0.1) !important;
+}
+
+/* Agregar estos estilos */
+.link.disabled {
+    pointer-events: none;
+    opacity: 0.5;
+    filter: grayscale(50%);
+}
+
+.lock-indicator {
+    margin-left: auto;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.link:hover .lock-indicator {
+    opacity: 1;
+}
