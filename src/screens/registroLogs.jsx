@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
-import { FiActivity, FiSearch, FiFilter, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiUser, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
+import { FiActivity, FiSearch, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiUser, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";
@@ -332,15 +332,19 @@ const RegistroLogs = () => {
                                     className="flex items-center gap-2 px-4 py-2 bg-purple-700 text-white rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed h-10"
                                 >
                                     <FiDownload className="w-4 h-4" />
-                                    Exportar
+                                    Exportar a Excel
                                 </button>
                             </div>
                         </div>
 
-                        <Card title="Filtros de Búsqueda" icon={FiFilter}>
-                            <div className="flex flex-wrap items-end gap-4">
+                        <Card 
+                            title="Búsqueda y Resultados" 
+                            subtitle={`${pagination.total} registros encontrados - ${filters.estado === '0' ? 'Errores' : 'Eventos'}`} 
+                            icon={FiActivity}
+                        >
+                            <div className="flex flex-wrap items-end gap-4 mb-6">
                                 <div className="min-w-[180px] w-40">
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Estado
                                     </label>
                                     <CustomSelect
@@ -364,7 +368,7 @@ const RegistroLogs = () => {
                                         type="date" 
                                         value={filters.fechaInicio} 
                                         onChange={(e) => handleFilterChange("fechaInicio", e.target.value)} 
-                                        className={`w-full px-4 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm h-10 ${
+                                        className={`w-full px-4 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm h-11 ${
                                             dateValidationError 
                                                 ? 'border-red-300 focus:border-red-500' 
                                                 : 'border-gray-300 focus:border-indigo-500'
@@ -380,7 +384,7 @@ const RegistroLogs = () => {
                                         type="date" 
                                         value={filters.fechaFin} 
                                         onChange={(e) => handleFilterChange("fechaFin", e.target.value)} 
-                                        className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm h-10 ${
+                                        className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm h-11 ${
                                             dateValidationError 
                                                 ? 'border-red-300 focus:border-red-500' 
                                                 : 'border-gray-300 focus:border-indigo-500'
@@ -399,7 +403,7 @@ const RegistroLogs = () => {
                                             value={filters.usuario} 
                                             onChange={(e) => handleFilterChange("usuario", e.target.value)} 
                                             placeholder="Filtrar por usuario" 
-                                            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm text-gray-700 h-10"
+                                            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm text-gray-700 h-11"
                                         />
                                     </div>
                                 </div>
@@ -420,7 +424,7 @@ const RegistroLogs = () => {
                                 <div className="min-w-[180px]">
                                     <button
                                         onClick={handleClearFilters}
-                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-400 transition-colors duration-200 h-10"
+                                        className="w-full flex items-center gap-2 px-4 py-2.5 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-400 transition-colors duration-200 h-11"
                                     >
                                         <FiX className="w-3 h-4" />
                                         Limpiar filtros
@@ -429,20 +433,14 @@ const RegistroLogs = () => {
                             </div>
 
                             {dateValidationError && (
-                                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                                <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
                                     <div className="flex items-center gap-2">
                                         <FiAlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
                                         <p className="text-sm text-red-700">{dateValidationError}</p>
                                     </div>
                                 </div>
                             )}
-                        </Card>
 
-                        <Card 
-                            title="Resultados" 
-                            subtitle={`${pagination.total} registros encontrados - ${filters.estado === '0' ? 'Errores' : 'Eventos'}`} 
-                            icon={FiActivity}
-                        >
                             <div className="overflow-hidden border border-gray-200 rounded-lg">
                                 <div className="overflow-x-auto max-h-96 overflow-y-auto">
                                     <table className="w-full divide-y divide-gray-200">

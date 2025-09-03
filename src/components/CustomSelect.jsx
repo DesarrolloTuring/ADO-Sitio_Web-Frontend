@@ -1,6 +1,6 @@
 import { FiChevronDown } from 'react-icons/fi';
 
-const CustomSelect = ({ value, onChange, options, placeholder, disabled, icon: Icon, size = "medium" }) => {
+const CustomSelect = ({ value, onChange, options, placeholder, disabled, icon: Icon, size = "large" }) => {
     const sizeClasses = {
         small: "h-9",
         medium: "h-10",

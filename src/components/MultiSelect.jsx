@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FiChevronDown } from 'react-icons/fi';
 
-const MultiSelect = ({ options = [], selectedValues = [], onChange, placeholder = 'Seleccionar', icon: Icon, disabled = false, size = "medium" }) => {
+const MultiSelect = ({ options = [], selectedValues = [], onChange, placeholder = 'Seleccionar', icon: Icon, disabled = false, size = "large" }) => {
     const [isOpen, setIsOpen] = useState(false);
     const selectRef = useRef(null);
     const sizeClasses = {

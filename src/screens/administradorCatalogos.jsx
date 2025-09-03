@@ -6,7 +6,6 @@ import {
   FiSearch,
   FiEdit3,
   FiTrash2,
-  FiFilter,
   FiChevronDown,
   FiX,
 } from "react-icons/fi";
@@ -869,14 +868,15 @@ const AdministradorCatalogos = () => {
               </div>
             </div>
 
-            {/* Filters Card */}
+            {/* Data Management Card */}
             <Card
-              title="Filtros de Búsqueda"
-              subtitle="Configure los parámetros de consulta"
-              icon={FiFilter}
+              title={`Búsqueda y Gestión de Catálogos${nombreTabla ? `: ${nombreTabla}` : ''}`}
+              subtitle="Configure los parámetros y administre los registros del catálogo seleccionado"
+              icon={FiDatabase}
             >
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
+              {/* Filtros principales */}
+              <div className="flex gap-4 mb-6 items-end">
+                <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Tipo de tabla
                   </label>
@@ -898,7 +898,7 @@ const AdministradorCatalogos = () => {
                   </div>
                 </div>
 
-                <div>
+                <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Tabla
                   </label>
@@ -920,22 +920,15 @@ const AdministradorCatalogos = () => {
                     <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                   </div>
                 </div>
-              </div>
-            </Card>
 
-            {/* Data Management Card */}
-            <Card
-              title={`Gestión de Catálogos${nombreTabla ? `: ${nombreTabla}` : ''}`}
-              subtitle="Administre los registros del catálogo seleccionado"
-              icon={FiDatabase}
-            >
-              {/* Filtro de columna y búsqueda */}
-              <div className="flex justify-between items-center mb-6">
-                <div className="flex items-center gap-2 flex-1 max-w-md">
-                  {/* Selector de columna para búsqueda */}
+                {/* Selector de columna para búsqueda */}
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Buscar por columna
+                  </label>
                   <div className="relative">
                     <select
-                      className="px-4 py-3 pl-10 pr-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer min-w-[120px] disabled:bg-gray-50 disabled:cursor-not-allowed"
+                      className="w-full px-4 py-3 pl-10 pr-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
                       value={searchColumn}
                       onChange={(e) => setSearchColumn(e.target.value)}
                       disabled={metadatos.length === 0}
@@ -950,8 +943,14 @@ const AdministradorCatalogos = () => {
                     <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                   </div>
-                  {/* Input de búsqueda */}
-                  <div className="relative flex-1">
+                </div>
+
+                {/* Input de búsqueda */}
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Buscar registros
+                  </label>
+                  <div className="relative">
                     <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
                       ref={searchInputRef}
@@ -966,13 +965,16 @@ const AdministradorCatalogos = () => {
                     />
                   </div>
                 </div>
-                <button
-                  onClick={handleAddRecord}
-                  className="ml-4 flex items-center gap-2 px-4 py-3 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
-                >
-                  <FiPlus className="w-4 h-4" />
-                  Agregar Registro
-                </button>
+
+                <div className="flex-shrink-0">
+                  <button
+                    onClick={handleAddRecord}
+                    className="px-4 py-3 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
+                  >
+                    <FiPlus className="w-4 h-4 inline mr-2" />
+                    Agregar Registro
+                  </button>
+                </div>
               </div>
 
               {/* Table */}
