@@ -22,6 +22,7 @@ import {
   crearRegistro,
   actualizarRegistro,
   eliminarRegistro,
+  obtenerClavesForaneas,
 } from "../api/adminCatalogos";
 
 const AdministradorCatalogos = () => {
@@ -32,6 +33,7 @@ const AdministradorCatalogos = () => {
   const [tiposCatalogo, setTiposCatalogo] = useState([]);
   const [catalogos, setCatalogos] = useState([]);
   const [metadatos, setMetadatos] = useState([]);
+  const [clavesForaneas, setClavesForaneas] = useState({});
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchColumn, setSearchColumn] = useState("");
@@ -177,11 +179,12 @@ const AdministradorCatalogos = () => {
 
     let filtrados = catalogos;
 
-    // Verificar si la tabla tiene columna de estatus
+    // Verificar si la tabla tiene columna de estatus y si el usuario es admin
     const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
+    const isAdminCatalogos = user?.permisos?.includes('Admin_Catalogos');
 
-    // Filtrar registros inactivos solo si la tabla tiene columna de estatus
-    if (tieneColumnaEstatus) {
+    // Solo filtrar registros inactivos si la tabla tiene columna de estatus Y el usuario NO es Admin_Catalogos
+    if (tieneColumnaEstatus && !isAdminCatalogos) {
       filtrados = filtrados.filter((record) => {
         const estatus = record.DN_ESTATUS_CODIGO;
         return estatus === 1 || estatus === true;
@@ -219,7 +222,7 @@ const AdministradorCatalogos = () => {
     }
 
     return filtrados;
-  }, [catalogos, searchTerm, searchColumn, metadatos]); // Agregada dependencia de metadatos
+  }, [catalogos, searchTerm, searchColumn, metadatos, user]); // Agregada dependencia de user
 
   // Opciones del selector de columnas - memoizado para evitar re-renders
   const columnOptions = useMemo(() => {
@@ -350,22 +353,33 @@ const AdministradorCatalogos = () => {
     const cargarMetadatos = async () => {
       if (!nombreTabla) {
         setMetadatos([]);
+        setClavesForaneas({});
         return;
       }
 
       try {
-        const response = await obtenerMetadatosTabla(nombreTabla);
-        // console.log("Cargando metadatos para:", nombreTabla, ": ", response);
+        const [metadatosResponse, clavesResponse] = await Promise.all([
+          obtenerMetadatosTabla(nombreTabla),
+          obtenerClavesForaneas(nombreTabla)
+        ]);
 
-        if (response && response.success && response.metadatos) {
-          setMetadatos(response.metadatos);
+        // Cargar metadatos
+        if (metadatosResponse && metadatosResponse.success && metadatosResponse.metadatos) {
+          setMetadatos(metadatosResponse.metadatos);
         } else {
-          // console.error("Error en respuesta de metadatos:", response);
           setMetadatos([]);
         }
+
+        // Cargar claves foráneas
+        if (clavesResponse && clavesResponse.success && clavesResponse.data) {
+          setClavesForaneas(clavesResponse.data);
+        } else {
+          setClavesForaneas({});
+        }
       } catch (error) {
-        console.error("Error al cargar metadatos:", error);
+        console.error("Error al cargar metadatos y claves foráneas:", error);
         setMetadatos([]);
+        setClavesForaneas({});
       }
     };
 
@@ -392,6 +406,9 @@ const AdministradorCatalogos = () => {
         // Valores por defecto según tipo de dato
         if (col.nombre === "DN_ESTATUS_CODIGO") {
           initialData[col.nombre] = true; // Activo por defecto
+        } else if (clavesForaneas[col.nombre] && clavesForaneas[col.nombre].values.length > 0) {
+          // Para claves foráneas, usar el primer valor válido disponible
+          initialData[col.nombre] = clavesForaneas[col.nombre].values[0].value;
         } else if (
           col.tipo.includes("int") ||
           col.tipo.includes("decimal") ||
@@ -449,13 +466,30 @@ const AdministradorCatalogos = () => {
         setModalMessage("No se pudo obtener el ID del registro");
         return;
       }
+
+      // Verificar si el usuario es Admin_Catalogos para determinar el tipo de eliminación
+      const isAdminCatalogos = user?.permisos?.includes('Admin_Catalogos');
+      const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
+
+      let message, actionText;
+      if (isAdminCatalogos) {
+        message = "¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer y el registro será eliminado permanentemente de la base de datos.";
+        actionText = "Eliminar";
+      } else if (tieneColumnaEstatus) {
+        message = "¿Estás seguro de que deseas desactivar este registro? El registro será marcado como inactivo.";
+        actionText = "Desactivar";
+      } else {
+        message = "No se puede eliminar este registro. Contacte al administrador.";
+        actionText = "Eliminar";
+      }
+
       const newDeleteConfirmation = {
         show: true,
         record: record,
         recordId: recordId,
-        message: "¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer.",
+        message: message,
         type: "warning",
-        textBtn1: "Eliminar",
+        textBtn1: actionText,
         textBtn2: "Cancelar",
         btn1: () => handleConfirmDelete(recordId),
         btn2: handleCancelDelete,
@@ -475,13 +509,14 @@ const AdministradorCatalogos = () => {
       }
       const response = await eliminarRegistro(nombreTabla, recordId);
       if (response.success) {
-        setModalMessage("Registro eliminado correctamente");
+        // Mostrar mensaje apropiado según el tipo de eliminación recibido del backend
+        setModalMessage(response.message || "Operación completada correctamente");
         await cargarDatos();
       } else {
-        setModalMessage(response.message || "Error al eliminar el registro");
+        setModalMessage(response.message || "Error al eliminar el registro, consulte los logs");
       }
     } catch (error) {
-      setModalMessage(error.message || "Error al eliminar el registro");
+      setModalMessage(error.message || "Error al eliminar el registro, consulte los logs");
     } finally {
       setDeleteConfirmation({
         show: false,
@@ -530,16 +565,15 @@ const AdministradorCatalogos = () => {
 
       // Verificar si la tabla tiene columna de estatus
       const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
+      // const isAdminCatalogos = user?.permisos?.includes('Admin_Catalogos');
 
-      // Asegurar que DN_ESTATUS_CODIGO siempre sea activo para nuevos registros solo si la columna existe
-      if (!editingRecord && tieneColumnaEstatus) {
-        datosParaGuardar.DN_ESTATUS_CODIGO = true;
+      // Para nuevos registros, establecer estatus por defecto solo si no se especificó
+      if (!editingRecord && tieneColumnaEstatus && !('DN_ESTATUS_CODIGO' in datosParaGuardar)) {
+        datosParaGuardar.DN_ESTATUS_CODIGO = 1; // Activo por defecto para nuevos registros
       }
 
-      // Para registros existentes, mantener el estatus activo si la columna existe
-      if (editingRecord && tieneColumnaEstatus) {
-        datosParaGuardar.DN_ESTATUS_CODIGO = true; // Mantener activo
-      }
+      // Para registros existentes, solo preservar el valor del formulario
+      // (ya no forzamos que sea activo)
 
       let response;
       if (editingRecord) {
@@ -567,11 +601,11 @@ const AdministradorCatalogos = () => {
         // Recargar datos
         await cargarDatos();
       } else {
-        setModalMessage(response.message || "Error al guardar el registro");
+        setModalMessage(response.message || "Error al guardar el registro, consulte los logs");
       }
     } catch (error) {
       console.error("Error al guardar:", error);
-      setModalMessage(error.message || "Error al guardar el registro");
+      setModalMessage(error.message || "Error al guardar el registro, consulte los logs");
     }
   };
 
@@ -590,8 +624,7 @@ const AdministradorCatalogos = () => {
     const valor = formData[columna.nombre] || "";
 
     // Verificar permisos del usuario
-    const isAdmin = user?.permisos?.includes("Admin_Catalogos");
-    const isReadOnly = editingRecord && nombreAmigable.endsWith("Dsc");
+  const isAdmin = user?.permisos?.includes("Admin_Catalogos");
 
     // No mostrar campos de ID (SK_) para usuarios no administradores
     if (columna.nombre.startsWith("SK_") && !isAdmin) {
@@ -608,10 +641,67 @@ const AdministradorCatalogos = () => {
       return null;
     }
 
-    // Campo especial para estatus - OCULTO para usuarios normales
+    // Campo especial para estatus - SOLO para Admin_Catalogos
     if (columna.nombre === "DN_ESTATUS_CODIGO") {
-      // No mostrar el campo de estatus en el formulario
-      return null;
+      // Solo mostrar para usuarios con permisos de Admin_Catalogos
+      if (!isAdmin) {
+        return null;
+      }
+
+      return (
+        <div key={columna.nombre}>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Estado del registro
+          </label>
+          <select
+            value={valor === 1 || valor === true ? "1" : "0"}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                [columna.nombre]: parseInt(e.target.value),
+              })
+            }
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          >
+            <option value="1">Activo</option>
+            <option value="0">Inactivo</option>
+          </select>
+        </div>
+      );
+    }
+
+    // Campos de clave foránea - mostrar como select con valores válidos
+    if (clavesForaneas[columna.nombre] && clavesForaneas[columna.nombre].values.length > 0) {
+      const fkData = clavesForaneas[columna.nombre];
+      return (
+        <div key={columna.nombre}>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            {nombreAmigable} ({fkData.referencedTable})
+          </label>
+          <select
+            value={valor || ""}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                [columna.nombre]: parseInt(e.target.value),
+              })
+            }
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          >
+            <option value="">Seleccionar {nombreAmigable.toLowerCase()}</option>
+            {fkData.values.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label} (ID: {option.value})
+              </option>
+            ))}
+          </select>
+          {fkData.error && (
+            <p className="text-sm text-red-600 mt-1">
+              Error al cargar opciones: {fkData.error}
+            </p>
+          )}
+        </div>
+      );
     }
 
     // Campos de texto
@@ -635,11 +725,10 @@ const AdministradorCatalogos = () => {
               })
             }
             className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-              isReadOnly ? "text-gray-500 bg-gray-100 cursor-not-allowed" : ""
+                ""
             }`}
             placeholder={`Ingrese ${nombreAmigable.toLowerCase()}`}
             maxLength={columna.longitudMaxima || undefined}
-            readOnly={isReadOnly}
           />
         </div>
       );
@@ -668,10 +757,9 @@ const AdministradorCatalogos = () => {
               })
             }
             className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-              isReadOnly ? "bg-gray-100 cursor-not-allowed" : ""
+                ""
             }`}
             placeholder={`Ingrese ${nombreAmigable.toLowerCase()}`}
-            readOnly={isReadOnly}
           />
         </div>
       );
@@ -949,17 +1037,28 @@ const AdministradorCatalogos = () => {
                           </td>
                         </tr>
                       ) : (
-                        catalogosFiltrados.map((record, index) => (
+                        catalogosFiltrados.map((record, index) => {
+                          // Determinar si el registro está inactivo
+                          const isInactivo = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO') && 
+                            (record.DN_ESTATUS_CODIGO === 0 || record.DN_ESTATUS_CODIGO === false);
+                          
+                          return (
                           <motion.tr
                             key={record[tableHeaders[0]?.key] || index}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            className="hover:bg-gray-50 transition-colors duration-200"
+                            className={`transition-colors duration-200 ${
+                              isInactivo 
+                                ? "hover:bg-red-50 bg-red-25 opacity-70" 
+                                : "hover:bg-gray-50"
+                            }`}
                           >
                             {tableHeaders.map((header) => (
                               <td
                                 key={header.key}
-                                className="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
+                                className={`px-6 py-4 whitespace-nowrap text-sm ${
+                                  isInactivo ? "text-gray-500" : "text-gray-900"
+                                }`}
                               >
                                 {header.nombre === "DN_ESTATUS_CODIGO" ? (
                                   <span
@@ -992,14 +1091,15 @@ const AdministradorCatalogos = () => {
                                 <button
                                   onClick={() => handleDeleteRecord(record)}
                                   className="text-red-600 hover:text-red-900 p-1 hover:bg-red-100 rounded transition-colors duration-200"
-                                  title="Eliminar"
+                                  title={user?.permisos?.includes('Admin_Catalogos') ? 'Eliminar permanentemente' : 'Desactivar'}
                                 >
                                   <FiTrash2 className="w-4 h-4" />
                                 </button>
                               </div>
                             </td>
                           </motion.tr>
-                        ))
+                          );
+                        })
                       )}
                     </tbody>
                   </table>

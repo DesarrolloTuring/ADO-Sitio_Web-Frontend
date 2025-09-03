@@ -236,3 +236,25 @@ export const eliminarRegistro = async (nombreTabla, id) => {
         throw error;
     }
 };
+
+/**
+ * Obtiene información de claves foráneas y sus valores válidos para una tabla
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @returns {Promise<Object>} Respuesta con la información de claves foráneas
+ */
+export const obtenerClavesForaneas = async (nombreTabla) => {
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        return await customFetch(
+            `/api/catalogos-claves-foraneas/${nombreTabla}`,
+            { method: 'GET' },
+            `las claves foráneas de la tabla ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en obtenerClavesForaneas:', error);
+        throw error;
+    }
+};
