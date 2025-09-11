@@ -1,4 +1,5 @@
 import { customFetch } from "../../utils/apiUtils";
+import * as  DOMPurify  from 'dompurify';
 
 
 /**
@@ -51,7 +52,7 @@ export const exportarLogs = async (filtros = {}) => {
         
         const downloadUrl = window.URL.createObjectURL(blobResult);
         const a = document.createElement('a');
-        a.href = downloadUrl;
+        a.href = DOMPurify.sanitize(downloadUrl);
         
         const fechaArchivo = new Date().toISOString().split('T')[0];
         a.download = `Logs_${filtros.tipo || 'eventos'}_${fechaArchivo}.xlsx`;

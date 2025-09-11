@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiDatabase,
@@ -38,6 +38,7 @@ const AdministradorCatalogos = () => {
   const [searchColumn, setSearchColumn] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState("info");
   const [editingRecord, setEditingRecord] = useState(null);
   const [formData, setFormData] = useState({
     nombre: "",
@@ -108,10 +109,12 @@ const AdministradorCatalogos = () => {
         } else {
           // console.error("Error: respuesta sin tipos:", response);
           setModalMessage(response?.error || "Error al cargar tipos de tabla");
+          setModalType("error");
         }
       } catch (error) {
         console.error("Error al cargar tipos de tabla:", error);
         setModalMessage("Error al cargar tipos de tabla");
+        setModalType("error");
       }
     };
     cargarTipos();
@@ -151,10 +154,7 @@ const AdministradorCatalogos = () => {
             setNombreTabla(tablasFormateadas[0].nombre);
           }
         } else {
-          console.error(
-            "Error en respuesta:",
-            data?.error || "Respuesta sin catálogos"
-          );
+          console.error("Error en respuesta");
           setTablasDisponibles([]);
         }
       } catch (error) {
@@ -162,6 +162,7 @@ const AdministradorCatalogos = () => {
         setModalMessage(
           `Error al cargar catálogos disponibles: ${error.message}`
         );
+        setModalType("error");
         setTablasDisponibles([]);
       } finally {
         setLoading(false);
@@ -179,8 +180,10 @@ const AdministradorCatalogos = () => {
     let filtrados = catalogos;
 
     // Verificar si la tabla tiene columna de estatus y si el usuario es admin
-    const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
-    const isAdminCatalogos = user?.permisos?.includes('Admin_Catalogos');
+    const tieneColumnaEstatus = metadatos.some(
+      (col) => col.nombre === "DN_ESTATUS_CODIGO"
+    );
+    const isAdminCatalogos = user?.permisos?.includes("Admin_Catalogos");
 
     // Solo filtrar registros inactivos si la tabla tiene columna de estatus Y el usuario NO es Admin_Catalogos
     if (tieneColumnaEstatus && !isAdminCatalogos) {
@@ -229,7 +232,7 @@ const AdministradorCatalogos = () => {
       value: col.nombre,
       label: col.nombre.startsWith("SK_")
         ? "ID"
-        : col.nombre.replace(/^(DX_|DN_|KN_)/, "")
+        : col.nombre.replace(/^(DX_|DN_|KN_)/, ""),
     }));
   }, [metadatos]);
 
@@ -241,7 +244,7 @@ const AdministradorCatalogos = () => {
         ? "ID"
         : columna.nombre.replace(/^(DX_|DN_|KN_)/, ""),
       nombre: columna.nombre,
-      tipo: columna.tipo
+      tipo: columna.tipo,
     }));
   }, [metadatos]);
 
@@ -275,19 +278,17 @@ const AdministradorCatalogos = () => {
       } else {
         setCatalogos([]);
         setModalMessage(response?.message || "No se pudieron cargar los datos");
+        setModalType("error");
       }
     } catch (error) {
       console.error("Error al cargar datos:", error);
       setModalMessage(`Error al cargar datos: ${error.message}`);
+      setModalType("error");
       setCatalogos([]);
     } finally {
       setLoading(false);
     }
-  }, [
-    nombreTabla,
-    pagination.page,
-    pagination.limit,
-  ]);
+  }, [nombreTabla, pagination.page, pagination.limit]);
 
   // Cargar tablas disponibles cuando cambia el tipo
   useEffect(() => {
@@ -308,10 +309,12 @@ const AdministradorCatalogos = () => {
           setModalMessage(
             response?.message || "No se pudieron cargar las tablas"
           );
+          setModalType("error");
         }
       } catch (error) {
         console.error("Error al cargar tablas:", error);
         setModalMessage(`Error al cargar tablas: ${error.message}`);
+        setModalType("error");
         setTablasDisponibles([]);
       } finally {
         setLoading(false);
@@ -328,13 +331,20 @@ const AdministradorCatalogos = () => {
 
   // Mantener foco en el input de búsqueda durante la escritura
   useEffect(() => {
-    if (searchInputRef.current && searchTerm && document.activeElement !== searchInputRef.current) {
+    if (
+      searchInputRef.current &&
+      searchTerm &&
+      document.activeElement !== searchInputRef.current
+    ) {
       // Solo restaurar foco si el input existe, hay texto, y no tiene foco actualmente
       const timeoutId = setTimeout(() => {
         if (searchInputRef.current && searchTerm) {
           searchInputRef.current.focus();
           // Mantener la posición del cursor al final
-          searchInputRef.current.setSelectionRange(searchTerm.length, searchTerm.length);
+          searchInputRef.current.setSelectionRange(
+            searchTerm.length,
+            searchTerm.length
+          );
         }
       }, 10);
 
@@ -359,11 +369,15 @@ const AdministradorCatalogos = () => {
       try {
         const [metadatosResponse, clavesResponse] = await Promise.all([
           obtenerMetadatosTabla(nombreTabla),
-          obtenerClavesForaneas(nombreTabla)
+          obtenerClavesForaneas(nombreTabla),
         ]);
 
         // Cargar metadatos
-        if (metadatosResponse && metadatosResponse.success && metadatosResponse.metadatos) {
+        if (
+          metadatosResponse &&
+          metadatosResponse.success &&
+          metadatosResponse.metadatos
+        ) {
           setMetadatos(metadatosResponse.metadatos);
         } else {
           setMetadatos([]);
@@ -387,7 +401,10 @@ const AdministradorCatalogos = () => {
 
   const handleAddRecord = () => {
     if (!nombreTabla) {
-      setModalMessage("Debes seleccionar una tabla antes de agregar un registro.");
+      setModalMessage(
+        "Debes seleccionar una tabla antes de agregar un registro."
+      );
+      setModalType("warning");
       return;
     }
 
@@ -405,7 +422,10 @@ const AdministradorCatalogos = () => {
         // Valores por defecto según tipo de dato
         if (col.nombre === "DN_ESTATUS_CODIGO") {
           initialData[col.nombre] = 1; // Activo por defecto como entero
-        } else if (clavesForaneas[col.nombre] && clavesForaneas[col.nombre].values.length > 0) {
+        } else if (
+          clavesForaneas[col.nombre] &&
+          clavesForaneas[col.nombre].values.length > 0
+        ) {
           // Para claves foráneas, usar el primer valor válido disponible
           initialData[col.nombre] = clavesForaneas[col.nombre].values[0].value;
         } else if (
@@ -436,13 +456,21 @@ const AdministradorCatalogos = () => {
     // Mantener DN_ESTATUS_CODIGO como entero (0 o 1) para consistencia
     if (normalizedRecord.DN_ESTATUS_CODIGO !== undefined) {
       // Asegurar que se mantenga como entero
-      normalizedRecord.DN_ESTATUS_CODIGO = Number(normalizedRecord.DN_ESTATUS_CODIGO);
+      normalizedRecord.DN_ESTATUS_CODIGO = Number(
+        normalizedRecord.DN_ESTATUS_CODIGO
+      );
     }
 
     // Convertir otros campos booleanos (tipo bit) si existen, pero NO DN_ESTATUS_CODIGO
     metadatos.forEach((col) => {
-      if (col.tipo.includes("bit") && col.nombre !== "DN_ESTATUS_CODIGO" && normalizedRecord[col.nombre] !== undefined) {
-        normalizedRecord[col.nombre] = normalizedRecord[col.nombre] === 1 || normalizedRecord[col.nombre] === true;
+      if (
+        col.tipo.includes("bit") &&
+        col.nombre !== "DN_ESTATUS_CODIGO" &&
+        normalizedRecord[col.nombre] !== undefined
+      ) {
+        normalizedRecord[col.nombre] =
+          normalizedRecord[col.nombre] === 1 ||
+          normalizedRecord[col.nombre] === true;
       }
     });
 
@@ -459,27 +487,34 @@ const AdministradorCatalogos = () => {
       const idColumn = metadatos.find((col) => col.nombre.startsWith("SK_"));
       if (!idColumn) {
         setModalMessage("No se pudo identificar la columna ID");
+        setModalType("error");
         return;
       }
       const recordId = record[idColumn.nombre];
       if (!recordId) {
         setModalMessage("No se pudo obtener el ID del registro");
+        setModalType("error");
         return;
       }
 
       // Verificar si el usuario es Admin_Catalogos para determinar el tipo de eliminación
-      const isAdminCatalogos = user?.permisos?.includes('Admin_Catalogos');
-      const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
+      const isAdminCatalogos = user?.permisos?.includes("Admin_Catalogos");
+      const tieneColumnaEstatus = metadatos.some(
+        (col) => col.nombre === "DN_ESTATUS_CODIGO"
+      );
 
       let message, actionText;
       if (isAdminCatalogos) {
-        message = "¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer y el registro será eliminado permanentemente de la base de datos.";
+        message =
+          "¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer y el registro será eliminado permanentemente de la base de datos.";
         actionText = "Eliminar";
       } else if (tieneColumnaEstatus) {
-        message = "¿Estás seguro de que deseas desactivar este registro? El registro será marcado como inactivo.";
+        message =
+          "¿Estás seguro de que deseas desactivar este registro? El registro será marcado como inactivo.";
         actionText = "Desactivar";
       } else {
-        message = "No se puede eliminar este registro. Contacte al administrador.";
+        message =
+          "No se puede eliminar este registro. Contacte al administrador.";
         actionText = "Eliminar";
       }
 
@@ -498,25 +533,38 @@ const AdministradorCatalogos = () => {
       setDeleteConfirmation(newDeleteConfirmation);
     } catch (error) {
       setModalMessage(error.message || "Error al preparar eliminación");
+      setModalType("error");
     }
   };
 
   const handleConfirmDelete = async (recordId) => {
     try {
       if (!recordId) {
-        setModalMessage("Error: No se pudo obtener el ID del registro para eliminar");
+        setModalMessage(
+          "Error: No se pudo obtener el ID del registro para eliminar"
+        );
+        setModalType("error");
         return;
       }
       const response = await eliminarRegistro(nombreTabla, recordId);
       if (response.success) {
         // Mostrar mensaje apropiado según el tipo de eliminación recibido del backend
-        setModalMessage(response.message || "Operación completada correctamente");
+        setModalMessage(
+          response.message || "Operación completada correctamente"
+        );
+        setModalType("success");
         await cargarDatos();
       } else {
-        setModalMessage(response.message || "Error al eliminar el registro, consulte los logs");
+        setModalMessage(
+          response.message || "Error al eliminar el registro, consulte los logs"
+        );
+        setModalType("error");
       }
     } catch (error) {
-      setModalMessage(error.message || "Error al eliminar el registro, consulte los logs");
+      setModalMessage(
+        error.message || "Error al eliminar el registro, consulte los logs"
+      );
+      setModalType("error");
     } finally {
       setDeleteConfirmation({
         show: false,
@@ -551,11 +599,13 @@ const AdministradorCatalogos = () => {
   const handleSaveRecord = async () => {
     if (!nombreTabla) {
       setModalMessage("No hay tabla seleccionada");
+      setModalType("warning");
       return;
     }
 
     if (metadatos.length === 0) {
       setModalMessage("No se pudieron cargar los metadatos de la tabla");
+      setModalType("error");
       return;
     }
 
@@ -564,11 +614,17 @@ const AdministradorCatalogos = () => {
       let datosParaGuardar = { ...formData };
 
       // Verificar si la tabla tiene columna de estatus
-      const tieneColumnaEstatus = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO');
+      const tieneColumnaEstatus = metadatos.some(
+        (col) => col.nombre === "DN_ESTATUS_CODIGO"
+      );
       // const isAdminCatalogos = user?.permisos?.includes('Admin_Catalogos');
 
       // Para nuevos registros, establecer estatus por defecto solo si no se especificó
-      if (!editingRecord && tieneColumnaEstatus && !('DN_ESTATUS_CODIGO' in datosParaGuardar)) {
+      if (
+        !editingRecord &&
+        tieneColumnaEstatus &&
+        !("DN_ESTATUS_CODIGO" in datosParaGuardar)
+      ) {
         datosParaGuardar.DN_ESTATUS_CODIGO = 1; // Activo por defecto para nuevos registros
       }
 
@@ -581,10 +637,15 @@ const AdministradorCatalogos = () => {
         const idColumn = metadatos.find((col) => col.nombre.startsWith("SK_"));
         if (!idColumn) {
           setModalMessage("No se pudo identificar la columna ID");
+          setModalType("error");
           return;
         }
         const recordId = editingRecord[idColumn.nombre];
-        response = await actualizarRegistro(nombreTabla, recordId, datosParaGuardar);
+        response = await actualizarRegistro(
+          nombreTabla,
+          recordId,
+          datosParaGuardar
+        );
       } else {
         response = await crearRegistro(nombreTabla, datosParaGuardar);
       }
@@ -595,17 +656,24 @@ const AdministradorCatalogos = () => {
             ? "Registro actualizado correctamente"
             : "Registro creado correctamente"
         );
+        setModalType("success");
         setModalOpen(false);
         setEditingRecord(null);
         setFormData({});
         // Recargar datos
         await cargarDatos();
       } else {
-        setModalMessage(response.message || "Error al guardar el registro, consulte los logs");
+        setModalMessage(
+          response.message || "Error al guardar el registro, consulte los logs"
+        );
+        setModalType("error");
       }
     } catch (error) {
       console.error("Error al guardar:", error);
-      setModalMessage(error.message || "Error al guardar el registro, consulte los logs");
+      setModalMessage(
+        error.message || "Error al guardar el registro, consulte los logs"
+      );
+      setModalType("error");
     }
   };
 
@@ -624,7 +692,7 @@ const AdministradorCatalogos = () => {
     const valor = formData[columna.nombre] || "";
 
     // Verificar permisos del usuario
-  const isAdmin = user?.permisos?.includes("Admin_Catalogos");
+    const isAdmin = user?.permisos?.includes("Admin_Catalogos");
 
     // No mostrar campos de ID (SK_) para usuarios no administradores
     if (columna.nombre.startsWith("SK_") && !isAdmin) {
@@ -671,7 +739,10 @@ const AdministradorCatalogos = () => {
     }
 
     // Campos de clave foránea - mostrar como select con valores válidos
-    if (clavesForaneas[columna.nombre] && clavesForaneas[columna.nombre].values.length > 0) {
+    if (
+      clavesForaneas[columna.nombre] &&
+      clavesForaneas[columna.nombre].values.length > 0
+    ) {
       const fkData = clavesForaneas[columna.nombre];
       return (
         <div key={columna.nombre}>
@@ -724,9 +795,7 @@ const AdministradorCatalogos = () => {
                 [columna.nombre]: e.target.value,
               })
             }
-            className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-                ""
-            }`}
+            className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${""}`}
             placeholder={`Ingrese ${nombreAmigable.toLowerCase()}`}
             maxLength={columna.longitudMaxima || undefined}
           />
@@ -756,9 +825,7 @@ const AdministradorCatalogos = () => {
                   : parseFloat(e.target.value) || 0,
               })
             }
-            className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-                ""
-            }`}
+            className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${""}`}
             placeholder={`Ingrese ${nombreAmigable.toLowerCase()}`}
           />
         </div>
@@ -871,7 +938,9 @@ const AdministradorCatalogos = () => {
 
             {/* Data Management Card */}
             <Card
-              title={`Búsqueda y Gestión de Catálogos${nombreTabla ? `: ${nombreTabla}` : ''}`}
+              title={`Búsqueda y Gestión de Catálogos${
+                nombreTabla ? `: ${nombreTabla}` : ""
+              }`}
               subtitle="Configure los parámetros y administre los registros del catálogo seleccionado"
               icon={FiDatabase}
             >
@@ -887,7 +956,9 @@ const AdministradorCatalogos = () => {
                       value={tipoTabla}
                       onChange={(e) => setTipoTabla(e.target.value)}
                     >
-                      <option value="" disabled>Seleccionar tipo</option>
+                      <option value="" disabled>
+                        Seleccionar tipo
+                      </option>
                       {tiposCatalogo.map((tipo) => (
                         <option key={tipo.id} value={tipo.id}>
                           {tipo.descripcion}
@@ -910,7 +981,9 @@ const AdministradorCatalogos = () => {
                       onChange={(e) => setNombreTabla(e.target.value)}
                       disabled={!tipoTabla || tablasDisponibles.length === 0}
                     >
-                      <option value="" disabled>Seleccionar tabla</option>
+                      <option value="" disabled>
+                        Seleccionar tabla
+                      </option>
                       {tablasDisponibles.map((tabla) => (
                         <option key={tabla.nombre} value={tabla.nombre}>
                           {tabla.nombre}
@@ -934,7 +1007,9 @@ const AdministradorCatalogos = () => {
                       onChange={(e) => setSearchColumn(e.target.value)}
                       disabled={metadatos.length === 0}
                     >
-                      <option value="" disabled>Buscar por columna</option>
+                      <option value="" disabled>
+                        Buscar por columna
+                      </option>
                       {columnOptions.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.label}
@@ -1021,7 +1096,8 @@ const AdministradorCatalogos = () => {
                             Seleccione una tabla para ver los registros
                           </td>
                         </tr>
-                      ) : catalogosFiltrados.length === 0 && !searchTerm.trim() ? (
+                      ) : catalogosFiltrados.length === 0 &&
+                        !searchTerm.trim() ? (
                         <tr>
                           <td
                             colSpan={tableHeaders.length + 1}
@@ -1030,77 +1106,101 @@ const AdministradorCatalogos = () => {
                             No hay registros disponibles
                           </td>
                         </tr>
-                      ) : catalogosFiltrados.length === 0 && searchTerm.trim() ? (
+                      ) : catalogosFiltrados.length === 0 &&
+                        searchTerm.trim() ? (
                         <tr>
                           <td
                             colSpan={tableHeaders.length + 1}
                             className="px-6 py-8 text-center text-gray-500"
                           >
-                            {`No se encontraron registros que coincidan con "${searchTerm}"${searchColumn ? ` en la columna ${searchColumn.startsWith("SK_") ? "ID" : searchColumn.replace(/^(DX_|DN_|KN_)/, "")}` : ""}`}
+                            {`No se encontraron registros que coincidan con "${searchTerm}"${
+                              searchColumn
+                                ? ` en la columna ${
+                                    searchColumn.startsWith("SK_")
+                                      ? "ID"
+                                      : searchColumn.replace(
+                                          /^(DX_|DN_|KN_)/,
+                                          ""
+                                        )
+                                  }`
+                                : ""
+                            }`}
                           </td>
                         </tr>
                       ) : (
                         catalogosFiltrados.map((record, index) => {
                           // Determinar si el registro está inactivo
-                          const isInactivo = metadatos.some(col => col.nombre === 'DN_ESTATUS_CODIGO') && 
-                            (record.DN_ESTATUS_CODIGO === 0 || record.DN_ESTATUS_CODIGO === false);
-                          
+                          const isInactivo =
+                            metadatos.some(
+                              (col) => col.nombre === "DN_ESTATUS_CODIGO"
+                            ) &&
+                            (record.DN_ESTATUS_CODIGO === 0 ||
+                              record.DN_ESTATUS_CODIGO === false);
+
                           return (
-                          <motion.tr
-                            key={record[tableHeaders[0]?.key] || index}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            className={`transition-colors duration-200 ${
-                              isInactivo 
-                                ? "hover:bg-red-50 bg-red-25 opacity-70" 
-                                : "hover:bg-gray-50"
-                            }`}
-                          >
-                            {tableHeaders.map((header) => (
-                              <td
-                                key={header.key}
-                                className={`px-6 py-4 whitespace-nowrap text-sm ${
-                                  isInactivo ? "text-gray-500" : "text-gray-900"
-                                }`}
-                              >
-                                {header.nombre === "DN_ESTATUS_CODIGO" ? (
-                                  <span
-                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                      record[header.nombre] === true ||
+                            <motion.tr
+                              key={record[tableHeaders[0]?.key] || index}
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className={`transition-colors duration-200 ${
+                                isInactivo
+                                  ? "hover:bg-red-50 bg-red-25 opacity-70"
+                                  : "hover:bg-gray-50"
+                              }`}
+                            >
+                              {tableHeaders.map((header) => (
+                                <td
+                                  key={header.key}
+                                  className={`px-6 py-4 whitespace-nowrap text-sm ${
+                                    isInactivo
+                                      ? "text-gray-500"
+                                      : "text-gray-900"
+                                  }`}
+                                >
+                                  {header.nombre === "DN_ESTATUS_CODIGO" ? (
+                                    <span
+                                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                        record[header.nombre] === true ||
+                                        record[header.nombre] === 1
+                                          ? "bg-green-100 text-green-800"
+                                          : "bg-red-100 text-red-800"
+                                      }`}
+                                    >
+                                      {record[header.nombre] === true ||
                                       record[header.nombre] === 1
-                                        ? "bg-green-100 text-green-800"
-                                        : "bg-red-100 text-red-800"
-                                    }`}
+                                        ? "Activo"
+                                        : "Inactivo"}
+                                    </span>
+                                  ) : (
+                                    record[header.nombre]
+                                  )}
+                                </td>
+                              ))}
+                              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={() => handleEditRecord(record)}
+                                    className="text-indigo-600 hover:text-indigo-900 p-1 hover:bg-indigo-100 rounded transition-colors duration-200"
+                                    title="Editar"
                                   >
-                                    {record[header.nombre] === true ||
-                                    record[header.nombre] === 1
-                                      ? "Activo"
-                                      : "Inactivo"}
-                                  </span>
-                                ) : (
-                                  record[header.nombre]
-                                )}
+                                    <FiEdit3 className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteRecord(record)}
+                                    className="text-red-600 hover:text-red-900 p-1 hover:bg-red-100 rounded transition-colors duration-200"
+                                    title={
+                                      user?.permisos?.includes(
+                                        "Admin_Catalogos"
+                                      )
+                                        ? "Eliminar permanentemente"
+                                        : "Desactivar"
+                                    }
+                                  >
+                                    <FiTrash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
                               </td>
-                            ))}
-                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => handleEditRecord(record)}
-                                  className="text-indigo-600 hover:text-indigo-900 p-1 hover:bg-indigo-100 rounded transition-colors duration-200"
-                                  title="Editar"
-                                >
-                                  <FiEdit3 className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteRecord(record)}
-                                  className="text-red-600 hover:text-red-900 p-1 hover:bg-red-100 rounded transition-colors duration-200"
-                                  title={user?.permisos?.includes('Admin_Catalogos') ? 'Eliminar permanentemente' : 'Desactivar'}
-                                >
-                                  <FiTrash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </td>
-                          </motion.tr>
+                            </motion.tr>
                           );
                         })
                       )}
@@ -1120,9 +1220,9 @@ const AdministradorCatalogos = () => {
           <div
             className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center modal-backdrop"
             style={{
-              backdropFilter: 'blur(4px)',
-              WebkitBackdropFilter: 'blur(4px)',
-              zIndex: 10001
+              backdropFilter: "blur(4px)",
+              WebkitBackdropFilter: "blur(4px)",
+              zIndex: 10001,
             }}
             onClick={() => setModalOpen(false)}
           >
@@ -1151,9 +1251,7 @@ const AdministradorCatalogos = () => {
               <div className="flex-1 overflow-y-auto">
                 <div className="space-y-4 pr-2">
                   {metadatos.length > 0 ? (
-                    metadatos.map((columna) =>
-                      renderCampoDinamico(columna)
-                    )
+                    metadatos.map((columna) => renderCampoDinamico(columna))
                   ) : (
                     <div className="text-center text-gray-500 py-8">
                       <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600 mx-auto mb-2"></div>
@@ -1192,22 +1290,34 @@ const AdministradorCatalogos = () => {
             handleCancelDelete();
           } else {
             setModalMessage("");
+            setModalType("info"); // Reset tipo al cerrar
           }
         }}
-        message={deleteConfirmation.show ? deleteConfirmation.message : modalMessage}
-        type={deleteConfirmation.show ? deleteConfirmation.type : "info"}
-        textBtn1={deleteConfirmation.show ? deleteConfirmation.textBtn1 : "Aceptar"}
-        textBtn2={deleteConfirmation.show ? deleteConfirmation.textBtn2 : undefined}
+        message={
+          deleteConfirmation.show ? deleteConfirmation.message : modalMessage
+        }
+        type={deleteConfirmation.show ? deleteConfirmation.type : modalType}
+        textBtn1={
+          deleteConfirmation.show ? deleteConfirmation.textBtn1 : "Aceptar"
+        }
+        textBtn2={
+          deleteConfirmation.show ? deleteConfirmation.textBtn2 : undefined
+        }
         btn1={() => {
           if (deleteConfirmation.show) {
             deleteConfirmation.btn1();
           } else {
             setModalMessage("");
+            setModalType("info"); // Reset tipo al aceptar
           }
         }}
-        btn2={deleteConfirmation.show ? () => {
-          deleteConfirmation.btn2();
-        } : undefined}
+        btn2={
+          deleteConfirmation.show
+            ? () => {
+                deleteConfirmation.btn2();
+              }
+            : undefined
+        }
         allowBackgroundClose={true}
       />
     </div>
