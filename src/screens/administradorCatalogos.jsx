@@ -650,6 +650,11 @@ const AdministradorCatalogos = () => {
         response = await crearRegistro(nombreTabla, datosParaGuardar);
       }
 
+      // Cerrar el modal de formulario siempre
+      setModalOpen(false);
+      setEditingRecord(null);
+      setFormData({});
+
       if (response.success) {
         setModalMessage(
           editingRecord
@@ -657,10 +662,7 @@ const AdministradorCatalogos = () => {
             : "Registro creado correctamente"
         );
         setModalType("success");
-        setModalOpen(false);
-        setEditingRecord(null);
-        setFormData({});
-        // Recargar datos
+        // Recargar datos solo en caso de éxito
         await cargarDatos();
       } else {
         setModalMessage(
@@ -759,7 +761,6 @@ const AdministradorCatalogos = () => {
             }
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           >
-            <option value="">Seleccionar {nombreAmigable.toLowerCase()}</option>
             {fkData.values.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label} (ID: {option.value})

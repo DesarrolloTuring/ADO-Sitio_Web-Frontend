@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { FiActivity, FiSearch, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiUser, FiChevronsLeft, FiChevronsRight, FiList, FiSettings } from "react-icons/fi";
+import { FiActivity, FiSearch, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiUser, FiChevronsLeft, FiChevronsRight, FiList } from "react-icons/fi";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";
@@ -45,7 +45,7 @@ const RegistroLogs = () => {
             <div className="main-container">
                 <Sidebar />
                 <main className="main-content p-6">
-                    <div className="max-w-7xl mx-auto space-y-6">
+                    <div className="w-full mx-auto space-y-6">
                         <div className="flex items-center justify-between">
                             <div>
                                 <h1 className="text-3xl font-bold text-gray-900 mb-2">Registro de Logs</h1>
@@ -188,13 +188,13 @@ const RegistroLogs = () => {
 
                             <div className="overflow-hidden border border-gray-200 rounded-lg">
                                 <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                                    <table className="w-full divide-y divide-gray-200">
+                                    <table className="w-full divide-y divide-gray-200" style={{tableLayout: 'auto', minWidth: 'max-content'}}>
                                         <thead className="bg-gray-50 sticky top-0">
                                             <tr>
                                                 {currentColumns.map((col) => (
                                                     <th 
                                                         key={col.key} 
-                                                        className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                                                        className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${col.width || ''}`}
                                                     >
                                                         {col.label}
                                                     </th>
@@ -213,7 +213,7 @@ const RegistroLogs = () => {
                                                     {currentColumns.map(col => (
                                                         <td 
                                                             key={col.key} 
-                                                            className="px-6 py-4 whitespace-nowrap text-sm text-gray-600"
+                                                            className={`px-6 py-4 text-sm text-gray-600 ${col.width || ''} ${col.key === 'DX_Accion' || col.key === 'error.DX_Descripcion' ? 'whitespace-normal' : 'whitespace-nowrap'}`}
                                                         >
                                                             {col.isDate ? (
                                                                 formatDate(getNestedValue(record, col.key))
@@ -405,7 +405,7 @@ const RegistroLogs = () => {
 
                                 <div className="overflow-hidden border border-gray-200 rounded-lg">
                                     <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                                        <table className="w-full divide-y divide-gray-200">
+                                        <table className="w-full divide-y divide-gray-200" style={{tableLayout: 'auto', minWidth: 'max-content'}}>
                                             <thead className="bg-gray-50 sticky top-0">
                                                 <tr>
                                                     {currentColumns.map((col) => (
@@ -430,7 +430,7 @@ const RegistroLogs = () => {
                                                         {currentColumns.map(col => (
                                                             <td 
                                                                 key={col.key} 
-                                                                className={`px-8 py-3 whitespace-nowrap text-sm text-gray-600 ${col.width || ''}`}
+                                                                className={`px-6 py-3 text-sm text-gray-600 ${col.width || ''} ${col.key === 'DX_Accion' || col.key === 'error.DX_Descripcion' ? 'whitespace-normal' : 'whitespace-nowrap'}`}
                                                             >
                                                                 {col.isDate ? (
                                                                     formatDate(getNestedValue(record, col.key))
@@ -453,9 +453,8 @@ const RegistroLogs = () => {
                                                                     <span className={`whitespace-normal break-words text-sm text-gray-600 ${col.width || ''}`}>
                                                                         {String(getNestedValue(record, col.key) || '')}
                                                                     </span>
-
                                                                 ) : col.key === 'error.DX_Descripcion' ? (
-                                                                    // Para la columna Acción, permitir salto de línea
+                                                                    // Para la columna Descripción, permitir salto de línea
                                                                     <span className={`whitespace-normal break-words text-sm text-gray-600 ${col.width || ''}`}>
                                                                         {String(getNestedValue(record, col.key) || '')}
                                                                     </span>
@@ -570,7 +569,7 @@ const RegistroLogs = () => {
                 btn1={handleExportConfirm}
                 textBtn2="Cancelar"
                 btn2={closeExportConfirm}
-                type="warning"
+                type="info"
             />
 
             <ModalProgress 

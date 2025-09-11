@@ -77,35 +77,35 @@ export const useLogs = (activeTab = "todosEventos") => {
   const getColumnsForState = (estado) => {
     if (activeTab === "adminCatalogos") {
       return [
-        { key: "SK_Evento", label: "ID" },
-        { key: "DX_Usuario", label: "Usuario" },
-        { key: "DX_IP", label: "IP" },
-        { key: "DD_Fecha", label: "Fecha", isDate: true },
-        { key: "DX_Accion", label: "Acción" },
-        { key: "error.DX_TipoError", label: "Tipo Error" },
-        { key: "error.DX_Descripcion", label: "Descripción" },
-        { key: "DN_Estado", label: "Estado" },
+        { key: "SK_Evento", label: "ID", width: "w-20" },
+        { key: "DX_Usuario", label: "Usuario", width: "w-32" },
+        { key: "DX_IP", label: "IP", width: "w-32" },
+        { key: "DD_Fecha", label: "Fecha", isDate: true, width: "w-40" },
+        { key: "DX_Accion", label: "Acción", width: "w-[300px]" },
+        { key: "error.DX_TipoError", label: "Tipo Error", width: "w-32" },
+        { key: "error.DX_Descripcion", label: "Descripción", width: "w-[400px]" },
+        { key: "DN_Estado", label: "Estado", width: "w-24" },
       ];
     }
     if (estado === "0") {
       return [
-        { key: "SK_Error", label: "ID Error" },
-        { key: "KN_Evento", label: "ID Evento" },
-        { key: "evento.DX_Usuario", label: "Usuario" },
-        { key: "evento.DD_Fecha", label: "Fecha", isDate: true },
-        { key: "evento.DX_Modulo", label: "Módulo" },
-        { key: "DX_TipoError", label: "Tipo Error" },
-        { key: "DX_Descripcion", label: "Descripción" },
+        { key: "SK_Error", label: "ID Error", width: "w-20" },
+        { key: "KN_Evento", label: "ID Evento", width: "w-20" },
+        { key: "evento.DX_Usuario", label: "Usuario", width: "w-32" },
+        { key: "evento.DD_Fecha", label: "Fecha", isDate: true, width: "w-40" },
+        { key: "evento.DX_Modulo", label: "Módulo", width: "w-32" },
+        { key: "DX_TipoError", label: "Tipo Error", width: "w-32" },
+        { key: "DX_Descripcion", label: "Descripción", width: "w-[400px]" },
       ];
     }
     return [
-      { key: "SK_Evento", label: "ID" },
-      { key: "DX_Usuario", label: "Usuario" },
-      { key: "DX_IP", label: "IP" },
-      { key: "DD_Fecha", label: "Fecha", isDate: true },
-      { key: "DX_Modulo", label: "Módulo" },
-      { key: "DX_Accion", label: "Acción" },
-      { key: "DN_Estado", label: "Estado" },
+      { key: "SK_Evento", label: "ID", width: "w-20" },
+      { key: "DX_Usuario", label: "Usuario", width: "w-32" },
+      { key: "DX_IP", label: "IP", width: "w-32" },
+      { key: "DD_Fecha", label: "Fecha", isDate: true, width: "w-40" },
+      { key: "DX_Modulo", label: "Módulo", width: "w-32" },
+      { key: "DX_Accion", label: "Acción", width: "w-[400px]" },
+      { key: "DN_Estado", label: "Estado", width: "w-24" },
     ];
   };
 

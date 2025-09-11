@@ -1,6 +1,5 @@
 import { customFetch } from "../../utils/apiUtils";
-import * as  DOMPurify  from 'dompurify';
-
+import DOMPurify from 'dompurify';
 
 /**
  * Construye una cadena de consulta a partir de un objeto de filtros,
