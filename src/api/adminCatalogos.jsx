@@ -1,124 +1,238 @@
 import { customFetch } from "../../utils/apiUtils";
 
-export const obtenerCatalogos = async (filtros = {}) => {
-    const params = new URLSearchParams();
-    
-    if (filtros.nombreTabla) params.append('nombreTabla', filtros.nombreTabla);
-    if (filtros.tipoTabla) params.append('tipoTabla', filtros.tipoTabla);
-    if (filtros.busqueda) params.append('busqueda', filtros.busqueda);
-    if (filtros.estado) params.append('estado', filtros.estado);
-    if (filtros.limit) params.append('limit', filtros.limit);
-    if (filtros.offset) params.append('offset', filtros.offset);
-
-    return customFetch(
-        `/api/catalogos?${params.toString()}`,
-        { method: 'GET' },
-        "obtener catálogos"
-    );
-};
-
-export const obtenerTiposCatalogo = async () => {
-    return customFetch(
-        '/api/catalogos/tipos',
-        { method: 'GET' },
-        "obtener tipos de catálogo"
-    );
-};
-
-// ===== NUEVAS FUNCIONES PARA IDENTIFICACIÓN AUTOMÁTICA =====
-
 /**
- * Obtener tablas por tipo usando identificación automática
+ * Obtiene los tipos de tablas disponibles que tienen catálogos asociados
+ * @returns {Promise<Object>} Respuesta con los tipos de tabla
  */
-export const obtenerTablasPorTipo = async (tipoTabla) => {
-    const params = new URLSearchParams();
-    if (tipoTabla) params.append('tipoTabla', tipoTabla);
-    
-    return customFetch(
-        `/api/catalogos/tablas/por-tipo?${params.toString()}`,
-        { method: 'GET' },
-        "obtener tablas por tipo"
-    );
+export const obtenerTiposTabla = async () => {
+    try {
+        return await customFetch(
+            '/api/catalogos-tipos',
+            { method: 'GET' },
+            "los tipos de tabla"
+        );
+    } catch (error) {
+        console.error('Error en obtenerTiposTabla:', error);
+        throw error;
+    }
 };
 
 /**
- * Obtener solo catálogos de dimensiones (DI_)
+ * Obtiene los catálogos disponibles para un tipo específico de tabla
+ * @param {string|number} tipoTablaId - ID del tipo de tabla
+ * @returns {Promise<Object>} Respuesta con los catálogos del tipo especificado
  */
-export const obtenerCatalogosDimensiones = async () => {
-    return customFetch(
-        '/api/catalogos/dimensiones',
-        { method: 'GET' },
-        "obtener catálogos de dimensiones"
-    );
+export const obtenerCatalogosPorTipo = async (tipoTablaId) => {
+    try {
+        if (!tipoTablaId) {
+            throw new Error('El tipoTablaId es requerido');
+        }
+
+        return await customFetch(
+            `/api/catalogos-por-tipo/${tipoTablaId}`,
+            { method: 'GET' },
+            "los catálogos por tipo"
+        );
+    } catch (error) {
+        console.error('Error en obtenerCatalogosPorTipo:', error);
+        throw error;
+    }
 };
 
 /**
- * Obtener solo catálogos de configuración (TT_)
+ * Obtiene los datos de una tabla específica
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @param {Object} options - Opciones de consulta (paginación, filtros, etc.)
+ * @returns {Promise<Object>} Respuesta con los datos de la tabla
  */
-export const obtenerCatalogosConfiguracion = async () => {
-    return customFetch(
-        '/api/catalogos/configuracion',
-        { method: 'GET' },
-        "obtener catálogos de configuración"
-    );
+export const obtenerDatosTabla = async (nombreTabla, options = {}) => {
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        const params = new URLSearchParams();
+
+        if (options.page) params.append('page', options.page);
+        if (options.limit) params.append('limit', options.limit);
+        if (options.searchTerm) params.append('searchTerm', options.searchTerm);
+        if (options.searchColumn) params.append('searchColumn', options.searchColumn);
+        if (options.orderBy) params.append('orderBy', options.orderBy);
+
+        const queryString = params.toString();
+        const url = queryString ? `/api/catalogos-datos/${nombreTabla}?${queryString}` : `/api/catalogos-datos/${nombreTabla}`;
+
+        return await customFetch(
+            url,
+            { method: 'GET' },
+            `los datos de la tabla ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en obtenerDatosTabla:', error);
+        throw error;
+    }
 };
 
 /**
- * Obtener metadatos de tabla (función existente actualizada)
+ * Obtiene los metadatos de una tabla específica
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @returns {Promise<Object>} Respuesta con los metadatos de la tabla
  */
 export const obtenerMetadatosTabla = async (nombreTabla) => {
-    return customFetch(
-        `/api/catalogos/metadatos/${nombreTabla}`,
-        { method: 'GET' },
-        "obtener metadatos de tabla"
-    );
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        return await customFetch(
+            `/api/catalogos-metadatos/${nombreTabla}`,
+            { method: 'GET' },
+            `los metadatos de la tabla ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en obtenerMetadatosTabla:', error);
+        throw error;
+    }
 };
 
-export const crearCatalogo = async (nombreTabla, datos) => {
-    return customFetch(
-        '/api/catalogos',
-        {
-            method: 'POST',
-            body: { nombreTabla, datos }
-        },
-        "crear catálogo"
-    );
+/**
+ * Valida si una tabla existe y es accesible
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @returns {Promise<Object>} Respuesta con la validación de la tabla
+ */
+export const validarTabla = async (nombreTabla) => {
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        return await customFetch(
+            `/api/catalogos-validar/${nombreTabla}`,
+            { method: 'GET' },
+            `la validación de la tabla ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en validarTabla:', error);
+        throw error;
+    }
 };
 
-export const actualizarCatalogo = async (id, nombreTabla, datos) => {
-    return customFetch(
-        `/api/catalogos/${id}`,
-        {
-            method: 'PUT',
-            body: { nombreTabla, datos }
-        },
-        "actualizar catálogo"
-    );
+/**
+ * Crea un nuevo registro en una tabla específica
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @param {Object} datos - Datos del nuevo registro
+ * @returns {Promise<Object>} Respuesta con el resultado de la creación
+ */
+export const crearRegistro = async (nombreTabla, datos) => {
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        if (!datos || Object.keys(datos).length === 0) {
+            throw new Error('Los datos del registro son requeridos');
+        }
+
+        return await customFetch(
+            `/api/catalogos-datos/${nombreTabla}`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(datos)
+            },
+            `la creación del registro en ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en crearRegistro:', error);
+        throw error;
+    }
 };
 
-export const eliminarCatalogo = async (id, nombreTabla) => {
-    return customFetch(
-        `/api/catalogos/${id}?nombreTabla=${nombreTabla}`,
-        { method: 'DELETE' },
-        "eliminar catálogo"
-    );
+/**
+ * Actualiza un registro existente en una tabla específica
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @param {string|number} id - ID del registro a actualizar
+ * @param {Object} datos - Datos actualizados del registro
+ * @returns {Promise<Object>} Respuesta con el resultado de la actualización
+ */
+export const actualizarRegistro = async (nombreTabla, id, datos) => {
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        if (!id) {
+            throw new Error('El ID del registro es requerido');
+        }
+
+        if (!datos || Object.keys(datos).length === 0) {
+            throw new Error('Los datos del registro son requeridos');
+        }
+
+        return await customFetch(
+            `/api/catalogos-datos/${nombreTabla}/${id}`,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(datos)
+            },
+            `la actualización del registro en ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en actualizarRegistro:', error);
+        throw error;
+    }
 };
 
-export const obtenerCatalogoPorId = async (id, nombreTabla) => {
-    return customFetch(
-        `/api/catalogos/${id}?nombreTabla=${nombreTabla}`,
-        { method: 'GET' },
-        "obtener catálogo por ID"
-    );
+/**
+ * Elimina un registro de una tabla específica
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @param {string|number} id - ID del registro a eliminar
+ * @returns {Promise<Object>} Respuesta con el resultado de la eliminación
+ */
+export const eliminarRegistro = async (nombreTabla, id) => {
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        if (!id) {
+            throw new Error('El ID del registro es requerido');
+        }
+
+        return await customFetch(
+            `/api/catalogos-datos/${nombreTabla}/${id}`,
+            { method: 'DELETE' },
+            `la eliminación del registro en ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en eliminarRegistro:', error);
+        throw error;
+    }
 };
 
-export const reordenarCatalogos = async (nombreTabla, registros) => {
-    return customFetch(
-        '/api/catalogos/reordenar',
-        {
-            method: 'PUT',
-            body: { nombreTabla, registros }
-        },
-        "reordenar catálogos"
-    );
+/**
+ * Obtiene información de claves foráneas y sus valores válidos para una tabla
+ * @param {string} nombreTabla - Nombre de la tabla
+ * @returns {Promise<Object>} Respuesta con la información de claves foráneas
+ */
+export const obtenerClavesForaneas = async (nombreTabla) => {
+    try {
+        if (!nombreTabla) {
+            throw new Error('El nombreTabla es requerido');
+        }
+
+        return await customFetch(
+            `/api/catalogos-claves-foraneas/${nombreTabla}`,
+            { method: 'GET' },
+            `las claves foráneas de la tabla ${nombreTabla}`
+        );
+    } catch (error) {
+        console.error('Error en obtenerClavesForaneas:', error);
+        throw error;
+    }
 };

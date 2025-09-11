@@ -33,22 +33,32 @@ export const handleError = async (error, recurso, response = null) => {
 
     if (response) {
         try {
-            const errorData = await response.json();
-            // Usamos errorData.error si existe, sino errorData.message, sino un fallback.
-            // Esta lógica de || es para asegurar que se tome el primer mensaje disponible.
-            const backendMessage = errorData.exist || errorData.error || errorData.message || `Error inesperado del servidor al obtener ${recurso}.`;
+            const contentType = response.headers.get('content-type');
+            
+            // Si es JSON, intentar parsear como JSON
+            if (contentType && contentType.includes('application/json')) {
+                const errorData = await response.json();
+                // Usamos errorData.error si existe, sino errorData.message, sino un fallback.
+                // Esta lógica de || es para asegurar que se tome el primer mensaje disponible.
+                const backendMessage = errorData.exist || errorData.error || errorData.message || `Error inesperado del servidor al obtener ${recurso}.`;
 
-            if (response.status === 400) {
-                if (errorData.exist) {
-                     return { exist: backendMessage};
+                if (response.status === 400) {
+                    if (errorData.exist) {
+                         return { exist: backendMessage};
+                    }
+                    return { error: backendMessage};
                 }
-                return { error: backendMessage};
-            }
 
-            return {
-                error: `${backendMessage}<br>Favor de ponerse en contacto con el administrador del servicio.`
-            };
-        } catch (parseError) {
+                return {
+                    error: `${backendMessage}<br>Favor de ponerse en contacto con el administrador del servicio.`
+                };
+            } else {
+                // Si no es JSON (ej. HTML, text, blob), obtener como texto para mejor mensaje de error
+                return {
+                    error: `Error al obtener ${recurso}. (${response.status} ${response.statusText || 'Error del servidor'})`
+                };
+            }
+        } catch {
             return {
                 error: `Error inesperado al obtener ${recurso}. (${response.status} ${response.statusText || 'No se pudo parsear la respuesta'})`
             };
@@ -66,9 +76,10 @@ export const handleError = async (error, recurso, response = null) => {
  * @param {string} endpoint - El endpoint de la API (ej. '/api/jobs').
  * @param {object} options - Opciones para fetch (method, headers, body, etc.).
  * @param {string} recurso - Nombre descriptivo del recurso para mensajes de error.
- * @returns {Promise<any>} Los datos JSON de la respuesta o un objeto de error.
+ * @param {string} responseType - Tipo de respuesta esperada ('json' por defecto, 'blob', 'text', etc.).
+ * @returns {Promise<any>} Los datos de la respuesta o un objeto de error.
  */
-export const customFetch = async (endpoint, options = {}, recurso = "los datos") => {
+export const customFetch = async (endpoint, options = {}, recurso = "los datos", responseType = "json") => {
     const defaultHeaders = {
         // 'Content-Type' se añade condicionalmente si hay body y no está ya en options.headers
     };
@@ -108,7 +119,16 @@ export const customFetch = async (endpoint, options = {}, recurso = "los datos")
             return Promise.resolve(null); // O un objeto que indique éxito sin datos, ej: { success: true }
         }
         
-        return await response.json();
+        // Manejar diferentes tipos de respuesta
+        switch (responseType) {
+            case 'blob':
+                return await response.blob();
+            case 'text':
+                return await response.text();
+            case 'json':
+            default:
+                return await response.json();
+        }
     } catch (error) {
         // Esto captura errores de red (Failed to fetch) o errores en la lógica anterior
         return handleError(error, recurso);
