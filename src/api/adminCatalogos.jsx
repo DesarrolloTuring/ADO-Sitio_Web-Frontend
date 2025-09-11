@@ -96,28 +96,6 @@ export const obtenerMetadatosTabla = async (nombreTabla) => {
 };
 
 /**
- * Obtiene las estadísticas de una tabla específica
- * @param {string} nombreTabla - Nombre de la tabla
- * @returns {Promise<Object>} Respuesta con las estadísticas de la tabla
- */
-export const obtenerEstadisticasTabla = async (nombreTabla) => {
-    try {
-        if (!nombreTabla) {
-            throw new Error('El nombreTabla es requerido');
-        }
-
-        return await customFetch(
-            `/api/catalogos-estadisticas/${nombreTabla}`,
-            { method: 'GET' },
-            `las estadísticas de la tabla ${nombreTabla}`
-        );
-    } catch (error) {
-        console.error('Error en obtenerEstadisticasTabla:', error);
-        throw error;
-    }
-};
-
-/**
  * Valida si una tabla existe y es accesible
  * @param {string} nombreTabla - Nombre de la tabla
  * @returns {Promise<Object>} Respuesta con la validación de la tabla

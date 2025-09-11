@@ -404,7 +404,7 @@ const AdministradorCatalogos = () => {
       ) {
         // Valores por defecto según tipo de dato
         if (col.nombre === "DN_ESTATUS_CODIGO") {
-          initialData[col.nombre] = true; // Activo por defecto
+          initialData[col.nombre] = 1; // Activo por defecto como entero
         } else if (clavesForaneas[col.nombre] && clavesForaneas[col.nombre].values.length > 0) {
           // Para claves foráneas, usar el primer valor válido disponible
           initialData[col.nombre] = clavesForaneas[col.nombre].values[0].value;
@@ -433,14 +433,15 @@ const AdministradorCatalogos = () => {
     // Normalizar valores del registro para el formulario
     const normalizedRecord = { ...record };
 
-    // Convertir valores de estatus a booleanos
+    // Mantener DN_ESTATUS_CODIGO como entero (0 o 1) para consistencia
     if (normalizedRecord.DN_ESTATUS_CODIGO !== undefined) {
-      normalizedRecord.DN_ESTATUS_CODIGO = normalizedRecord.DN_ESTATUS_CODIGO === 1 || normalizedRecord.DN_ESTATUS_CODIGO === true;
+      // Asegurar que se mantenga como entero
+      normalizedRecord.DN_ESTATUS_CODIGO = Number(normalizedRecord.DN_ESTATUS_CODIGO);
     }
 
-    // Convertir otros campos booleanos si existen
+    // Convertir otros campos booleanos (tipo bit) si existen, pero NO DN_ESTATUS_CODIGO
     metadatos.forEach((col) => {
-      if (col.tipo.includes("bit") && normalizedRecord[col.nombre] !== undefined) {
+      if (col.tipo.includes("bit") && col.nombre !== "DN_ESTATUS_CODIGO" && normalizedRecord[col.nombre] !== undefined) {
         normalizedRecord[col.nombre] = normalizedRecord[col.nombre] === 1 || normalizedRecord[col.nombre] === true;
       }
     });
@@ -653,7 +654,7 @@ const AdministradorCatalogos = () => {
             Estado del registro
           </label>
           <select
-            value={valor === 1 || valor === true ? "1" : "0"}
+            value={valor === 1 ? "1" : "0"}
             onChange={(e) =>
               setFormData({
                 ...formData,
