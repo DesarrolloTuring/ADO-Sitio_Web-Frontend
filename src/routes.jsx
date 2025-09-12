@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom';
 
 import ExecuteProcess from "./screens/executeProcess";
 import AdministradorCatalogos from "./screens/administradorCatalogos";
-// import CargarInformacion from "./screens/cargarInformacion";
+import CargarInformacion from "./screens/cargarInformacion";
 import EditorDeRegistros from "./screens/editorDeRegistros";
 import Sincronizacion from "./screens/sincronizacion";
 import RegistroLogs from "./screens/registroLogs";
@@ -68,14 +68,14 @@ const appRoutes = [
       </ProtectedRoute>
     ),
   },
-  // {
-  //   path: ('/cargarInformacion'),
-  //   element: (
-  //     <ProtectedRoute>
-  //       <CargarInformacion />
-  //     </ProtectedRoute>
-  //   ),
-  // },
+  {
+    path: ('/cargarInformacion'),
+    element: (
+      <ProtectedRoute>
+        <CargarInformacion />
+      </ProtectedRoute>
+    ),
+  },
   // {
   //   path: ('/editorDeRegistros'),
   //   element: (

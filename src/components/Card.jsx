@@ -10,7 +10,7 @@ export const Card = ({
   >
     {(title || Icon) && (
       <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
-        {Icon && <Icon className="w-4 h-4 text-indigo-600" />}
+        {Icon && <Icon className="w-5 h-5 text-indigo-600" />}
         <div>
           {title && (
             <h3 className="text-lg font-semibold text-gray-900">{title}</h3>

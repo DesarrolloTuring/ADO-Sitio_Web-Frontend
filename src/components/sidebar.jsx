@@ -11,7 +11,8 @@ import {
     Settings, 
     Database, 
     FileText, 
-    Shield
+    Shield,
+    Upload
 } from "lucide-react";
 import logo from '/mobility_ado.png';
 import logo2 from '/logo2.png';
@@ -77,16 +78,15 @@ const Sidebar = () => {
         //     text: 'Editor de registros',
         //     checkPathAgainst: '/editorDeRegistros',
         //     disabledCondition: syncInProgress,
-
         //     requiredPermissions: []
         // },
-        // {
-        //     pathString: '/cargarInformacion',
-        //     icon: GrDocument,
-        //     text: 'Carga de registros',
-        //     checkPathAgainst: '/cargarInformacion',
-        //     requiredPermissions: []
-        // },
+        {
+            pathString: '/cargarInformacion',
+            icon: Upload,
+            text: 'Carga de registros',
+            checkPathAgainst: '/cargarInformacion',
+            requiredPermissions: []
+        },
         {
             pathString: '/administradorCatalogos',
             icon: Database,
