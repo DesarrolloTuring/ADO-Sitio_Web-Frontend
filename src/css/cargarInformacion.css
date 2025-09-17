@@ -199,6 +199,32 @@
     color: #6b7280;
 }
 
+/* Estilo para el botón de remover archivo */
+.remove-file-btn {
+    background-color: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    padding: 0.25rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+}
+
+.remove-file-btn:hover {
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+}
+
+.remove-file-btn:active {
+    transform: scale(0.95);
+}
+
 /* Animaciones */
 @keyframes fadeIn {
     from {
@@ -280,10 +306,10 @@
 }
 
 /* Estilos para celdas con errores de validación */
-/* .error-cell {
+.error-cell {
     background-color: #fef2f2 !important;
     color: #dc2626 !important;
     border: 1px solid #fecaca !important;
     font-weight: 500;
     position: relative;
-} */
+}
