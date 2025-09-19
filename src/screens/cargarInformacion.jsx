@@ -22,8 +22,9 @@ const CargarInformacion = () => {
   // Cambia estos valores para probar diferentes escenarios
   // ========================================
   const SIMULATE_COLUMN_MISMATCH = false; // true = simula error de columnas no coincidentes
-  const SIMULATE_DATA_TYPE_ERROR = false; // true = simula error de tipo de dato incorrecto
-  const SIMULATE_TABLE_NAME_ERROR = false;  // true = simula error de nombre de archivo no corresponde a tabla
+  const SIMULATE_DATA_TYPE_ERROR_SOME = true; // true = simula error de tipo de dato en algunos archivos (no inhabilita botón)
+  const SIMULATE_DATA_TYPE_ERROR_ALL = false; // true = simula error de tipo de dato en todos los archivos (inhabilita botón)
+  const SIMULATE_TABLE_NAME_MISMATCH = false;  // true = simula error de nombre de archivo no corresponde a tabla
   const SIMULATE_UPLOAD_ERROR = false;    // true = simula error durante la carga
   // ========================================
 
@@ -37,10 +38,32 @@ const CargarInformacion = () => {
   const [openModalConfirm, setOpenModalConfirm] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
+  const [confirmMessage, setConfirmMessage] = useState("");
 
   const handleFileSelect = (event) => {
     const files = Array.from(event.target.files);
     validateFiles(files);
+  };
+
+  const handleAddMoreFiles = (event) => {
+    const newFiles = Array.from(event.target.files);
+    if (newFiles.length > 0) {
+      // Combinar archivos existentes con los nuevos
+      const combinedFiles = [...selectedFiles, ...newFiles];
+      validateFiles(combinedFiles);
+    }
+    // Limpiar el input para permitir seleccionar los mismos archivos de nuevo si es necesario
+    event.target.value = '';
+  };
+
+  const handleAddMoreFilesClick = () => {
+    // Crear un input file temporal y hacer clic en él
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = '.xlsx,.xls';
+    input.onchange = handleAddMoreFiles;
+    input.click();
   };
 
   const handleDrop = (event) => {
@@ -98,31 +121,31 @@ const CargarInformacion = () => {
       const filesPreviews = files.map((file, index) => {
         // Datos limpios (para caso exitoso y error de columnas)
         const cleanData = {
-          headers: ["ID", "Nombre", "Fecha", "Monto", "Estado"],
+          headers: ["Nombre", "Fecha", "Monto", "Estado"],
           rows: [
-            ["001", "Juan Pérez", "2024-01-15", "$1,250.00", "Activo"],
-            ["002", "María García", "2024-01-16", "$2,100.50", "Pendiente"],
-            ["003", "Carlos López", "2024-01-17", "$850.75", "Activo"],
-            ["004", "Ana Rodríguez", "2024-01-18", "$3,200.00", "Completado"],
-            ["005", "Pedro Sánchez", "2024-01-19", "$1,875.25", "Activo"],
+            ["Juan Pérez", "2024-01-15", "$1,250.00", "Activo"],
+            ["María García", "2024-01-16", "$2,100.50", "Pendiente"],
+            ["Carlos López", "2024-01-17", "$850.75", "Activo"],
+            ["Ana Rodríguez", "2024-01-18", "$3,200.00", "Completado"],
+            ["Pedro Sánchez", "2024-01-19", "$1,875.25", "Activo"],
           ],
           totalRows: 150,
         };
 
         // Datos con errores (solo para error de tipos de datos)
         const dataWithErrors = {
-          headers: ["ID", "Nombre", "Fecha", "Monto", "Estado"],
+          headers: ["Nombre", "Fecha", "Monto", "Estado"],
           rows: [
-            ["001", "Juan Pérez", "2024-01-15", "$1,250.00", "Activo"],
-            ["002", "María García", "2024-01-16", "$2,100.50", "Pendiente"],
-            ["003", "Carlos López", "2024-01-17", "TEXTO_INVÁLIDO", "Activo"], // Error en Monto
-            ["004", "Ana Rodríguez", "FECHA_INVÁLIDA", "$3,200.00", "Completado"], // Error en Fecha
-            ["005", "Pedro Sánchez", "2024-01-19", "$1,875.25", "Activo"],
+            ["Juan Pérez", "2024-01-15", "$1,250.00", "Activo"],
+            ["María García", "2024-01-16", "$2,100.50", "Pendiente"],
+            ["Carlos López", "2024-01-17", "TEXTO_INVÁLIDO", "Activo"], // Error en Monto
+            ["Ana Rodríguez", "FECHA_INVÁLIDA", "$3,200.00", "Completado"], // Error en Fecha
+            ["Pedro Sánchez", "2024-01-19", "$1,875.25", "Activo"],
           ],
           totalRows: 150,
           errors: [
-            { row: 2, col: 3, message: "Valor no numérico" }, // fila 3, columna Monto (índice 3)
-            { row: 3, col: 2, message: "Formato de fecha inválido" }, // fila 4, columna Fecha (índice 2)
+            { row: 2, col: 2, message: "Valor no numérico" }, // fila 3, columna Monto (índice 2)
+            { row: 3, col: 1, message: "Formato de fecha inválido" }, // fila 4, columna Fecha (índice 1)
           ],
         };
 
@@ -135,15 +158,21 @@ const CargarInformacion = () => {
         if (index === 1 && SIMULATE_COLUMN_MISMATCH) {
           previewData = cleanData;
           hasError = true;
-          errorMessage = `Las columnas del archivo no coinciden con la tabla destino. Se esperaban: [ID, Nombre, Fecha, Monto, Estado] pero se encontraron: [Id, Codigo, Cliente, Periodo, Valor, Activo].`;
-        } else if (index === 2 && SIMULATE_DATA_TYPE_ERROR) {
+          errorMessage = `Las columnas del archivo "${file.name}" no coinciden con la tabla destino. Se esperaban: [Nombre, Fecha, Monto, Estado] pero se encontraron: [Cliente, Periodo, Valor, Activo].`;
+        } else if (SIMULATE_DATA_TYPE_ERROR_SOME && (index === 1 || index === 2)) {
+          // Algunos archivos con errores (índices 1 y 2)
           previewData = dataWithErrors;
           hasError = true;
-          errorMessage = `Error en los tipos de datos: La columna 'Monto' contiene valores no numéricos en la fila 3. La columna 'Fecha' tiene formato inválido en la fila 4.`;
-        } else if (index === 0 && SIMULATE_TABLE_NAME_ERROR) {
+          errorMessage = `Error en los tipos de datos del archivo "${file.name}": La columna 'Monto' contiene valores no numéricos en la fila 3.`;
+        } else if (SIMULATE_DATA_TYPE_ERROR_ALL) {
+          // Todos los archivos con errores
+          previewData = dataWithErrors;
+          hasError = true;
+          errorMessage = `Error en los tipos de datos del archivo "${file.name}": La columna 'Monto' contiene valores no numéricos en la fila 3.`;
+        } else if (index === 0 && SIMULATE_TABLE_NAME_MISMATCH) {
           previewData = cleanData;
           hasError = true;
-          errorMessage = `El nombre del archivo "${file.name}" no corresponde a ninguna tabla de destino válida. Los nombres de archivo deben coincidir con: usuarios.xlsx, ventas.xlsx, productos.xlsx, inventario.xlsx.`;
+          errorMessage = `El nombre del archivo "${file.name}" no corresponde a ninguna tabla de destino válida. Verifique que el archivo corresponda a una tabla válida del sistema.`;
         } else {
           previewData = cleanData;
         }
@@ -162,7 +191,7 @@ const CargarInformacion = () => {
       const firstErrorFile = filesPreviews.find(fp => fp.hasError);
       if (firstErrorFile) {
         setMessage(firstErrorFile.errorMessage);
-        setMessageType(SIMULATE_COLUMN_MISMATCH ? "warning" : "error");
+        setMessageType((SIMULATE_TABLE_NAME_MISMATCH) ? "warning" : "error");
         setOpenModalMessage(true);
       }
     } catch (error) {
@@ -182,16 +211,29 @@ const CargarInformacion = () => {
       return;
     }
 
-    // Verificar si hay archivos con errores
-    const filesWithErrors = previewData.filter(fp => fp.hasError && fp.errors && fp.errors.length > 0);
-    if (filesWithErrors.length > 0) {
-      setMessage(`Hay ${filesWithErrors.length} archivo(s) con errores que deben corregirse antes de la carga.`);
+    // Verificar si hay archivos con errores de datos (que bloquean la carga)
+    const filesWithDataErrors = previewData.filter(fp => fp.hasError && fp.errors && fp.errors.length > 0);
+    const filesWithoutErrors = previewData.filter(fp => !fp.hasError || !fp.errors || fp.errors.length === 0);
+    
+    // Si todos los archivos tienen errores de datos, bloquear la carga
+    if (filesWithDataErrors.length > 0 && filesWithoutErrors.length === 0) {
+      setMessage(`Todos los archivos tienen errores que deben corregirse antes de la carga.`);
       setMessageType("error");
       setOpenModalMessage(true);
       return;
     }
 
-    // Mostrar modal de confirmación
+    // Preparar mensaje de confirmación
+    let confirmationMessage;
+    if (filesWithDataErrors.length > 0 && filesWithoutErrors.length > 0) {
+      // Algunos archivos tienen errores
+      confirmationMessage = `Se cargarán ${filesWithoutErrors.length} archivo(s) válido(s). ${filesWithDataErrors.length} archivo(s) con errores serán omitidos.\n\n¿Desea continuar con la carga?`;
+    } else {
+      // Todos los archivos están bien
+      confirmationMessage = `¿Está seguro que desea cargar ${selectedFiles.length} archivo(s)?`;
+    }
+
+    setConfirmMessage(confirmationMessage);
     setOpenModalConfirm(true);
   };
 
@@ -201,6 +243,10 @@ const CargarInformacion = () => {
     setProgress(0);
 
     try {
+      // Calcular archivos válidos (sin errores de datos)
+      const filesWithoutErrors = previewData.filter(fp => !fp.hasError || !fp.errors || fp.errors.length === 0);
+      const validFilesCount = filesWithoutErrors.length;
+
       // Simulación de progreso de carga
       for (let i = 0; i <= 100; i += 10) {
         setProgress(i);
@@ -213,7 +259,7 @@ const CargarInformacion = () => {
       }
 
       setUploadStatus("success");
-      setMessage(`${selectedFiles.length} archivo(s) cargado(s) correctamente`);
+      setMessage(`${validFilesCount} archivo(s) cargado(s) correctamente`);
       setMessageType("success");
       setOpenModalMessage(true);
     } catch (error) {
@@ -431,12 +477,23 @@ const CargarInformacion = () => {
                         <div className="flex gap-2">
                           <button
                             onClick={handleUpload}
-                            disabled={loading || previewData.some(fp => fp.hasError && fp.errors && fp.errors.length > 0)}
+                            disabled={loading || (previewData.length > 0 && previewData.every(fp => fp.hasError && fp.errors && fp.errors.length > 0))}
                             className="btn-primary flex-1"
                           >
                             <Upload className="w-4 h-4" />
                             Cargar {selectedFiles.length} archivo(s)
                           </button>
+                          
+                          {/* Botón para agregar más archivos */}
+                          <button
+                            onClick={handleAddMoreFilesClick}
+                            disabled={loading}
+                            className="btn-secondary"
+                            title="Agregar más archivos"
+                          >
+                            Agregar más
+                          </button>
+                          
                           <button
                             onClick={resetForm}
                             disabled={loading}
@@ -493,7 +550,7 @@ const CargarInformacion = () => {
       <ModalMessage
         isOpen={openModalConfirm}
         onClose={handleCancelUpload}
-        message={`Presiona Continuar para confirmar que deseas cargar ${selectedFiles.length} archivo(s).`}
+        message={confirmMessage}
         textBtn1="Continuar"
         textBtn2="Cancelar"
         btn1={handleConfirmUpload}
