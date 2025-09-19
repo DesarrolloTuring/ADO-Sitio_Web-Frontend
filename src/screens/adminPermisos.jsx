@@ -325,7 +325,7 @@ const AdminPermisos = () => {
       const gruposRes = await obtenerGruposPermisos();
       setGroups(gruposRes?.grupos || []);
       setModalMessage(
-        groupModalMode === "add" ? "¡Grupo agregado!" : "¡Grupo editado!"
+        groupModalMode === "add" ? "¡Grupo agregado correctamente!" : "¡Grupo editado correctamente!"
       );
       setModalMessageOpen(true);
     } catch (error) {
