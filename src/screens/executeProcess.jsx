@@ -22,6 +22,85 @@ import {
 } from 'react-icons/fi';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 
+// Función helper para procesar y agrupar filtros por negocio
+const processBusinessFilters = (filters) => {
+    if (!filters || filters.length === 0) return [];
+    
+    // Primero, procesamos cada filtro individualmente
+    const processedFilters = filters.map(filter => {
+        // Eliminar espacios al inicio de la description
+        const cleanDescription = filter.description.trim();
+        
+        return {
+            ...filter,
+            description: cleanDescription,
+            originalDescription: filter.description // Mantener el original por si es necesario
+        };
+    });
+    
+    // Agrupar por negocio
+    const businessGroups = {};
+    processedFilters.forEach(filter => {
+        const businessName = filter.negocio;
+        if (!businessGroups[businessName]) {
+            businessGroups[businessName] = {
+                businessName,
+                businessOrder: filter.negocio_order,
+                filters: []
+            };
+        }
+        businessGroups[businessName].filters.push(filter);
+    });
+    
+    // Convertir a array y ordenar por negocio_order
+    const sortedBusinessGroups = Object.values(businessGroups)
+        .sort((a, b) => a.businessOrder - b.businessOrder);
+    
+    // Procesar filtros dentro de cada grupo para eliminar IDs duplicados de nombres iguales
+    sortedBusinessGroups.forEach(group => {
+        // Crear un mapa para encontrar duplicados por description
+        const descriptionCount = {};
+        group.filters.forEach(filter => {
+            const desc = filter.description;
+            descriptionCount[desc] = (descriptionCount[desc] || 0) + 1;
+        });
+        
+        // Si hay nombres duplicados, mantener solo uno sin el ID
+        const processedGroupFilters = [];
+        const seenDescriptions = new Set();
+        
+        group.filters
+            .sort((a, b) => a.order - b.order) // Ordenar por order dentro del grupo
+            .forEach(filter => {
+                const desc = filter.description;
+                
+                if (descriptionCount[desc] > 1) {
+                    // Si hay duplicados, solo agregar el primero sin ID
+                    if (!seenDescriptions.has(desc)) {
+                        processedGroupFilters.push({
+                            ...filter,
+                            displayDescription: desc, // Sin ID para duplicados
+                            isDuplicate: true
+                        });
+                        seenDescriptions.add(desc);
+                    }
+                    // Los demás duplicados se omiten
+                } else {
+                    // Si no hay duplicados, mostrar normalmente
+                    processedGroupFilters.push({
+                        ...filter,
+                        displayDescription: desc,
+                        isDuplicate: false
+                    });
+                }
+            });
+        
+        group.filters = processedGroupFilters;
+    });
+    
+    return sortedBusinessGroups;
+};
+
 // Mover FilterDropdown FUERA del componente principal y memoizarlo
 const FilterDropdown = React.memo(({ 
     selectedFilters, 
@@ -127,19 +206,37 @@ const FilterDropdown = React.memo(({
                                         <span className="ml-2 text-sm font-medium text-gray-900">Seleccionar todo</span>
                                     </label>
                                     <div className="border-t border-gray-100 mt-2 pt-2">
-                                        {dimensionFilters.map((filter) => (
-                                            <label key={filter.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedFilters.some(selected => selected.id === filter.id)}
-                                                    onChange={() => onSelectFilter(filter)}
-                                                    className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
-                                                />
-                                                <span className="ml-2 text-sm text-gray-700">
-                                                    {filter.description === "Transportes México" ? `${filter.id}_${filter.description}` : filter.description}
-                                                </span>
-                                            </label>
-                                        ))}
+                                        {(() => {
+                                            const businessGroups = processBusinessFilters(dimensionFilters);
+                                            
+                                            return businessGroups.map((businessGroup) => (
+                                                <div key={businessGroup.businessName} className="mb-3">
+                                                    {/* Separador con nombre del negocio */}
+                                                    <div className="flex items-center mb-2">
+                                                        <div className="flex-1 border-t border-gray-300"></div>
+                                                        <span className="px-3 text-xs font-semibold text-gray-600 bg-gray-50 rounded-full">
+                                                            {businessGroup.businessName}
+                                                        </span>
+                                                        <div className="flex-1 border-t border-gray-300"></div>
+                                                    </div>
+                                                    
+                                                    {/* Filtros del negocio */}
+                                                    {businessGroup.filters.map((filter) => (
+                                                        <label key={filter.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedFilters.some(selected => selected.id === filter.id)}
+                                                                onChange={() => onSelectFilter(filter)}
+                                                                className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                            />
+                                                            <span className="ml-2 text-sm text-gray-700">
+                                                                {filter.displayDescription}
+                                                            </span>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            ));
+                                        })()}
                                     </div>
                                 </>
                             )}
@@ -261,19 +358,37 @@ const FilterDropdownCompact = React.memo(({
                                         <span className="ml-2 text-xs font-medium text-gray-900">Seleccionar todo</span>
                                     </label>
                                     <div className="border-t border-gray-100 mt-1 pt-1">
-                                        {availableFilters.map((filter) => (
-                                            <label key={filter.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedFilters.some(selected => selected.id === filter.id)}
-                                                    onChange={() => onSelectFilter(dimensionId, filter)}
-                                                    className="w-3 h-3 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
-                                                />
-                                                <span className="ml-2 text-xs text-gray-700">
-                                                    {filter.description === "Transportes México" ? `${filter.id}_${filter.description}` : filter.description}
-                                                </span>
-                                            </label>
-                                        ))}
+                                        {(() => {
+                                            const businessGroups = processBusinessFilters(availableFilters);
+                                            
+                                            return businessGroups.map((businessGroup) => (
+                                                <div key={businessGroup.businessName} className="mb-2">
+                                                    {/* Separador con nombre del negocio */}
+                                                    <div className="flex items-center mb-1">
+                                                        <div className="flex-1 border-t border-gray-300"></div>
+                                                        <span className="px-2 text-xs font-semibold text-gray-600 bg-gray-50 rounded-full">
+                                                            {businessGroup.businessName}
+                                                        </span>
+                                                        <div className="flex-1 border-t border-gray-300"></div>
+                                                    </div>
+                                                    
+                                                    {/* Filtros del negocio */}
+                                                    {businessGroup.filters.map((filter) => (
+                                                        <label key={filter.id} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedFilters.some(selected => selected.id === filter.id)}
+                                                                onChange={() => onSelectFilter(dimensionId, filter)}
+                                                                className="w-3 h-3 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                                            />
+                                                            <span className="ml-2 text-xs text-gray-700">
+                                                                {filter.displayDescription}
+                                                            </span>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            ));
+                                        })()}
                                     </div>
                                 </>
                             )}
@@ -894,7 +1009,7 @@ const ExecuteProcess = () => {
                     setDimensionFilters(filters);
                 }
                 
-                // console.log("✅ Filtros cargados:", filters.length);
+                // console.log("✅ Filtros cargados:", filters);
             }
         } catch (error) {
             console.error("Error en loadFilters:", error);
