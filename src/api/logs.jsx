@@ -1,5 +1,5 @@
 import { customFetch } from "../../utils/apiUtils";
-import DOMPurify from 'dompurify';
+import { filterXSS } from 'xss';
 
 /**
  * Construye una cadena de consulta a partir de un objeto de filtros,
@@ -51,7 +51,7 @@ export const exportarLogs = async (filtros = {}) => {
         
         const downloadUrl = window.URL.createObjectURL(blobResult);
         const a = document.createElement('a');
-        a.href = DOMPurify.sanitize(downloadUrl);
+        a.href = filterXSS(downloadUrl);
         
         const fechaArchivo = new Date().toISOString().split('T')[0];
         a.download = `Logs_${filtros.tipo || 'eventos'}_${fechaArchivo}.xlsx`;
