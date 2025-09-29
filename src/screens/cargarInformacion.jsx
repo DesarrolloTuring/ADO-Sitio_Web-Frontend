@@ -5,6 +5,7 @@ import Sidebar from "../components/sidebar";
 import { Card } from "../components/Card";
 import LoadingSpinner from "../components/loading";
 import ModalMessage from "../components/modalMessage";
+import ModalProgress from "../components/modalProgress";
 import "../css/generalModulos.css";
 import "../css/cargarInformacion.css";
 import {
@@ -13,8 +14,8 @@ import {
   CheckCircle,
   AlertCircle,
   X,
+  BarChart3,
 } from "lucide-react";
-import { FaGalacticSenate } from "react-icons/fa";
 
 const CargarInformacion = () => {
   // ========================================
@@ -22,10 +23,12 @@ const CargarInformacion = () => {
   // Cambia estos valores para probar diferentes escenarios
   // ========================================
   const SIMULATE_COLUMN_MISMATCH = false; // true = simula error de columnas no coincidentes
-  const SIMULATE_DATA_TYPE_ERROR_SOME = true; // true = simula error de tipo de dato en algunos archivos (no inhabilita botón)
+  const SIMULATE_DATA_TYPE_ERROR_SOME = false; // true = simula error de tipo de dato en algunos archivos (no inhabilita botón)
   const SIMULATE_DATA_TYPE_ERROR_ALL = false; // true = simula error de tipo de dato en todos los archivos (inhabilita botón)
   const SIMULATE_TABLE_NAME_MISMATCH = false;  // true = simula error de nombre de archivo no corresponde a tabla
   const SIMULATE_UPLOAD_ERROR = false;    // true = simula error durante la carga
+  const SIMULATE_TABLEAU_FLOW_ERROR = true;  // true = simula error en flujos de Tableau
+  const SIMULATE_TABLEAU_EXTRACT_ERROR = false; // true = simula error en extractos de Tableau
   // ========================================
 
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -39,6 +42,9 @@ const CargarInformacion = () => {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
   const [confirmMessage, setConfirmMessage] = useState("");
+  const [openModalConfirmTableau, setOpenModalConfirmTableau] = useState(false);
+  const [tableauOperation, setTableauOperation] = useState("");
+  const [tableauLoading, setTableauLoading] = useState(false);
 
   const handleFileSelect = (event) => {
     const files = Array.from(event.target.files);
@@ -290,6 +296,53 @@ const CargarInformacion = () => {
     setPreviewData([]);
   };
 
+  const handleTableauFlows = () => {
+    setTableauOperation("flows");
+    setConfirmMessage("¿Está seguro que desea ejecutar los flujos de Tableau?");
+    setOpenModalConfirmTableau(true);
+  };
+
+  const handleTableauExtracts = () => {
+    setTableauOperation("extracts");
+    setConfirmMessage("¿Está seguro que desea ejecutar los extractos de Tableau?");
+    setOpenModalConfirmTableau(true);
+  };
+
+  const handleConfirmTableauOperation = async () => {
+    setOpenModalConfirmTableau(false);
+    setTableauLoading(true);
+
+    try {
+      // Simulación de tiempo de procesamiento
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      
+      if (tableauOperation === "flows") {
+        if (SIMULATE_TABLEAU_FLOW_ERROR) {
+          throw new Error("Error de conexión con Tableau Server. Verifique las credenciales y la conectividad del servidor.");
+        }
+        setMessage("Flujos de Tableau ejecutados exitosamente.");
+      } else {
+        if (SIMULATE_TABLEAU_EXTRACT_ERROR) {
+          throw new Error("Error al generar extractos: Memoria insuficiente en el servidor.");
+        }
+        setMessage("Extractos de Tableau generados exitosamente.");
+      }
+      
+      setMessageType("success");
+    } catch (error) {
+      setMessage(`Error al ejecutar ${tableauOperation === "flows" ? "flujos" : "extractos"} de Tableau: ${error.message}`);
+      setMessageType("error");
+    } finally {
+      setTableauLoading(false);
+      setOpenModalMessage(true);
+    }
+  };
+
+  const handleCancelTableauOperation = () => {
+    setOpenModalConfirmTableau(false);
+    setTableauOperation("");
+  };
+
   return (
     <div className="app-container bg-gray-50 min-h-screen">
       <Header />
@@ -457,27 +510,13 @@ const CargarInformacion = () => {
                           ))}
                         </div>
 
-                        {/* Barra de progreso global */}
-                        {loading && (
-                          <div className="space-y-2">
-                            <div className="flex justify-between text-xs text-gray-600">
-                              <span>Procesando archivos...</span>
-                              <span>{progress}%</span>
-                            </div>
-                            <div className="progress-container">
-                              <div
-                                className="progress-bar"
-                                style={{ width: `${progress}%` }}
-                              />
-                            </div>
-                          </div>
-                        )}
+
 
                         {/* Botones de acción */}
                         <div className="flex gap-2">
                           <button
                             onClick={handleUpload}
-                            disabled={loading || (previewData.length > 0 && previewData.every(fp => fp.hasError && fp.errors && fp.errors.length > 0))}
+                            disabled={loading || tableauLoading || (previewData.length > 0 && previewData.every(fp => fp.hasError && fp.errors && fp.errors.length > 0))}
                             className="btn-primary flex-1"
                           >
                             <Upload className="w-4 h-4" />
@@ -487,7 +526,7 @@ const CargarInformacion = () => {
                           {/* Botón para agregar más archivos */}
                           <button
                             onClick={handleAddMoreFilesClick}
-                            disabled={loading}
+                            disabled={loading || tableauLoading}
                             className="btn-secondary"
                             title="Agregar más archivos"
                           >
@@ -496,7 +535,7 @@ const CargarInformacion = () => {
                           
                           <button
                             onClick={resetForm}
-                            disabled={loading}
+                            disabled={loading || tableauLoading}
                             className="btn-secondary"
                           >
                             Limpiar
@@ -533,6 +572,61 @@ const CargarInformacion = () => {
                   </AnimatePresence>
                 </div>
               </Card>
+
+              {/* Card de operaciones Tableau */}
+              <Card
+                icon={BarChart3}
+                title="Operaciones Tableau"
+                subtitle="Ejecute flujos de trabajo y extractos de datos en Tableau"
+              >
+                <div className="space-y-4">
+                  <p className="text-sm text-gray-600">
+                    Una vez cargados los archivos, puede ejecutar las siguientes operaciones en Tableau:
+                  </p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Botón Ejecutar Flujos de Tableau */}
+                    <button
+                      onClick={handleTableauFlows}
+                      disabled={loading || tableauLoading || selectedFiles.length === 0}
+                      className="btn-primary flex items-center justify-center gap-3 px-6 py-4"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                      </svg>
+                      Ejecutar Flujos de Tableau
+                    </button>
+
+                    {/* Botón Ejecutar Extractos de Tableau */}
+                    <button
+                      onClick={handleTableauExtracts}
+                      disabled={loading || tableauLoading || selectedFiles.length === 0}
+                      className="btn-primary flex items-center justify-center gap-3 px-6 py-4"
+                    >
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                      </svg>
+                      Ejecutar Extractos de Tableau
+                    </button>
+                  </div>
+
+                  {/* Información adicional */}
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <div className="flex items-start space-x-2">
+                      <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                      </svg>
+                      <div>
+                        <p className="text-sm font-medium text-blue-900">Información</p>
+                        <p className="text-xs text-blue-700 mt-1">
+                          Los botones se habilitarán automáticamente cuando haya archivos cargados exitosamente. 
+                          Los flujos procesan los datos mientras que los extractos generan reportes actualizados.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Card>
             </div>
           </div>
         </main>
@@ -557,6 +651,28 @@ const CargarInformacion = () => {
         btn2={handleCancelUpload}
         type="info"
         allowBackgroundClose={false}
+      />
+
+      <ModalMessage
+        isOpen={openModalConfirmTableau}
+        onClose={handleCancelTableauOperation}
+        message={confirmMessage}
+        textBtn1="Continuar"
+        textBtn2="Cancelar"
+        btn1={handleConfirmTableauOperation}
+        btn2={handleCancelTableauOperation}
+        type="info"
+        allowBackgroundClose={false}
+      />
+
+      <ModalProgress
+        title="Cargando archivos..."
+        isOpen={loading}
+      />
+
+      <ModalProgress
+        title={tableauOperation === "flows" ? "Ejecutando flujos de Tableau..." : "Generando extractos de Tableau..."}
+        isOpen={tableauLoading}
       />
     </div>
   );
