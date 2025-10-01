@@ -13,6 +13,7 @@ import {
     FileText, 
     Shield
 } from "lucide-react";
+import { FiEdit3 } from "react-icons/fi";
 import logo from '/mobility_ado.png';
 import logo2 from '/logo2.png';
 
@@ -71,15 +72,14 @@ const Sidebar = () => {
             disabledCondition: processInProgress || ProcessInProgress,
             requiredPermissions: ['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']
         },
-        // {
-        //     pathString: '/editorDeRegistros',
-        //     icon: FiEdit3,
-        //     text: 'Editor de registros',
-        //     checkPathAgainst: '/editorDeRegistros',
-        //     disabledCondition: syncInProgress,
-
-        //     requiredPermissions: []
-        // },
+        {
+            pathString: '/editorDeRegistros',
+            icon: FiEdit3,
+            text: 'Editor de registros',
+            checkPathAgainst: '/editorDeRegistros',
+            disabledCondition: syncInProgress,
+            requiredPermissions: []
+        },
         // {
         //     pathString: '/cargarInformacion',
         //     icon: GrDocument,

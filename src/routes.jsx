@@ -76,14 +76,14 @@ const appRoutes = [
   //     </ProtectedRoute>
   //   ),
   // },
-  // {
-  //   path: ('/editorDeRegistros'),
-  //   element: (
-  //     <ProtectedRoute>
-  //       <EditorDeRegistros />
-  //     </ProtectedRoute>
-  //   ),
-  // },
+  {
+    path: ('/editorDeRegistros'),
+    element: (
+      <ProtectedRoute>
+        <EditorDeRegistros />
+      </ProtectedRoute>
+    ),
+  },
   {
     path: ('/administradorCatalogos'),
     element: (
