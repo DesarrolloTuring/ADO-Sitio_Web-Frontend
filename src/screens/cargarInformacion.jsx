@@ -6,6 +6,7 @@ import { Card } from "../components/Card";
 import LoadingSpinner from "../components/loading";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from "../components/modalProgress";
+import { validateFiles, uploadFiles, executeTableauFlows, executeTableauExtracts } from "../api/fileUpload";
 import "../css/generalModulos.css";
 import "../css/cargarInformacion.css";
 import {
@@ -18,18 +19,6 @@ import {
 } from "lucide-react";
 
 const CargarInformacion = () => {
-  // ========================================
-  // CONFIGURACIÓN PARA SIMULACIÓN DE ERRORES
-  // Cambia estos valores para probar diferentes escenarios
-  // ========================================
-  const SIMULATE_COLUMN_MISMATCH = false; // true = simula error de columnas no coincidentes
-  const SIMULATE_DATA_TYPE_ERROR_SOME = false; // true = simula error de tipo de dato en algunos archivos (no inhabilita botón)
-  const SIMULATE_DATA_TYPE_ERROR_ALL = false; // true = simula error de tipo de dato en todos los archivos (inhabilita botón)
-  const SIMULATE_TABLE_NAME_MISMATCH = false;  // true = simula error de nombre de archivo no corresponde a tabla
-  const SIMULATE_UPLOAD_ERROR = false;    // true = simula error durante la carga
-  const SIMULATE_TABLEAU_FLOW_ERROR = true;  // true = simula error en flujos de Tableau
-  const SIMULATE_TABLEAU_EXTRACT_ERROR = false; // true = simula error en extractos de Tableau
-  // ========================================
 
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [uploadStatus, setUploadStatus] = useState("");
@@ -124,88 +113,46 @@ const CargarInformacion = () => {
 
   const previewExcels = async (files) => {
     try {
-      const filesPreviews = files.map((file, index) => {
-        // Datos limpios (para caso exitoso y error de columnas)
-        const cleanData = {
-          headers: ["Nombre", "Fecha", "Monto", "Estado"],
-          rows: [
-            ["Juan Pérez", "2024-01-15", "$1,250.00", "Activo"],
-            ["María García", "2024-01-16", "$2,100.50", "Pendiente"],
-            ["Carlos López", "2024-01-17", "$850.75", "Activo"],
-            ["Ana Rodríguez", "2024-01-18", "$3,200.00", "Completado"],
-            ["Pedro Sánchez", "2024-01-19", "$1,875.25", "Activo"],
-          ],
-          totalRows: 150,
-        };
-
-        // Datos con errores (solo para error de tipos de datos)
-        const dataWithErrors = {
-          headers: ["Nombre", "Fecha", "Monto", "Estado"],
-          rows: [
-            ["Juan Pérez", "2024-01-15", "$1,250.00", "Activo"],
-            ["María García", "2024-01-16", "$2,100.50", "Pendiente"],
-            ["Carlos López", "2024-01-17", "TEXTO_INVÁLIDO", "Activo"], // Error en Monto
-            ["Ana Rodríguez", "FECHA_INVÁLIDA", "$3,200.00", "Completado"], // Error en Fecha
-            ["Pedro Sánchez", "2024-01-19", "$1,875.25", "Activo"],
-          ],
-          totalRows: 150,
-          errors: [
-            { row: 2, col: 2, message: "Valor no numérico" }, // fila 3, columna Monto (índice 2)
-            { row: 3, col: 1, message: "Formato de fecha inválido" }, // fila 4, columna Fecha (índice 1)
-          ],
-        };
-
-        // Simulación para cada archivo
-        let previewData;
-        let hasError = false;
-        let errorMessage = "";
-
-        // Alternamos errores entre archivos para demostración
-        if (index === 1 && SIMULATE_COLUMN_MISMATCH) {
-          previewData = cleanData;
-          hasError = true;
-          errorMessage = `Las columnas del archivo "${file.name}" no coinciden con la tabla destino. Se esperaban: [Nombre, Fecha, Monto, Estado] pero se encontraron: [Cliente, Periodo, Valor, Activo].`;
-        } else if (SIMULATE_DATA_TYPE_ERROR_SOME && (index === 1 || index === 2)) {
-          // Algunos archivos con errores (índices 1 y 2)
-          previewData = dataWithErrors;
-          hasError = true;
-          errorMessage = `Error en los tipos de datos del archivo "${file.name}": La columna 'Monto' contiene valores no numéricos en la fila 3.`;
-        } else if (SIMULATE_DATA_TYPE_ERROR_ALL) {
-          // Todos los archivos con errores
-          previewData = dataWithErrors;
-          hasError = true;
-          errorMessage = `Error en los tipos de datos del archivo "${file.name}": La columna 'Monto' contiene valores no numéricos en la fila 3.`;
-        } else if (index === 0 && SIMULATE_TABLE_NAME_MISMATCH) {
-          previewData = cleanData;
-          hasError = true;
-          errorMessage = `El nombre del archivo "${file.name}" no corresponde a ninguna tabla de destino válida. Verifique que el archivo corresponda a una tabla válida del sistema.`;
-        } else {
-          previewData = cleanData;
-        }
-
-        return {
-          file,
-          ...previewData,
-          hasError,
-          errorMessage
-        };
-      });
-
-      setPreviewData(filesPreviews);
+      setLoading(true);
       
-      // Si hay errores, mostrar mensaje del primer archivo con error
-      const firstErrorFile = filesPreviews.find(fp => fp.hasError);
-      if (firstErrorFile) {
-        setMessage(firstErrorFile.errorMessage);
-        setMessageType((SIMULATE_TABLE_NAME_MISMATCH) ? "warning" : "error");
+      // Llamar al backend para validar archivos
+      const response = await validateFiles(files);
+      
+      if (response.success) {
+        // Mapear la respuesta del backend al formato esperado por el frontend
+        const filesPreviews = response.data.files.map(fileData => ({
+          file: files.find(f => f.name === fileData.fileName),
+          headers: fileData.headers,
+          rows: fileData.sampleData,
+          totalRows: fileData.totalRows,
+          hasError: fileData.hasError,
+          errorMessage: fileData.errorMessage,
+          errors: fileData.errors || []
+        }));
+        
+        setPreviewData(filesPreviews);
+        
+        // Si hay archivos con errores, mostrar mensaje del primer archivo con error
+        const firstErrorFile = filesPreviews.find(fp => fp.hasError);
+        if (firstErrorFile) {
+          setMessage(firstErrorFile.errorMessage);
+          setMessageType("error");
+          setOpenModalMessage(true);
+        }
+      } else {
+        setMessage("Error al validar los archivos: " + response.message);
+        setMessageType("error");
         setOpenModalMessage(true);
+        setPreviewData([]);
       }
     } catch (error) {
-      console.error("Error al leer los archivos:", error);
+      console.error("Error al validar los archivos:", error);
       setPreviewData([]);
-      setMessage("Error al leer los archivos Excel. Verifique que los archivos no estén corruptos.");
+      setMessage("Error al validar los archivos. Verifique la conexión y vuelva a intentar.");
       setMessageType("error");
       setOpenModalMessage(true);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -249,25 +196,30 @@ const CargarInformacion = () => {
     setProgress(0);
 
     try {
-      // Calcular archivos válidos (sin errores de datos)
+      // Filtrar archivos válidos (sin errores de datos)
       const filesWithoutErrors = previewData.filter(fp => !fp.hasError || !fp.errors || fp.errors.length === 0);
-      const validFilesCount = filesWithoutErrors.length;
+      const validFiles = filesWithoutErrors.map(fp => fp.file);
 
-      // Simulación de progreso de carga
-      for (let i = 0; i <= 100; i += 10) {
-        setProgress(i);
-        await new Promise((resolve) => setTimeout(resolve, 200)); // Simula el tiempo de procesamiento
-        
-        // Simular error durante la carga (cuando llega al 50%)
-        if (SIMULATE_UPLOAD_ERROR && i === 50) {
-          throw new Error("Error de conexión con la base de datos. Por favor, verifique la conexión e intente nuevamente.");
-        }
+      if (validFiles.length === 0) {
+        throw new Error("No hay archivos válidos para cargar");
       }
 
-      setUploadStatus("success");
-      setMessage(`${validFilesCount} archivo(s) cargado(s) correctamente`);
-      setMessageType("success");
-      setOpenModalMessage(true);
+      // Simular progreso inicial
+      setProgress(20);
+
+      // Llamar al backend para cargar archivos
+      const response = await uploadFiles(validFiles);
+      
+      setProgress(100);
+
+      if (response.success) {
+        setUploadStatus("success");
+        setMessage(`${response.data.totalRecordsInserted} registro(s) cargado(s) correctamente en ${response.data.successfulFiles} archivo(s)`);
+        setMessageType("success");
+        setOpenModalMessage(true);
+      } else {
+        throw new Error(response.message || "Error al cargar los archivos");
+      }
     } catch (error) {
       console.error("Upload error:", error);
       setUploadStatus("error");
@@ -313,18 +265,11 @@ const CargarInformacion = () => {
     setTableauLoading(true);
 
     try {
-      // Simulación de tiempo de procesamiento
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      
       if (tableauOperation === "flows") {
-        if (SIMULATE_TABLEAU_FLOW_ERROR) {
-          throw new Error("Error de conexión con Tableau Server. Verifique las credenciales y la conectividad del servidor.");
-        }
+        await executeTableauFlows();
         setMessage("Flujos de Tableau ejecutados exitosamente.");
       } else {
-        if (SIMULATE_TABLEAU_EXTRACT_ERROR) {
-          throw new Error("Error al generar extractos: Memoria insuficiente en el servidor.");
-        }
+        await executeTableauExtracts();
         setMessage("Extractos de Tableau generados exitosamente.");
       }
       
