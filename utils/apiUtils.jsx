@@ -94,15 +94,16 @@ export const customFetch = async (endpoint, options = {}, recurso = "los datos",
     };
 
     // Añadir Content-Type: application/json si hay un body y no se especificó otro Content-Type
-    if (config.body && (!config.headers || !config.headers['Content-Type'])) {
+    // No agregar Content-Type para FormData, ya que el navegador lo maneja automáticamente
+    if (config.body && (!config.headers || !config.headers['Content-Type']) && !(config.body instanceof FormData)) {
         config.headers = {
             ...config.headers,
             'Content-Type': 'application/json',
         };
     }
     
-    // Si el body es un objeto, lo convertimos a JSON string
-    if (config.body && typeof config.body === 'object' && config.headers['Content-Type'] === 'application/json') {
+    // Si el body es un objeto (pero no FormData), lo convertimos a JSON string
+    if (config.body && typeof config.body === 'object' && !(config.body instanceof FormData) && config.headers['Content-Type'] === 'application/json') {
         config.body = JSON.stringify(config.body);
     }
 
