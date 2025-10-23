@@ -14,6 +14,7 @@ import {
   FiSearch,
   FiUserCheck,
   FiX,
+  FiDatabase,
 } from "react-icons/fi";
 import {
   obtenerGruposPermisos,
@@ -56,6 +57,7 @@ const AdminPermisos = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
   const [modalMessageOpen, setModalMessageOpen] = useState(false);
+  const [modalMessageType, setModalMessageType] = useState("info");
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -77,6 +79,20 @@ const AdminPermisos = () => {
   const [confirmGroupModalOpen, setConfirmGroupModalOpen] = useState(false);
   const [confirmDeleteModalOpen, setConfirmDeleteModalOpen] = useState(false);
 
+  // Estados para la pestaña de tablas
+  const [tablesSearch, setTablesSearch] = useState("");
+  const [groupsWithCargaManual, setGroupsWithCargaManual] = useState([]);
+  const [availableTables, setAvailableTables] = useState([
+    { id: 1, name: "Tableros Proy" },
+    { id: 2, name: "Fiscal Corporativo" },
+    { id: 3, name: "Otros tableros" },
+    { id: 4, name: "Inversiones y financiamiento" },
+    { id: 5, name: "Contraloría" },
+    { id: 6, name: "Abastecimientos" },
+  ]);
+  const [tablePermissions, setTablePermissions] = useState({});
+  const [confirmTablesModalOpen, setConfirmTablesModalOpen] = useState(false);
+
   // Cargar datos al iniciar
   useEffect(() => {
     const fetchData = async () => {
@@ -97,12 +113,31 @@ const AdminPermisos = () => {
         setModalMessage(
           "Error al cargar los datos. Por favor, intente nuevamente."
         );
+        setModalMessageType("error");
         setModalMessageOpen(true);
       }
       setLoading(false);
     };
     fetchData();
   }, []);
+
+  // Filtrar grupos con permiso Carga_Manual
+  useEffect(() => {
+    const groupsWithPermission = groups.filter(group => 
+      group.permisos && group.permisos.some(permiso => permiso.nombre === 'Carga_Manual')
+    );
+    setGroupsWithCargaManual(groupsWithPermission);
+    
+    // Inicializar permisos de tabla
+    const initialPermissions = {};
+    groupsWithPermission.forEach(group => {
+      initialPermissions[group.id] = {};
+      availableTables.forEach(table => {
+        initialPermissions[group.id][table.id] = false;
+      });
+    });
+    setTablePermissions(initialPermissions);
+  }, [groups, availableTables]);
 
   // Abrir modal de edición de permisos
   const handleEditPermisos = (group) => {
@@ -119,6 +154,7 @@ const AdminPermisos = () => {
     if (!selectedGroup) {
       console.error("No hay un grupo seleccionado para guardar cambios.");
       setModalMessage("Error: No se ha seleccionado ningún grupo.");
+      setModalMessageType("error");
       setModalMessageOpen(true);
       return;
     }
@@ -143,6 +179,7 @@ const AdminPermisos = () => {
       }
 
       setModalMessage("¡Permisos actualizados correctamente!");
+      setModalMessageType("success");
       setModalMessageOpen(true);
       setModalOpen(false);
 
@@ -160,6 +197,7 @@ const AdminPermisos = () => {
         error.message ||
         "Ocurrió un error al actualizar los permisos.";
       setModalMessage(errorMessage);
+      setModalMessageType("error");
       setModalMessageOpen(true);
     }
     setLoading(false);
@@ -327,12 +365,14 @@ const AdminPermisos = () => {
       setModalMessage(
         groupModalMode === "add" ? "¡Grupo agregado!" : "¡Grupo editado!"
       );
+      setModalMessageType("success");
       setModalMessageOpen(true);
     } catch (error) {
       setModalMessage(
         "Error al guardar el grupo: " +
           (error.message || "Ocurrió un error al guardar el grupo.")
       );
+      setModalMessageType("error");
       console.error("Error al guardar el grupo:", error);
       setModalMessageOpen(true);
     }
@@ -358,12 +398,14 @@ const AdminPermisos = () => {
       setPermisosDetalle(nuevosPermisos);
 
       setModalMessage("¡Grupo eliminado correctamente!");
+      setModalMessageType("success");
       setModalMessageOpen(true);
     } catch (error) {
       setModalMessage(
         "Error al eliminar el grupo: " +
           (error.message || "Ocurrió un error al eliminar el grupo.")
       );
+      setModalMessageType("error");
       console.error("Error al eliminar el grupo:", error);
       setModalMessageOpen(true);
     }
@@ -399,6 +441,33 @@ const AdminPermisos = () => {
     setSearchPermisoTab(e.target.value);
   }, []);
 
+  const handleTablesSearchChange = useCallback((e) => {
+    setTablesSearch(e.target.value);
+  }, []);
+
+  // Función para manejar cambios en permisos de tabla
+  const handleTablePermissionChange = (groupId, tableId) => {
+    setTablePermissions(prev => ({
+      ...prev,
+      [groupId]: {
+        ...prev[groupId],
+        [tableId]: !prev[groupId]?.[tableId]
+      }
+    }));
+  };
+
+  // Función para guardar configuración de tablas
+  const handleSaveTablesConfiguration = () => {
+    setConfirmTablesModalOpen(true);
+  };
+
+  const handleConfirmTablesConfiguration = () => {
+    setConfirmTablesModalOpen(false);
+    setModalMessageType("success");
+    setModalMessage("¡Configuración de tablas guardada correctamente!");
+    setModalMessageOpen(true);
+  };
+
   return (
     <div className="app-container bg-gray-50 min-h-screen">
       <Header />
@@ -424,6 +493,13 @@ const AdminPermisos = () => {
                 icon={FiLink}
               >
                 Asignaciones
+              </TabButton>
+              <TabButton
+                active={tab === "tablas"}
+                onClick={() => setTab("tablas")}
+                icon={FiDatabase}
+              >
+                Carga manual
               </TabButton>
               <TabButton
                 active={tab === "grupo"}
@@ -537,6 +613,109 @@ const AdminPermisos = () => {
                           </table>
                         </div>
                       </div>
+                    </Card>
+                  )}
+
+                  {tab === "tablas" && (
+                    <Card
+                      title="Tablas Permitidas para Carga Manual"
+                      subtitle="Gestiona qué tablas pueden acceder los grupos con permiso de Carga_Manual"
+                      icon={FiDatabase}
+                    >
+                      {/* Search Bar */}
+                      <div className="relative mb-6">
+                        <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <input
+                          type="text"
+                          placeholder="Buscar tabla..."
+                          value={tablesSearch}
+                          onChange={handleTablesSearchChange}
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                          autoComplete="off"
+                        />
+                      </div>
+
+                      {groupsWithCargaManual.length === 0 ? (
+                        <div className="text-center py-12">
+                          <FiDatabase className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                          <p className="text-gray-500">
+                            No hay grupos con el permiso de Carga_Manual
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="overflow-hidden border border-gray-200 rounded-lg">
+                          <div className="overflow-x-auto">
+                            <table className="w-full divide-y divide-gray-200">
+                              <thead className="bg-gray-50 sticky top-0">
+                                <tr>
+                                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sticky left-0 bg-gray-50 z-10">
+                                    Grupo
+                                  </th>
+                                  {availableTables
+                                    .filter(table => 
+                                      table.name.toLowerCase().includes(tablesSearch.toLowerCase())
+                                    )
+                                    .map((table) => (
+                                    <th
+                                      key={table.id}
+                                      className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]"
+                                    >
+                                      <span className="font-semibold">{table.name}</span>
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody className="bg-white divide-y divide-gray-200">
+                                {groupsWithCargaManual.map((group) => (
+                                  <motion.tr
+                                    key={group.id}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    className="hover:bg-gray-50 transition-colors duration-200"
+                                  >
+                                    <td className="px-6 py-4 whitespace-nowrap sticky left-0 bg-white z-10 border-r border-gray-200">
+                                      <div className="text-sm font-medium text-gray-900">
+                                        {group.nombre}
+                                      </div>
+                                    </td>
+                                    {availableTables
+                                      .filter(table => 
+                                        table.name.toLowerCase().includes(tablesSearch.toLowerCase())
+                                      )
+                                      .map((table) => (
+                                      <td
+                                        key={table.id}
+                                        className="px-4 py-4 text-center"
+                                      >
+                                        <label className="inline-flex items-center cursor-pointer">
+                                          <input
+                                            type="checkbox"
+                                            checked={tablePermissions[group.id]?.[table.id] || false}
+                                            onChange={() => handleTablePermissionChange(group.id, table.id)}
+                                            className="w-4 h-4 accent-indigo-600 border-gray-300 rounded focus:ring-indigo-500 cursor-pointer"
+                                          />
+                                        </label>
+                                      </td>
+                                    ))}
+                                  </motion.tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Botón para guardar cambios */}
+                      {groupsWithCargaManual.length > 0 && (
+                        <div className="mt-6 flex justify-end">
+                          <button
+                            onClick={handleSaveTablesConfiguration}
+                            className="px-6 py-3 bg-purple-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                          >
+                            Guardar
+                          </button>
+                        </div>
+                      )}
                     </Card>
                   )}
 
@@ -850,6 +1029,7 @@ const AdminPermisos = () => {
             textBtn1="Aceptar"
             btn1={() => setModalMessageOpen(false)}
             disable={false}
+            type={modalMessageType}
           />
 
           {/* Modal de confirmación */}
@@ -887,6 +1067,18 @@ const AdminPermisos = () => {
             textBtn2="Cancelar"
             btn1={handleConfirmDeleteGroup}
             btn2={() => setConfirmDeleteModalOpen(false)}
+            disable={loading}
+          />
+
+          {/* Modal Confirmación Guardar Configuración de Tablas */}
+          <ModalMessage
+            isOpen={confirmTablesModalOpen}
+            onClose={() => setConfirmTablesModalOpen(false)}
+            message="¿Seguro que deseas guardar la configuración de tablas permitidas para carga manual?"
+            textBtn1="Guardar"
+            textBtn2="Cancelar"
+            btn1={handleConfirmTablesConfiguration}
+            btn2={() => setConfirmTablesModalOpen(false)}
             disable={loading}
           />
         </main>
