@@ -5,7 +5,7 @@ import Sidebar from "../components/sidebar";
 import { Card } from "../components/Card";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from "../components/modalProgress";
-import { validateFiles as validateFilesAPI, uploadFiles, executeTableauFlows, executeTableauExtracts } from "../api/fileUpload";
+import { validateFiles as validateFilesAPI, uploadFiles, executeTableauCombined } from "../api/fileUpload";
 import "../css/generalModulos.css";
 import "../css/cargarInformacion.css";
 import {
@@ -283,18 +283,33 @@ const CargarInformacion = () => {
 
     try {
       if (tableauOperation === "combined") {
-        // Ejecutar extractos primero
-        await executeTableauExtracts();
+        console.log('🚀 Iniciando proceso combinado de Tableau...');
         
-        // Luego ejecutar flujos
-        await executeTableauFlows();
+        // Usar la nueva función combinada del backend
+        const response = await executeTableauCombined();
         
-        setMessage("Procesos de Tableau completados exitosamente. Extractos y flujos ejecutados correctamente.");
-        setMessageType("success");
+        if (response.success) {
+          setMessage("Procesos de Tableau completados exitosamente. Extractos y flujos ejecutados correctamente.");
+          setMessageType("success");
+          console.log('✅ Proceso combinado completado:', response.data);
+        } else {
+          throw new Error(response.message || "Error en proceso combinado de Tableau");
+        }
       }
     } catch (error) {
+      console.error('❌ Error en proceso combinado de Tableau:', error);
       setMessageType("error");
-      setMessage(`Error durante la ejecución de procesos de Tableau: ${error.message}`);
+      
+      // Mejorar el manejo de errores para mostrar más información
+      let errorMessage = "Error durante la ejecución de procesos de Tableau.";
+      
+      if (error.response?.data?.error) {
+        errorMessage = `Error de Tableau: ${error.response.data.error}`;
+      } else if (error.message) {
+        errorMessage = `Error: ${error.message}`;
+      }
+      
+      setMessage(errorMessage);
     } finally {
       setTableauLoading(false);
       setOpenModalMessage(true);

@@ -52,37 +52,37 @@ export const getTablesInfo = async () => {
 };
 
 /**
- * Simula operaciones de Tableau (placeholder)
+ * Ejecuta flujos de Tableau
  */
 export const executeTableauFlows = async () => {
-    // Simulación temporal - aquí iría la integración real con Tableau
-    await new Promise(resolve => setTimeout(resolve, 3000));
-    
-    // Simular posible error
-    if (Math.random() < 0.1) { // 10% de probabilidad de error
-        throw new Error("Error de conexión con Tableau Server. Verifique las credenciales y la conectividad del servidor.");
-    }
-    
-    return {
-        success: true,
-        message: "Flujos de Tableau ejecutados exitosamente."
-    };
+    return customFetch('/api/tableau-flows', {
+        method: 'POST'
+    }, "la ejecución de flujos de Tableau");
 };
 
 /**
- * Simula operaciones de extractos de Tableau (placeholder)
+ * Ejecuta extractos de Tableau
  */
 export const executeTableauExtracts = async () => {
-    // Simulación temporal - aquí iría la integración real con Tableau
-    await new Promise(resolve => setTimeout(resolve, 3000));
-    
-    // Simular posible error
-    if (Math.random() < 0.1) { // 10% de probabilidad de error
-        throw new Error("Error al generar extractos: Memoria insuficiente en el servidor.");
-    }
-    
-    return {
-        success: true,
-        message: "Extractos de Tableau generados exitosamente."
-    };
+    return customFetch('/api/tableau-extracts', {
+        method: 'POST'
+    }, "la ejecución de extractos de Tableau");
+};
+
+/**
+ * Ejecuta proceso combinado de Tableau (extractos + flujos)
+ */
+export const executeTableauCombined = async () => {
+    return customFetch('/api/tableau-combined', {
+        method: 'POST'
+    }, "la ejecución del proceso combinado de Tableau");
+};
+
+/**
+ * Obtiene el estado de la conexión con Tableau Server
+ */
+export const getTableauConnectionStatus = async () => {
+    return customFetch('/api/tableau-status', {
+        method: 'GET'
+    }, "la verificación del estado de Tableau");
 };
