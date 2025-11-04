@@ -5,7 +5,7 @@ import Sidebar from "../components/sidebar";
 import { Card } from "../components/Card";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from "../components/modalProgress";
-import { validateFiles as validateFilesAPI, uploadFiles, executeTableauCombined } from "../api/fileUpload";
+import { validateFiles as validateFilesAPI, uploadFiles, startTableauCombinedAsync, getTableauJobStatus } from "../api/fileUpload";
 import "../css/generalModulos.css";
 import "../css/cargarInformacion.css";
 import {
@@ -32,6 +32,9 @@ const CargarInformacion = () => {
   const [openModalConfirmTableau, setOpenModalConfirmTableau] = useState(false);
   const [tableauOperation, setTableauOperation] = useState("");
   const [tableauLoading, setTableauLoading] = useState(false);
+  const [tableauJobId, setTableauJobId] = useState(null);
+  const [tableauProgress, setTableauProgress] = useState(0);
+  const [filesUploaded, setFilesUploaded] = useState(false);
 
   const handleFileSelect = (event) => {
     const files = Array.from(event.target.files);
@@ -77,6 +80,7 @@ const CargarInformacion = () => {
     if (updatedFiles.length === 0) {
       setUploadStatus("");
       setPreviewData([]);
+      setFilesUploaded(false); // Deshabilitar el botón de Tableau si no hay archivos
     }
   };
 
@@ -120,20 +124,31 @@ const CargarInformacion = () => {
         const filesPreviews = response.data.files.map(fileData => ({
           file: files.find(f => f.name === fileData.fileName),
           headers: fileData.headers,
-          rows: fileData.sampleData,
+          rows: fileData.data,
           totalRows: fileData.totalRows,
           hasError: fileData.hasError,
           errorMessage: fileData.errorMessage,
-          errors: fileData.errors || []
+          errors: fileData.errors || [],
+          cellErrors: fileData.cellErrors || [], // Agregar información de errores de celdas
+          hasMoreErrors: fileData.hasMoreErrors || false // Indicador de más errores
         }));
         
         console.log('✅ Archivos procesados correctamente:', filesPreviews.length);
         setPreviewData(filesPreviews);
         
-        // Si hay archivos con errores, mostrar mensaje del primer archivo con error
-        const firstErrorFile = filesPreviews.find(fp => fp.hasError);
-        if (firstErrorFile) {
-          setMessage(firstErrorFile.errorMessage);
+        // Si hay archivos con errores, mostrar mensaje resumido en el modal
+        const filesWithErrors = filesPreviews.filter(fp => fp.hasError);
+        if (filesWithErrors.length > 0) {
+          // Crear mensaje resumido para el modal
+          let modalMessage = '';
+          if (filesWithErrors.length === 1) {
+            modalMessage = `Se encontraron errores en el archivo "${filesWithErrors[0].file.name}". Revise los detalles en la vista previa para más información.`;
+          } else {
+            const fileNames = filesWithErrors.map(f => `"${f.file.name}"`).join(', ');
+            modalMessage = `Se encontraron errores en ${filesWithErrors.length} archivo(s): ${fileNames}. Revise los detalles en la vista previa para más información.`;
+          }
+          
+          setMessage(modalMessage);
           setMessageType("error");
           setOpenModalMessage(true);
         }
@@ -194,8 +209,18 @@ const CargarInformacion = () => {
     }
 
     // Verificar si hay archivos con errores de datos (que bloquean la carga)
-    const filesWithDataErrors = previewData.filter(fp => fp.hasError && fp.errors && fp.errors.length > 0);
-    const filesWithoutErrors = previewData.filter(fp => !fp.hasError || !fp.errors || fp.errors.length === 0);
+    const filesWithDataErrors = previewData.filter(fp => 
+      fp.hasError && (
+        (fp.errors && fp.errors.length > 0) || 
+        (fp.cellErrors && fp.cellErrors.length > 0)
+      )
+    );
+    const filesWithoutErrors = previewData.filter(fp => 
+      !fp.hasError || (
+        (!fp.errors || fp.errors.length === 0) && 
+        (!fp.cellErrors || fp.cellErrors.length === 0)
+      )
+    );
     
     // Si todos los archivos tienen errores de datos, bloquear la carga
     if (filesWithDataErrors.length > 0 && filesWithoutErrors.length === 0) {
@@ -209,10 +234,14 @@ const CargarInformacion = () => {
     let confirmationMessage;
     if (filesWithDataErrors.length > 0 && filesWithoutErrors.length > 0) {
       // Algunos archivos tienen errores
-      confirmationMessage = `Se cargarán ${filesWithoutErrors.length} archivo(s) válido(s). ${filesWithDataErrors.length} archivo(s) con errores serán omitidos.\n\n¿Desea continuar con la carga?`;
+      const validFileNames = filesWithoutErrors.map(fp => `"${fp.file.name}"`).join(', ');
+      const errorFileNames = filesWithDataErrors.map(fp => `"${fp.file.name}"`).join(', ');
+      
+      confirmationMessage = `Se cargarán los siguientes archivos válidos:<br><strong>${validFileNames}</strong><br><br>Los siguientes archivos con errores serán omitidos:<br><strong>${errorFileNames}</strong><br><br>¿Desea continuar con la carga?`;
     } else {
       // Todos los archivos están bien
-      confirmationMessage = `¿Está seguro que desea cargar ${selectedFiles.length} archivo(s)?`;
+      const allFileNames = selectedFiles.map(file => `"${file.name}"`).join(', ');
+      confirmationMessage = `¿Está seguro que desea cargar los siguientes archivos?<br><strong>${allFileNames}</strong>`;
     }
 
     setConfirmMessage(confirmationMessage);
@@ -225,7 +254,12 @@ const CargarInformacion = () => {
 
     try {
       // Filtrar archivos válidos (sin errores de datos)
-      const filesWithoutErrors = previewData.filter(fp => !fp.hasError || !fp.errors || fp.errors.length === 0);
+      const filesWithoutErrors = previewData.filter(fp => 
+        !fp.hasError || (
+          (!fp.errors || fp.errors.length === 0) && 
+          (!fp.cellErrors || fp.cellErrors.length === 0)
+        )
+      );
       const validFiles = filesWithoutErrors.map(fp => fp.file);
 
       if (validFiles.length === 0) {
@@ -237,7 +271,8 @@ const CargarInformacion = () => {
       
       if (response.success) {
         setUploadStatus("success");
-        setMessage(`${response.data.totalRecordsInserted} registro(s) cargado(s) correctamente en ${response.data.successfulFiles} archivo(s)`);
+        setFilesUploaded(true); // Habilitar el botón de Tableau
+        setMessage(`${response.data.successfulFiles} archivo(s) cargado(s) correctamente`);
         setMessageType("success");
         setOpenModalMessage(true);
       } else {
@@ -268,11 +303,12 @@ const CargarInformacion = () => {
     setSelectedFiles([]);
     setUploadStatus("");
     setPreviewData([]);
+    setFilesUploaded(false); // Deshabilitar el botón de Tableau al limpiar
   };
 
   // Función combinada para ejecutar extractos y flujos de Tableau secuencialmente
   const handleCombinedTableauProcesses = () => {
-    setConfirmMessage("¿Está seguro que desea ejecutar los procesos de Tableau? Se ejecutarán los extractos primero y luego los flujos.");
+    setConfirmMessage("¿Está seguro que desea ejecutar la actualización de objetos de Tableau Cloud?");
     setTableauOperation("combined");
     setOpenModalConfirmTableau(true);
   };
@@ -280,24 +316,30 @@ const CargarInformacion = () => {
   const handleConfirmTableauOperation = async () => {
     setOpenModalConfirmTableau(false);
     setTableauLoading(true);
+    setTableauProgress(0);
 
     try {
       if (tableauOperation === "combined") {
-        console.log('🚀 Iniciando proceso combinado de Tableau...');
+        console.log('🚀 Iniciando proceso asíncrono de Tableau...');
         
-        // Usar la nueva función combinada del backend
-        const response = await executeTableauCombined();
+        // Iniciar proceso asíncrono
+        const response = await startTableauCombinedAsync();
         
         if (response.success) {
-          setMessage("Procesos de Tableau completados exitosamente. Extractos y flujos ejecutados correctamente.");
-          setMessageType("success");
-          console.log('✅ Proceso combinado completado:', response.data);
+          const jobId = response.data.extractJobId;
+          setTableauJobId(jobId);
+          
+          console.log('✅ Proceso asíncrono iniciado:', response.data);
+          
+          // Comenzar monitoreo periódico
+          await monitorTableauJob(jobId);
+          
         } else {
-          throw new Error(response.message || "Error en proceso combinado de Tableau");
+          throw new Error(response.message || "Error iniciando actualización de objetos de Tableau");
         }
       }
     } catch (error) {
-      console.error('❌ Error en proceso combinado de Tableau:', error);
+      console.error('❌ Error en proceso asíncrono de Tableau:', error);
       setMessageType("error");
       
       // Mejorar el manejo de errores para mostrar más información
@@ -310,10 +352,59 @@ const CargarInformacion = () => {
       }
       
       setMessage(errorMessage);
-    } finally {
       setTableauLoading(false);
       setOpenModalMessage(true);
     }
+  };
+
+  // Nueva función para monitorear el trabajo de Tableau
+  const monitorTableauJob = async (jobId) => {
+    let attempts = 0;
+    const maxAttempts = 720; // 6 horas máximo (30 segundos * 720)
+    
+    const checkJob = async () => {
+      try {
+        attempts++;
+        console.log(`🔄 Consultando estado del trabajo (intento ${attempts}/${maxAttempts})`);
+        
+        const response = await getTableauJobStatus(jobId);
+        
+        if (response.success) {
+          const { status, progress } = response.data;
+          setTableauProgress(progress);
+          
+          console.log(`📊 Progreso: ${progress}% - Estado: ${status}`);
+          
+          if (status === 'completado') {
+            setMessage("Procesos de Tableau completados exitosamente. Extractos y flujos ejecutados correctamente.");
+            setMessageType("success");
+            setTableauLoading(false);
+            setOpenModalMessage(true);
+            return;
+          } else if (status === 'error') {
+            throw new Error("El proceso de Tableau falló. Revise los logs de Tableau para más detalles.");
+          } else if (status === 'en_progreso') {
+            // Continuar monitoreando si no hemos alcanzado el máximo de intentos
+            if (attempts < maxAttempts) {
+              setTimeout(checkJob, 30000); // Esperar 30 segundos antes del siguiente chequeo
+            } else {
+              throw new Error(`Timeout: El proceso no completó después de ${maxAttempts * 30 / 3600} horas`);
+            }
+          }
+        } else {
+          throw new Error(response.message || "Error consultando estado del trabajo");
+        }
+      } catch (error) {
+        console.error('❌ Error monitoreando trabajo:', error);
+        setMessageType("error");
+        setMessage(`Error monitoreando proceso: ${error.message}`);
+        setTableauLoading(false);
+        setOpenModalMessage(true);
+      }
+    };
+    
+    // Iniciar el primer chequeo
+    checkJob();
   };
 
   const handleCancelTableauOperation = () => {
@@ -329,7 +420,7 @@ const CargarInformacion = () => {
         <main className="main-content p-6">
           <div className="max-w-7xl mx-auto">
             {/* Header Section */}
-            <div className="mb-8 flex justify-between items-start">
+            <div className="mb-6 flex justify-between items-start">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">
                   Carga de Información
@@ -342,7 +433,7 @@ const CargarInformacion = () => {
               {/* Botón Tableau en esquina superior derecha */}
               <button
                 onClick={handleCombinedTableauProcesses}
-                disabled={loading || tableauLoading || selectedFiles.length === 0}
+                disabled={loading || tableauLoading || !filesUploaded}
                 className="flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-purple-600 to-purple-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
               >
                 <BarChart3 className="w-5 h-5" />
@@ -360,9 +451,6 @@ const CargarInformacion = () => {
                 <div className="space-y-6">
                   {/* Área de carga de archivos */}
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">
-                      Archivos Excel (múltiple selección)
-                    </label>
                     {selectedFiles.length === 0 ? (
                       <div
                         className={`drag-area ${isDragging ? "dragging" : ""}`}
@@ -402,7 +490,7 @@ const CargarInformacion = () => {
                             <div className="flex items-center space-x-2">
                               <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
                               <span className="text-sm font-medium text-indigo-900">
-                                {selectedFiles.length} archivo(s) seleccionado(s)
+                                Vista previa: {selectedFiles.length} archivo(s) seleccionado(s)
                               </span>
                             </div>
                             <span className="text-xs text-indigo-700">
@@ -412,9 +500,9 @@ const CargarInformacion = () => {
                         </div>
 
                         {/* Vista previa individual de cada archivo */}
-                        <div className="space-y-3 max-h-96 overflow-y-auto">
+                        <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
                           {previewData.map((filePreview, index) => (
-                            <div key={index} className="border border-gray-200 rounded-lg p-4 bg-white">
+                            <div key={index} className="border border-gray-400 rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition-shadow duration-200">
                               {/* Información del archivo */}
                               <div className="file-info mb-3">
                                 <div className="file-name">
@@ -429,6 +517,9 @@ const CargarInformacion = () => {
                                   )}
                                 </div>
                                 <div className="flex items-center gap-2">
+                                  <span className="text-xs text-gray-500">
+                                    {filePreview.totalRows} registros
+                                  </span>
                                   <span className="file-size">
                                     {(filePreview.file.size / 1024 / 1024).toFixed(2)} MB
                                   </span>
@@ -442,51 +533,110 @@ const CargarInformacion = () => {
                                 </div>
                               </div>
 
-                              {/* Mensaje de error si existe */}
-                              {filePreview.hasError && filePreview.errorMessage && (
-                                <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded text-sm text-red-700">
-                                  {filePreview.errorMessage}
+                              {/* Mensaje de error unificado */}
+                              {filePreview.hasError && filePreview.cellErrors && filePreview.cellErrors.length > 0 && (
+                                <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded">
+                                  <div className="text-sm font-medium text-red-800 mb-2">
+                                    Se encontraron {filePreview.cellErrors.length}{filePreview.hasMoreErrors ? '+' : ''} error(es) en el archivo &quot;{filePreview.file.name}&quot;:
+                                  </div>
+                                  <ul className="text-xs text-red-700 space-y-1 ml-4 list-disc">
+                                    {filePreview.cellErrors.map((error, errorIndex) => (
+                                      <li key={errorIndex}>
+                                        {error.message}
+                                      </li>
+                                    ))}
+                                  </ul>
                                 </div>
                               )}
 
                               {/* Vista previa de datos */}
                               <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                  <h4 className="text-xs font-medium text-gray-700">
-                                    Vista Previa - {filePreview.file.name}
-                                  </h4>
-                                  <span className="text-xs text-gray-500">
-                                    {filePreview.totalRows} registros
-                                  </span>
-                                </div>
-                                <div className="table-container overflow-auto max-h-32 border border-gray-200 rounded">
+                                <div className="table-container overflow-auto max-h-44 border border-gray-200 rounded">
                                   <table className="preview-table">
                                     <thead>
                                       <tr>
+                                        <th className="text-center bg-gray-50 font-semibold">#</th>
                                         {filePreview.headers.map((header, headerIndex) => (
                                           <th key={headerIndex}>{header}</th>
                                         ))}
                                       </tr>
                                     </thead>
                                     <tbody>
-                                      {filePreview.rows.slice(0, 3).map((row, rowIndex) => (
+                                      {filePreview.rows.map((row, rowIndex) => (
                                         <tr key={rowIndex}>
+                                          <td className="text-center bg-gray-50 font-medium text-gray-600 text-xs">
+                                            {rowIndex + 1}
+                                          </td>
                                           {row.map((cell, cellIndex) => {
-                                            // Verificar si esta celda tiene un error
-                                            const hasError = filePreview.errors?.some(
+                                            // Verificar si esta celda tiene un error usando la nueva información de cellErrors
+                                            const cellError = filePreview.cellErrors?.find(
                                               error => error.row === rowIndex && error.col === cellIndex
                                             );
-                                            const errorInfo = filePreview.errors?.find(
-                                              error => error.row === rowIndex && error.col === cellIndex
-                                            );
+                                            const hasError = !!cellError;
+                                            
+                                            // Función para detectar y convertir fechas de Excel
+                                            const formatCellValue = (value) => {
+                                              if (value === null || value === undefined || value === '') {
+                                                return "-";
+                                              }
+                                              
+                                              // Detectar si es un número serial de fecha de Excel
+                                              if (typeof value === 'number' && value > 25000 && value < 100000) {
+                                                // Convertir número serial de Excel a fecha
+                                                const excelEpoch = new Date(1899, 11, 30); // 30 de diciembre de 1899
+                                                const jsDate = new Date(excelEpoch.getTime() + value * 24 * 60 * 60 * 1000);
+                                                
+                                                // Formatear como DD/MM/YYYY
+                                                const day = String(jsDate.getDate()).padStart(2, '0');
+                                                const month = String(jsDate.getMonth() + 1).padStart(2, '0');
+                                                const year = jsDate.getFullYear();
+                                                
+                                                return `${day}/${month}/${year}`;
+                                              }
+                                              
+                                              return value;
+                                            };
+                                            
+                                            // Crear el mensaje de tooltip con información detallada del error
+                                            const getErrorTooltip = (cellError) => {
+                                              if (!cellError) return "";
+                                              
+                                              let tooltip = `❌ ${cellError.message}`;
+                                              if (cellError.expectedType) {
+                                                tooltip += `\n📋 Tipo esperado: ${cellError.expectedType}`;
+                                              }
+                                              if (cellError.actualValue !== undefined) {
+                                                tooltip += `\n💭 Valor actual: "${cellError.actualValue}"`;
+                                              }
+                                              return tooltip;
+                                            };
                                             
                                             return (
                                               <td 
                                                 key={cellIndex}
                                                 className={hasError ? "error-cell" : ""}
-                                                title={hasError ? errorInfo.message : ""}
+                                                title={hasError ? getErrorTooltip(cellError) : ""}
+                                                style={hasError ? {
+                                                  position: 'relative',
+                                                  cursor: 'help'
+                                                } : {}}
                                               >
-                                                {cell || "-"}
+                                                {formatCellValue(cell)}
+                                                {hasError && (
+                                                  <span 
+                                                    className="error-indicator" 
+                                                    style={{
+                                                      position: 'absolute',
+                                                      top: '2px',
+                                                      right: '2px',
+                                                      color: '#dc2626',
+                                                      fontSize: '10px',
+                                                      fontWeight: 'bold'
+                                                    }}
+                                                  >
+                                                    ⚠
+                                                  </span>
+                                                )}
                                               </td>
                                             );
                                           })}
@@ -504,7 +654,12 @@ const CargarInformacion = () => {
                         <div className="flex gap-2">
                           <button
                             onClick={handleUpload}
-                            disabled={loading || tableauLoading || (previewData.length > 0 && previewData.every(fp => fp.hasError && fp.errors && fp.errors.length > 0))}
+                            disabled={loading || tableauLoading || (previewData.length > 0 && previewData.every(fp => 
+                              fp.hasError && (
+                                (fp.errors && fp.errors.length > 0) || 
+                                (fp.cellErrors && fp.cellErrors.length > 0)
+                              )
+                            ))}
                             className="btn-primary flex-1"
                           >
                             <Upload className="w-4 h-4" />
@@ -608,7 +763,7 @@ const CargarInformacion = () => {
       <ModalProgress
         title={
           tableauOperation === "combined" 
-            ? "Ejecutando procesos de Tableau (extractos y flujos)..." 
+            ? `Ejecutando procesos de Tableau... ${tableauProgress}%`
             : tableauOperation === "flows" 
               ? "Ejecutando flujos de Tableau..." 
               : "Generando extractos de Tableau..."

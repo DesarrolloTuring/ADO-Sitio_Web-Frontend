@@ -19,6 +19,7 @@ import {
     FiBriefcase,
     FiTrendingUp
 } from 'react-icons/fi';
+import { BarChart3 } from 'lucide-react';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 
 const Sincronizacion = () => {
@@ -536,9 +537,21 @@ const Sincronizacion = () => {
                 <main className="main-content p-6">
                     <div className="max-w-7xl mx-auto">
                         {/* Header Section */}
-                        <div className="mb-8">
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">Sincronización de Datos</h1>
-                            <p className="text-gray-600">Configura y ejecuta procesos de sincronización con el servidor</p>
+                        <div className="mb-8 flex justify-between items-start">
+                            <div>
+                                <h1 className="text-3xl font-bold text-gray-900 mb-2">Sincronización de Datos</h1>
+                                <p className="text-gray-600">Configura y ejecuta procesos de sincronización con el servidor</p>
+                            </div>
+                            
+                            {/* Botón Tableau en esquina superior derecha */}
+                            <button
+                                onClick={() => {}} // Sin funcionalidad por ahora
+                                disabled={loading || disabled || syncInProgress}
+                                className="flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-purple-600 to-purple-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                            >
+                                <BarChart3 className="w-5 h-5" />
+                                Ejecutar Tableau
+                            </button>
                         </div>
 
                         {/* Filters Section - when needed */}

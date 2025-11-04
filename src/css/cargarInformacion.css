@@ -132,6 +132,17 @@
     z-index: 10;
 }
 
+/* Estilo específico para la columna de numeración */
+.preview-table th:first-child {
+    width: 50px;
+    min-width: 50px;
+    max-width: 50px;
+    text-align: center;
+    background-color: #f3f4f6;
+    border-right: 2px solid #e5e7eb;
+    font-weight: 600;
+}
+
 .preview-table td {
     padding: 0.75rem 1rem;
     font-size: 0.875rem;
@@ -143,8 +154,27 @@
     max-width: 200px;
 }
 
+/* Estilo específico para la celda de numeración */
+.preview-table td:first-child {
+    width: 50px;
+    min-width: 50px;
+    max-width: 50px;
+    text-align: center;
+    background-color: #f9fafb;
+    border-right: 2px solid #e5e7eb;
+    font-weight: 500;
+    color: #6b7280;
+    position: sticky;
+    left: 0;
+    z-index: 5;
+}
+
 .preview-table tbody tr:hover {
     background-color: #f9fafb;
+}
+
+.preview-table tbody tr:hover td:first-child {
+    background-color: #f3f4f6;
 }
 
 /* Estilos para mensajes de estado */
@@ -287,8 +317,8 @@
 
 /* Scrollbar personalizado para la tabla */
 .table-container::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
 }
 
 .table-container::-webkit-scrollbar-track {
@@ -309,7 +339,7 @@
 .error-cell {
     background-color: #fef2f2 !important;
     color: #dc2626 !important;
-    border: 1px solid #fecaca !important;
+    border: 2px solid #fecaca !important;
     font-weight: 500;
     position: relative;
 }

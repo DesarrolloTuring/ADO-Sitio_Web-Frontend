@@ -79,6 +79,24 @@ export const executeTableauCombined = async () => {
 };
 
 /**
+ * Inicia proceso combinado de Tableau de forma asíncrona
+ */
+export const startTableauCombinedAsync = async () => {
+    return customFetch('/api/tableau-combined-async', {
+        method: 'POST'
+    }, "el inicio del proceso asíncrono de Tableau");
+};
+
+/**
+ * Consulta el estado de un trabajo de Tableau
+ */
+export const getTableauJobStatus = async (jobId) => {
+    return customFetch(`/api/tableau-job/${jobId}/status`, {
+        method: 'GET'
+    }, "la consulta del estado del trabajo de Tableau");
+};
+
+/**
  * Obtiene el estado de la conexión con Tableau Server
  */
 export const getTableauConnectionStatus = async () => {
