@@ -87,21 +87,21 @@ const Sidebar = () => {
         //     checkPathAgainst: '/cargarInformacion',
         //     requiredPermissions: []
         // },
-        // {
-        //     pathString: '/administradorCatalogos',
-        //     icon: Database,
-        //     text: 'Admin. catálogos',
-        //     checkPathAgainst: '/administradorCatalogos',
-        //     disabledCondition: ProcessInProgress,
-        //     requiredPermissions: ['Agregar_Catalogos', 'Editar_Catalogos', 'Eliminar_Catalogos']
-        // },
-        // {
-        //     pathString: '/registroLogs',
-        //     icon: FileText,
-        //     text: 'Logs',
-        //     checkPathAgainst: '/registroLogs',
-        //     requiredPermissions: ['Ver_Logs']
-        // },
+        {
+            pathString: '/administradorCatalogos',
+            icon: Database,
+            text: 'Admin. catálogos',
+            checkPathAgainst: '/administradorCatalogos',
+            disabledCondition: ProcessInProgress,
+            requiredPermissions: ['Agregar_Catalogos', 'Editar_Catalogos', 'Eliminar_Catalogos']
+        },
+        {
+            pathString: '/registroLogs',
+            icon: FileText,
+            text: 'Logs',
+            checkPathAgainst: '/registroLogs',
+            requiredPermissions: ['Ver_Logs']
+        },
         {
             pathString: '/adminPermisos',
             icon: Shield,

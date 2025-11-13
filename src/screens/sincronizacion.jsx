@@ -895,7 +895,7 @@ const Sincronizacion = () => {
                         </div>
 
                         {/* Action Button */}
-                        {selectedTableType && !syncInProgress && (
+                        {selectedTableType && (
                             <motion.div
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -903,10 +903,10 @@ const Sincronizacion = () => {
                             >
                                 <button
                                     onClick={() => setModalOpen(true)}
-                                    className="flex items-center gap-3 px-8 py-4 bg-purple-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-400"
-                                    disabled={disabled}
+                                    className="flex items-center gap-3 px-8 py-4 bg-purple-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-purple-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
+                                    disabled={disabled || syncInProgress}
                                 >
-                                    <FiRefreshCw className="w-5 h-5" />
+                                    <FiRefreshCw className={`w-5 h-5 ${syncInProgress ? 'animate-spin' : ''}`} />
                                     Iniciar Sincronización
                                 </button>
                             </motion.div>
