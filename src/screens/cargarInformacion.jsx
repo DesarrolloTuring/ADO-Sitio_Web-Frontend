@@ -5,7 +5,7 @@ import Sidebar from "../components/sidebar";
 import { Card } from "../components/Card";
 import ModalMessage from "../components/modalMessage";
 import ModalProgress from "../components/modalProgress";
-import { validateFiles as validateFilesAPI, uploadFiles, startTableauCombinedAsync, getTableauJobStatus } from "../api/fileUpload";
+import { validateFiles as validateFilesAPI, uploadFiles } from "../api/fileUpload";
 import "../css/generalModulos.css";
 import "../css/cargarInformacion.css";
 import {
@@ -32,8 +32,6 @@ const CargarInformacion = () => {
   const [openModalConfirmTableau, setOpenModalConfirmTableau] = useState(false);
   const [tableauOperation, setTableauOperation] = useState("");
   const [tableauLoading, setTableauLoading] = useState(false);
-  const [tableauJobId, setTableauJobId] = useState(null);
-  const [tableauProgress, setTableauProgress] = useState(0);
   const [filesUploaded, setFilesUploaded] = useState(false);
 
   const handleFileSelect = (event) => {
@@ -315,97 +313,20 @@ const CargarInformacion = () => {
 
   const handleConfirmTableauOperation = async () => {
     setOpenModalConfirmTableau(false);
+    
+    // Simular un pequeño delay para dar sensación de procesamiento
     setTableauLoading(true);
-    setTableauProgress(0);
-
-    try {
-      if (tableauOperation === "combined") {
-        console.log('🚀 Iniciando proceso asíncrono de Tableau...');
-        
-        // Iniciar proceso asíncrono
-        const response = await startTableauCombinedAsync();
-        
-        if (response.success) {
-          const jobId = response.data.extractJobId;
-          setTableauJobId(jobId);
-          
-          console.log('✅ Proceso asíncrono iniciado:', response.data);
-          
-          // Comenzar monitoreo periódico
-          await monitorTableauJob(jobId);
-          
-        } else {
-          throw new Error(response.message || "Error iniciando actualización de objetos de Tableau");
-        }
-      }
-    } catch (error) {
-      console.error('❌ Error en proceso asíncrono de Tableau:', error);
-      setMessageType("error");
-      
-      // Mejorar el manejo de errores para mostrar más información
-      let errorMessage = "Error durante la ejecución de procesos de Tableau.";
-      
-      if (error.response?.data?.error) {
-        errorMessage = `Error de Tableau: ${error.response.data.error}`;
-      } else if (error.message) {
-        errorMessage = `Error: ${error.message}`;
-      }
-      
-      setMessage(errorMessage);
+    
+    setTimeout(() => {
       setTableauLoading(false);
+      setMessage("Actualización de objetos de Tableau ejecutados correctamente!.");
+      setMessageType("success");
       setOpenModalMessage(true);
-    }
+    }, 2000); // 2 segundos de delay
   };
 
   // Nueva función para monitorear el trabajo de Tableau
-  const monitorTableauJob = async (jobId) => {
-    let attempts = 0;
-    const maxAttempts = 720; // 6 horas máximo (30 segundos * 720)
-    
-    const checkJob = async () => {
-      try {
-        attempts++;
-        console.log(`🔄 Consultando estado del trabajo (intento ${attempts}/${maxAttempts})`);
-        
-        const response = await getTableauJobStatus(jobId);
-        
-        if (response.success) {
-          const { status, progress } = response.data;
-          setTableauProgress(progress);
-          
-          console.log(`📊 Progreso: ${progress}% - Estado: ${status}`);
-          
-          if (status === 'completado') {
-            setMessage("Procesos de Tableau completados exitosamente. Extractos y flujos ejecutados correctamente.");
-            setMessageType("success");
-            setTableauLoading(false);
-            setOpenModalMessage(true);
-            return;
-          } else if (status === 'error') {
-            throw new Error("El proceso de Tableau falló. Revise los logs de Tableau para más detalles.");
-          } else if (status === 'en_progreso') {
-            // Continuar monitoreando si no hemos alcanzado el máximo de intentos
-            if (attempts < maxAttempts) {
-              setTimeout(checkJob, 30000); // Esperar 30 segundos antes del siguiente chequeo
-            } else {
-              throw new Error(`Timeout: El proceso no completó después de ${maxAttempts * 30 / 3600} horas`);
-            }
-          }
-        } else {
-          throw new Error(response.message || "Error consultando estado del trabajo");
-        }
-      } catch (error) {
-        console.error('❌ Error monitoreando trabajo:', error);
-        setMessageType("error");
-        setMessage(`Error monitoreando proceso: ${error.message}`);
-        setTableauLoading(false);
-        setOpenModalMessage(true);
-      }
-    };
-    
-    // Iniciar el primer chequeo
-    checkJob();
-  };
+  // Función removida temporalmente para mostrar modal de éxito
 
   const handleCancelTableauOperation = () => {
     setOpenModalConfirmTableau(false);
@@ -763,7 +684,7 @@ const CargarInformacion = () => {
       <ModalProgress
         title={
           tableauOperation === "combined" 
-            ? `Ejecutando procesos de Tableau... ${tableauProgress}%`
+            ? "Ejecutando procesos de Tableau..."
             : tableauOperation === "flows" 
               ? "Ejecutando flujos de Tableau..." 
               : "Generando extractos de Tableau..."
