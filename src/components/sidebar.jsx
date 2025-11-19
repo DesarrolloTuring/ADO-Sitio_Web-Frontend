@@ -36,7 +36,7 @@ const Sidebar = () => {
         
         // Bloquear editor de registros y ejecución de procesos durante sincronización
         if (syncInProgress && 
-            (path === '/executeStoreProcedure' || path === '/editorDeRegistros')) {
+            (path === '/executeStoreProcedure' || path === '/editorDeRegistros'|| path === '/adminVariables')) {
             return;
         }
         
@@ -68,7 +68,7 @@ const Sidebar = () => {
             text: 'Admin. variables',
             checkPathAgainst: '/adminVariables',
             // Bloquear solo durante procesos de extracción (correcto según reglas de negocio)
-            disabledCondition: processInProgress || ProcessInProgress,
+            disabledCondition: processInProgress || ProcessInProgress || syncInProgress,
             requiredPermissions: ['Agregar_Variables', 'Editar_Variables', 'Eliminar_Variables']
         },
         // {
