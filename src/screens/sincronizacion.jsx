@@ -56,7 +56,11 @@ const Sincronizacion = () => {
         setMessage,
         modalOpenProgress,
         disabled,
+        alertModal,
+        setAlertModal,
         startSync,
+        startAlertPolling,
+        stopAlertPolling,
     } = useSync();
 
     // Función para cargar el primer tipo de tabla por defecto
@@ -189,6 +193,17 @@ const Sincronizacion = () => {
             setModalOpenMessage(true);
         }
     }, [message]);
+
+    // Efecto para iniciar polling de alertas al montar el componente
+    useEffect(() => {
+        // Iniciar polling de alertas cuando el componente se monta
+        startAlertPolling();
+
+        // Limpiar polling al desmontar el componente
+        return () => {
+            stopAlertPolling();
+        };
+    }, [startAlertPolling, stopAlertPolling]);
 
     const toggleLineasFinancierasDropdown = () => {
         setIsLineasFinancierasDropdownOpen(!isLineasFinancierasDropdownOpen);
@@ -935,6 +950,16 @@ const Sincronizacion = () => {
                         isOpen={modalOpenMessage}
                         onClose={localMessage === SYNC_MESSAGES.STARTING ? undefined : handleModalCloseMessage}
                         allowBackgroundClose={localMessage !== SYNC_MESSAGES.STARTING}
+                    />
+                    {/* Modal de alerta de sincronización completada/error */}
+                    <ModalMessage
+                        isOpen={alertModal.isOpen}
+                        onClose={() => setAlertModal({ isOpen: false, type: '', message: '' })}
+                        message={alertModal.message}
+                        textBtn1="Aceptar"
+                        btn1={() => setAlertModal({ isOpen: false, type: '', message: '' })}
+                        type={alertModal.type}
+                        allowBackgroundClose={true}
                     />
                 </main>
             </div>
