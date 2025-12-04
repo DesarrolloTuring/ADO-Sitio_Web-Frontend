@@ -56,6 +56,10 @@ export const SyncProvider = ({ children }) => {
   // Función para verificar si debe mostrar alerta al usuario
   const checkForAlerts = useCallback(async () => {
     try {
+      console.log('🔍 checkForAlerts - Verificando alertas de sincronización...');
+      console.log('🔍 Usuario autenticado:', user?.email);
+      console.log('🔍 syncInProgress:', syncInProgress);
+      
       const response = await fetch(`${API_BASE_URL}/api/verificar-estado-sincronizacion-usuario`, {
         method: 'GET',
         credentials: 'include',
@@ -70,13 +74,21 @@ export const SyncProvider = ({ children }) => {
       if (response.ok) {
         const data = await response.json();
         const { SyncStatus, syncUserEmail } = data;
+        
+        console.log('📊 Datos recibidos:', { SyncStatus, syncUserEmail });
 
         // Verificar si hay un estado que requiere alerta (-1, -2, -3, 3)
         const statusesWithAlert = ['-1', '-2', '-3', '3'];
         
+        console.log('🔍 ¿Status requiere alerta?', statusesWithAlert.includes(SyncStatus));
+        
         if (statusesWithAlert.includes(SyncStatus)) {
+          console.log('🔍 Comparando correos:', { userEmail: user?.email, syncUserEmail });
+          
           // Verificar si el usuario autenticado es el mismo que ejecutó la sincronización
-          if (user?.correo && syncUserEmail && user.correo === syncUserEmail) {
+          if (user?.email && syncUserEmail && user.email === syncUserEmail) {
+            console.log('✅ Usuario coincide - Mostrando modal de alerta');
+            
             // Determinar el tipo y mensaje de alerta
             let alertType = 'info';
             let alertMessage = '';
@@ -84,50 +96,81 @@ export const SyncProvider = ({ children }) => {
             switch (SyncStatus) {
               case '-1':
                 alertType = 'error';
-                alertMessage = 'Error de sincronización. Por favor, revise los logs para más detalles.';
+                alertMessage = 'Error de sincronización. Se enviará un correo para más detalles.';
                 break;
               case '-2':
                 alertType = 'error';
-                alertMessage = 'Error en la generación de extractos. Por favor, revise los logs para más detalles.';
+                alertMessage = 'Error en la ejecución de extractos. Se enviará un correo para más detalles.';
                 break;
               case '-3':
                 alertType = 'error';
-                alertMessage = 'Error en el flujo de Tableau. Por favor, revise los logs para más detalles.';
+                alertMessage = 'Error en el flujo de Tableau. Se enviará un correo para más detalles.';
                 break;
               case '3':
                 alertType = 'success';
-                alertMessage = 'Proceso completo finalizado con éxito.';
+                alertMessage = 'Sincronización finalizada con éxito.';
                 break;
             }
 
+            // Detener el polling de alertas PRIMERO
+            stopAlertPolling();
+
             // Mostrar el modal de alerta
             setAlertModal({ isOpen: true, type: alertType, message: alertMessage });
-            
-            // Detener el polling de alertas
-            stopAlertPolling();
 
             // Resetear la variable W_Sincronizacion
             await fetch(`${API_BASE_URL}/api/resetear-sincronizacion`, {
               method: 'POST',
               credentials: 'include',
             });
+            
+            console.log('✅ Polling de alertas detenido');
+          } else {
+            console.log('⚠️ Usuario no coincide - Deteniendo polling (no es relevante para este usuario)');
+            stopAlertPolling();
+          }
+        } else {
+          // Si el estado es 0 (inactivo) Y NO hay sincronización en progreso, detener el polling
+          if (SyncStatus === '0' && !syncInProgress) {
+            console.log('ℹ️ Estado inactivo (0) y sin sincronización en progreso - Deteniendo polling de alertas');
+            stopAlertPolling();
+          } else if (SyncStatus === '0' && syncInProgress) {
+            console.log('⏳ Estado inactivo (0) pero sincronización en progreso - Continuando polling...');
           }
         }
       }
     } catch (error) {
       console.error('Error verificando alertas de sincronización:', error);
     }
-  }, [user, stopAlertPolling]);
+  }, [user, syncInProgress, stopAlertPolling]);
 
   // Función para iniciar polling de alertas
-  const startAlertPolling = useCallback(() => {
+  const startAlertPolling = useCallback((delayStart = false) => {
+    console.log('🚀 Iniciando polling de alertas de sincronización', delayStart ? 'con delay de 3 segundos' : 'inmediatamente');
+    
     if (alertCheckIntervalRef.current) {
       clearInterval(alertCheckIntervalRef.current);
     }
 
-    alertCheckIntervalRef.current = setInterval(async () => {
-      await checkForAlerts();
-    }, 5000); // Verificar cada 5 segundos
+    if (delayStart) {
+      // Si se requiere delay (cuando se acaba de iniciar una sincronización),
+      // esperar 3 segundos antes de la primera verificación
+      console.log('⏳ Esperando 3 segundos antes de iniciar verificación...');
+      setTimeout(() => {
+        checkForAlerts();
+        // Luego configurar el intervalo
+        alertCheckIntervalRef.current = setInterval(async () => {
+          await checkForAlerts();
+        }, 5000); // Verificar cada 5 segundos
+      }, 3000);
+    } else {
+      // Ejecutar verificación inmediatamente (cuando se entra al módulo)
+      checkForAlerts();
+      // Luego configurar el intervalo
+      alertCheckIntervalRef.current = setInterval(async () => {
+        await checkForAlerts();
+      }, 5000); // Verificar cada 5 segundos
+    }
   }, [checkForAlerts]);
 
   // Función para iniciar polling del sistema (verificar si hay sincronizaciones activas)
@@ -320,8 +363,11 @@ export const SyncProvider = ({ children }) => {
       
       // Iniciar polling del sistema para detectar cuando termine
       startSystemPolling();
+      
+      // Iniciar polling de alertas con delay para dar tiempo a que el job actualice el estado
+      startAlertPolling(true);
     }
-  }, [ejecutarSincronizacion, setMessage, setModalOpenProgress, setDisabled, startSystemPolling]);
+  }, [ejecutarSincronizacion, setMessage, setModalOpenProgress, setDisabled, startSystemPolling, startAlertPolling]);
 
   const value = useMemo(() => ({
     syncInProgress,
