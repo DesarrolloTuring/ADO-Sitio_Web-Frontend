@@ -60,74 +60,87 @@ export const SyncProvider = ({ children }) => {
       console.log('🔍 Usuario autenticado:', user?.email);
       console.log('🔍 syncInProgress:', syncInProgress);
       
-      const response = await fetch(`${API_BASE_URL}/api/verificar-estado-sincronizacion-usuario`, {
+      // Paso 1: Polling ligero - solo consultar el estado
+      const statusResponse = await fetch(`${API_BASE_URL}/api/verificar-estado-sincronizacion-usuario`, {
         method: 'GET',
         credentials: 'include',
       });
 
-      if (response.status === 401) {
+      if (statusResponse.status === 401) {
         redirectToLogin();
         stopAlertPolling();
         return;
       }
 
-      if (response.ok) {
-        const data = await response.json();
-        const { SyncStatus, syncUserEmail } = data;
+      if (statusResponse.ok) {
+        const statusData = await statusResponse.json();
+        const { SyncStatus } = statusData;
         
-        console.log('📊 Datos recibidos:', { SyncStatus, syncUserEmail });
+        console.log('📊 Estado recibido:', SyncStatus);
 
-        // Verificar si hay un estado que requiere alerta (-1, -2, -3, 3)
+        // Verificar si hay un estado final que requiere alerta (-1, -2, -3, 3)
         const statusesWithAlert = ['-1', '-2', '-3', '3'];
         
-        console.log('🔍 ¿Status requiere alerta?', statusesWithAlert.includes(SyncStatus));
-        
         if (statusesWithAlert.includes(SyncStatus)) {
-          console.log('🔍 Comparando correos:', { userEmail: user?.email, syncUserEmail });
+          console.log('✅ Estado final detectado:', SyncStatus);
           
-          // Verificar si el usuario autenticado es el mismo que ejecutó la sincronización
-          if (user?.email && syncUserEmail && user.email === syncUserEmail) {
-            console.log('✅ Usuario coincide - Mostrando modal de alerta');
-            
-            // Determinar el tipo y mensaje de alerta
-            let alertType = 'info';
-            let alertMessage = '';
+          // Paso 2: Solo ahora consultar el email del usuario (1 única vez)
+          const emailResponse = await fetch(`${API_BASE_URL}/api/obtener-correo-sincronizacion`, {
+            method: 'GET',
+            credentials: 'include',
+          });
 
-            switch (SyncStatus) {
-              case '-1':
-                alertType = 'error';
-                alertMessage = 'Error de sincronización. Se enviará un correo para más detalles.';
-                break;
-              case '-2':
-                alertType = 'error';
-                alertMessage = 'Error en la ejecución de extractos. Se enviará un correo para más detalles.';
-                break;
-              case '-3':
-                alertType = 'error';
-                alertMessage = 'Error en el flujo de Tableau. Se enviará un correo para más detalles.';
-                break;
-              case '3':
-                alertType = 'success';
-                alertMessage = 'Sincronización finalizada con éxito.';
-                break;
+          if (emailResponse.ok) {
+            const emailData = await emailResponse.json();
+            const { syncUserEmail } = emailData;
+            
+            console.log('📧 Correo recibido:', syncUserEmail);
+            console.log('🔍 Comparando correos:', { userEmail: user?.email, syncUserEmail });
+            
+            // Verificar si el usuario autenticado es el mismo que ejecutó la sincronización
+            if (user?.email && syncUserEmail && user.email === syncUserEmail) {
+              console.log('✅ Usuario coincide - Mostrando modal de alerta');
+              
+              // Determinar el tipo y mensaje de alerta
+              let alertType = 'info';
+              let alertMessage = '';
+
+              switch (SyncStatus) {
+                case '-1':
+                  alertType = 'error';
+                  alertMessage = 'Error de sincronización. Se enviará un correo para más detalles.';
+                  break;
+                case '-2':
+                  alertType = 'error';
+                  alertMessage = 'Error en la ejecución de extractos. Se enviará un correo para más detalles.';
+                  break;
+                case '-3':
+                  alertType = 'error';
+                  alertMessage = 'Error en el flujo de Tableau. Se enviará un correo para más detalles.';
+                  break;
+                case '3':
+                  alertType = 'success';
+                  alertMessage = 'Sincronización finalizada con éxito.';
+                  break;
+              }
+
+              // Detener el polling de alertas PRIMERO
+              stopAlertPolling();
+
+              // Mostrar el modal de alerta
+              setAlertModal({ isOpen: true, type: alertType, message: alertMessage });
+
+              // Resetear la variable W_Sincronizacion
+              await fetch(`${API_BASE_URL}/api/resetear-sincronizacion`, {
+                method: 'POST',
+                credentials: 'include',
+              });
+              
+              console.log('✅ Polling de alertas detenido');
+            } else {
+              console.log('⚠️ Usuario no coincide - Deteniendo polling (no es relevante para este usuario)');
+              stopAlertPolling();
             }
-
-            // Detener el polling de alertas PRIMERO
-            stopAlertPolling();
-
-            // Mostrar el modal de alerta
-            setAlertModal({ isOpen: true, type: alertType, message: alertMessage });
-
-            // Resetear la variable W_Sincronizacion
-            await fetch(`${API_BASE_URL}/api/resetear-sincronizacion`, {
-              method: 'POST',
-              credentials: 'include',
-            });
-            
-            console.log('✅ Polling de alertas detenido');
-          } else {
-            console.log('⚠️ Usuario no coincide - Deteniendo polling (no es relevante para este usuario)');
-            stopAlertPolling();
           }
         } else {
           // Si el estado es 0 (inactivo) Y NO hay sincronización en progreso, detener el polling
