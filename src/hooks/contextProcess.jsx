@@ -53,6 +53,7 @@ export const ProcessProvider = ({ children }) => {
           credentials: 'include',
         });
 
+        // Si la sesión expiró, redirigir a login y detener polling
         if (response.status === 401) {
           redirectToLogin();
           stopSystemPolling();
