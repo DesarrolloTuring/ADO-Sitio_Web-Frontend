@@ -76,13 +76,13 @@ export const SyncProvider = ({ children }) => {
         const statusData = await statusResponse.json();
         const { SyncStatus } = statusData;
         
-        console.log('📊 Estado recibido:', SyncStatus);
+        // console.log('📊 Estado recibido:', SyncStatus);
 
         // Verificar si hay un estado final que requiere alerta (-1, -2, -3, 3)
         const statusesWithAlert = ['-1', '-2', '-3', '3'];
         
         if (statusesWithAlert.includes(SyncStatus)) {
-          console.log('✅ Estado final detectado:', SyncStatus);
+          // console.log('✅ Estado final detectado:', SyncStatus);
           
           // Paso 2: Solo ahora consultar el email del usuario (1 única vez)
           const emailResponse = await fetch(`${API_BASE_URL}/api/obtener-correo-sincronizacion`, {
@@ -94,7 +94,7 @@ export const SyncProvider = ({ children }) => {
             const emailData = await emailResponse.json();
             const { syncUserEmail } = emailData;
             
-            console.log('📧 Correo recibido:', syncUserEmail);
+            // console.log('📧 Correo recibido:', syncUserEmail);
             console.log('🔍 Comparando correos:', { userEmail: user?.email, syncUserEmail });
             
             // Verificar si el usuario autenticado es el mismo que ejecutó la sincronización
