@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { FiActivity, FiSearch, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiUser, FiChevronsLeft, FiChevronsRight, FiList } from "react-icons/fi";
+import { FiActivity, FiSearch, FiDownload, FiChevronLeft, FiChevronRight, FiAlertTriangle, FiCheckCircle, FiX, FiUser, FiChevronsLeft, FiChevronsRight, FiList, FiChevronUp, FiChevronDown } from "react-icons/fi";
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
 import ModalMessage from "../components/modalMessage";
@@ -10,12 +10,14 @@ import MultiSelect from "../components/MultiSelect";
 import { Card } from "../components/Card.jsx";
 import { useLogs } from "../hooks/useLogs.jsx";
 import { TabButton } from "../components/TabButton.jsx";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Database } from "lucide-react";
 
 
 const RegistroLogs = () => {
     const [tab, setTab] = useState("todosEventos"); // tab por defecto
+    const [menuAnchorRect, setMenuAnchorRect] = useState(null);
     const {
         records,
         loading,
@@ -28,6 +30,8 @@ const RegistroLogs = () => {
         modulosObject,
         modulosArray,
         currentColumns,
+        sortConfig,
+        sortMenuOpen,
         formatDate,
         fetchLogs,
         handleFilterChange,
@@ -35,9 +39,91 @@ const RegistroLogs = () => {
         handleExportConfirm,
         handleClearFilters,
         getNestedValue,
+        handleSort,
+        toggleSortMenu,
         closeModal,
         closeExportConfirm
     } = useLogs(tab);
+
+    const handleSortMenuToggle = (colKey, event) => {
+        const isOpening = sortMenuOpen !== colKey;
+        if (isOpening && event?.currentTarget) {
+            setMenuAnchorRect(event.currentTarget.getBoundingClientRect());
+        } else {
+            setMenuAnchorRect(null);
+        }
+        toggleSortMenu(colKey);
+    };
+
+    const closeSortMenu = () => {
+        setMenuAnchorRect(null);
+        toggleSortMenu(null);
+    };
+
+    const renderSortMenu = (colKey) => {
+        if (sortMenuOpen !== colKey || !menuAnchorRect) return null;
+
+        const menuWidth = 140;
+        const margin = 8;
+        const maxLeft = Math.max(margin, window.innerWidth - menuWidth - margin);
+        const left = Math.min(menuAnchorRect.left, maxLeft);
+        const top = menuAnchorRect.bottom + 6;
+
+        return createPortal(
+            <div
+                className="z-[9999] w-36 bg-white border border-gray-200 rounded-lg shadow-2xl"
+                style={{ position: "fixed", top, left }}
+            >
+                <button
+                    type="button"
+                    onClick={() => handleSort(colKey, "asc")}
+                    className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
+                        sortConfig.key === colKey && sortConfig.direction === "asc"
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "hover:bg-gray-100 text-gray-700"
+                    }`}
+                >
+                    <FiChevronUp className={`w-3 h-3 ${
+                        sortConfig.key === colKey && sortConfig.direction === "asc"
+                            ? "text-indigo-600"
+                            : "text-gray-400"
+                    }`} />
+                    Ascendente
+                </button>
+                <button
+                    type="button"
+                    onClick={() => handleSort(colKey, "desc")}
+                    className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 border-t border-gray-100 transition-colors ${
+                        sortConfig.key === colKey && sortConfig.direction === "desc"
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "hover:bg-gray-100 text-gray-700"
+                    }`}
+                >
+                    <FiChevronDown className={`w-3 h-3 ${
+                        sortConfig.key === colKey && sortConfig.direction === "desc"
+                            ? "text-indigo-600"
+                            : "text-gray-400"
+                    }`} />
+                    Descendente
+                </button>
+            </div>,
+            document.body
+        );
+    };
+
+    // Cerrar menú de ordenamiento al hacer clic afuera
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            // Si el click es en un botón del menú de ordenamiento, no cerrar
+            if (event.target.closest('th button') || event.target.closest('th div')) {
+                return;
+            }
+            if (sortMenuOpen) closeSortMenu();
+        };
+
+        document.addEventListener('click', handleClickOutside);
+        return () => document.removeEventListener('click', handleClickOutside);
+    }, [sortMenuOpen, toggleSortMenu]);
 
     return (
         <div className="app-container">
@@ -97,8 +183,8 @@ const RegistroLogs = () => {
                                         onChange={(e) => handleFilterChange('estado', e.target.value)}
                                         options={[
                                             { id: 'todos', descripcion: 'Todos' },
-                                            { id: '1', descripcion: 'Exitoso' },
-                                            { id: '0', descripcion: 'Fallido' }
+                                            { id: '1', descripcion: 'Exito' },
+                                            { id: '0', descripcion: 'Error' }
                                         ]}
                                         placeholder="Seleccionar estado"
                                         icon={FiActivity}
@@ -186,19 +272,47 @@ const RegistroLogs = () => {
                                 </div>
                             )}
 
-                            <div className="overflow-hidden border border-gray-200 rounded-lg">
-                                <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                            <div className="relative overflow-visible border border-gray-200 rounded-lg">
+                                <div className={`overflow-x-auto max-h-96 ${sortMenuOpen ? "overflow-y-visible" : "overflow-y-auto"}`}>
                                     <table className="w-full divide-y divide-gray-200" style={{tableLayout: 'auto', minWidth: 'max-content'}}>
                                         <thead className="bg-gray-50 sticky top-0">
                                             <tr>
-                                                {currentColumns.map((col) => (
-                                                    <th 
-                                                        key={col.key} 
-                                                        className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${col.width || ''}`}
-                                                    >
-                                                        {col.label}
-                                                    </th>
-                                                ))}
+                                                {currentColumns.map((col) => {
+                                                    const isActive = sortConfig.key === col.key;
+                                                    const direction = sortConfig.direction;
+                                                    const isMenuOpen = sortMenuOpen === col.key;
+                                                    return (
+                                                        <th 
+                                                            key={col.key} 
+                                                            className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${col.width || ''} relative`}
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                onClick={(event) => handleSortMenuToggle(col.key, event)}
+                                                                className="flex items-center gap-1 hover:text-gray-700"
+                                                            >
+                                                                <span>{col.label}</span>
+                                                                <span className="flex flex-col">
+                                                                    <FiChevronUp
+                                                                        className={`w-3 h-3 ${
+                                                                            isActive && direction === "asc"
+                                                                                ? "text-gray-700"
+                                                                                : "text-gray-300"
+                                                                        }`}
+                                                                    />
+                                                                    <FiChevronDown
+                                                                        className={`w-3 h-3 -mt-1 ${
+                                                                            isActive && direction === "desc"
+                                                                                ? "text-gray-700"
+                                                                                : "text-gray-300"
+                                                                        }`}
+                                                                    />
+                                                                </span>
+                                                            </button>
+                                                            {isMenuOpen && renderSortMenu(col.key)}
+                                                        </th>
+                                                    );
+                                                })}
                                             </tr>
                                         </thead>
                                         <tbody className="bg-white divide-y divide-gray-200">
@@ -331,8 +445,8 @@ const RegistroLogs = () => {
                                             onChange={(e) => handleFilterChange('estado', e.target.value)}
                                             options={[
                                                 { id: 'todos', descripcion: 'Todos' },
-                                                { id: '1', descripcion: 'Exitoso' },
-                                                { id: '0', descripcion: 'Fallido' }
+                                                { id: '1', descripcion: 'Exito' },
+                                                { id: '0', descripcion: 'Error' }
                                             ]}
                                             placeholder="Seleccionar estado"
                                             icon={FiActivity}
@@ -404,18 +518,46 @@ const RegistroLogs = () => {
                                 )}
 
                                 <div className="overflow-hidden border border-gray-200 rounded-lg">
-                                    <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                                    <div className={`overflow-x-auto max-h-96 ${sortMenuOpen ? "overflow-y-visible" : "overflow-y-auto"}`}>
                                         <table className="w-full divide-y divide-gray-200" style={{tableLayout: 'auto', minWidth: 'max-content'}}>
                                             <thead className="bg-gray-50 sticky top-0">
                                                 <tr>
-                                                    {currentColumns.map((col) => (
-                                                        <th 
-                                                            key={col.key} 
-                                                            className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${col.width || ''}`}
-                                                        >
-                                                            {col.label}
-                                                        </th>
-                                                    ))}
+                                                    {currentColumns.map((col) => {
+                                                        const isActive = sortConfig.key === col.key;
+                                                        const direction = sortConfig.direction;
+                                                        const isMenuOpen = sortMenuOpen === col.key;
+                                                        return (
+                                                            <th 
+                                                                key={col.key} 
+                                                                className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${col.width || ''} relative`}
+                                                            >
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(event) => handleSortMenuToggle(col.key, event)}
+                                                                    className="flex items-center gap-1 hover:text-gray-700"
+                                                                >
+                                                                    <span>{col.label}</span>
+                                                                    <span className="flex flex-col">
+                                                                        <FiChevronUp
+                                                                            className={`w-3 h-3 ${
+                                                                                isActive && direction === "asc"
+                                                                                    ? "text-gray-700"
+                                                                                    : "text-gray-300"
+                                                                            }`}
+                                                                        />
+                                                                        <FiChevronDown
+                                                                            className={`w-3 h-3 -mt-1 ${
+                                                                                isActive && direction === "desc"
+                                                                                    ? "text-gray-700"
+                                                                                    : "text-gray-300"
+                                                                            }`}
+                                                                        />
+                                                                    </span>
+                                                                </button>
+                                                                {isMenuOpen && renderSortMenu(col.key)}
+                                                            </th>
+                                                        );
+                                                    })}
                                                 </tr>
                                             </thead>
                                             <tbody className="bg-white divide-y divide-gray-200">

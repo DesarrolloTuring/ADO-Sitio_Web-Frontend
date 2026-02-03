@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { obtenerLogs, exportarLogs } from "../api/logs";
 
 // Función para formatear la fecha
@@ -32,6 +32,8 @@ export const useLogs = (activeTab = "todosEventos") => {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [sortConfig, setSortConfig] = useState({ key: "", direction: "desc" });
+  const [sortMenuOpen, setSortMenuOpen] = useState(null);
   const [pagination, setPagination] = useState({
     page: 1,
     totalPages: 1,
@@ -109,6 +111,45 @@ export const useLogs = (activeTab = "todosEventos") => {
     ];
   };
 
+  const currentColumns = getColumnsForState(filters.estado);
+
+  const getDefaultSortKey = (columns) => {
+    const dateColumn = columns.find((col) => col.key.includes("DD_Fecha"));
+    return dateColumn?.key || columns[0]?.key || "";
+  };
+
+  const eventColumns = new Set([
+    "SK_Evento",
+    "DX_Usuario",
+    "DX_IP",
+    "DD_Fecha",
+    "DX_Modulo",
+    "DX_Accion",
+    "DN_Estado",
+  ]);
+
+  const errorColumns = new Set([
+    "SK_Error",
+    "KN_Evento",
+    "DX_TipoError",
+    "DX_Descripcion",
+  ]);
+
+  const resolveOrderByForType = (key, tipo) => {
+    if (!key) return null;
+    if (key.startsWith("evento.")) {
+      const col = key.replace("evento.", "");
+      return eventColumns.has(col) ? col : null;
+    }
+    if (key.startsWith("error.")) {
+      const col = key.replace("error.", "");
+      return errorColumns.has(col) ? col : null;
+    }
+    if (eventColumns.has(key)) return key;
+    if (tipo === "errores" && errorColumns.has(key)) return key;
+    return null;
+  };
+
   const validateDateRange = (fechaInicio, fechaFin) => {
     if (fechaInicio && fechaFin) {
       const startDate = new Date(fechaInicio);
@@ -154,6 +195,21 @@ export const useLogs = (activeTab = "todosEventos") => {
               tipo: "errores",
               estado: "0",
             };
+
+            const eventsOrderBy = resolveOrderByForType(
+              sortConfig.key,
+              "eventos"
+            );
+            const errorsOrderBy = resolveOrderByForType(
+              sortConfig.key,
+              "errores"
+            );
+            if (eventsOrderBy) {
+              allEventsFilters.orderBy = eventsOrderBy;
+            }
+            if (errorsOrderBy) {
+              errorFilters.orderBy = errorsOrderBy;
+            }
 
             Object.keys(allEventsFilters).forEach(
               (key) =>
@@ -213,6 +269,14 @@ export const useLogs = (activeTab = "todosEventos") => {
               tipo: "eventos",
               estado: "1",
             };
+            const eventsOrderBy = resolveOrderByForType(
+              sortConfig.key,
+              "eventos"
+            );
+            if (eventsOrderBy) {
+              successFilters.orderBy = eventsOrderBy;
+              // Removido: ordenamiento será puramente local
+            }
             Object.keys(successFilters).forEach(
               (key) =>
                 (successFilters[key] === "" ||
@@ -237,6 +301,14 @@ export const useLogs = (activeTab = "todosEventos") => {
               tipo: "errores",
               estado: "0",
             };
+            const errorsOrderBy = resolveOrderByForType(
+              sortConfig.key,
+              "errores"
+            );
+            if (errorsOrderBy) {
+              errorFilters.orderBy = errorsOrderBy;
+              // Removido: ordenamiento será puramente local
+            }
             Object.keys(errorFilters).forEach(
               (key) =>
                 (errorFilters[key] === "" || errorFilters[key] === undefined) &&
@@ -281,6 +353,12 @@ export const useLogs = (activeTab = "todosEventos") => {
                 : undefined,
           };
           delete apiFilters.modulos;
+
+          const orderBy = resolveOrderByForType(sortConfig.key, logType);
+          if (orderBy) {
+            apiFilters.orderBy = orderBy;
+            // Removido: ordenamiento será puramente local con useMemo
+          }
 
           Object.keys(apiFilters).forEach(
             (key) =>
@@ -404,6 +482,61 @@ export const useLogs = (activeTab = "todosEventos") => {
     return path.split(".").reduce((acc, part) => acc && acc[part], obj);
   };
 
+  useEffect(() => {
+    const defaultKey = getDefaultSortKey(currentColumns);
+    if (defaultKey) {
+      setSortConfig({ key: defaultKey, direction: "desc" });
+    }
+  }, [activeTab, filters.estado]);
+
+  const toggleSortMenu = (columnKey) => {
+    setSortMenuOpen(sortMenuOpen === columnKey ? null : columnKey);
+  };
+
+  const handleSort = (columnKey, direction) => {
+    if (!columnKey) return;
+    setSortConfig({
+      key: columnKey,
+      direction: direction,
+    });
+    setSortMenuOpen(null);
+  };
+
+  const sortedRecords = useMemo(() => {
+    if (!sortConfig.key) return records;
+
+    const columnMeta = currentColumns.find(
+      (col) => col.key === sortConfig.key
+    );
+
+    const directionFactor = sortConfig.direction === "asc" ? 1 : -1;
+
+    const normalizeValue = (value) => {
+      if (value === null || value === undefined) return "";
+      if (columnMeta?.isDate) {
+        const date = new Date(value);
+        return isNaN(date.getTime()) ? "" : date.getTime();
+      }
+      if (typeof value === "number") return value;
+      return String(value).toLowerCase();
+    };
+
+    return [...records].sort((a, b) => {
+      const aVal = normalizeValue(getNestedValue(a, sortConfig.key));
+      const bVal = normalizeValue(getNestedValue(b, sortConfig.key));
+
+      if (aVal === bVal) return 0;
+      if (aVal === "") return 1;
+      if (bVal === "") return -1;
+
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return (aVal - bVal) * directionFactor;
+      }
+
+      return aVal > bVal ? directionFactor : -directionFactor;
+    });
+  }, [records, sortConfig, currentColumns]);
+
   const closeModal = () => {
     setModalMessage({ isOpen: false, message: "", type: "info" });
   };
@@ -413,7 +546,7 @@ export const useLogs = (activeTab = "todosEventos") => {
   };
 
   return {
-    records,
+    records: sortedRecords,
     loading,
     exporting,
     pagination,
@@ -423,7 +556,9 @@ export const useLogs = (activeTab = "todosEventos") => {
     filters,
     modulosArray,
     modulosObject,
-    currentColumns: getColumnsForState(filters.estado),
+    currentColumns,
+    sortConfig,
+    sortMenuOpen,
     formatDate,
     fetchLogs,
     handleFilterChange,
@@ -431,6 +566,8 @@ export const useLogs = (activeTab = "todosEventos") => {
     handleExportConfirm,
     handleClearFilters,
     getNestedValue,
+    handleSort,
+    toggleSortMenu,
     closeModal,
     closeExportConfirm,
   };
