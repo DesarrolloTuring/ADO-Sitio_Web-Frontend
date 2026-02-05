@@ -14,7 +14,6 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Database } from "lucide-react";
 
-
 const RegistroLogs = () => {
     const [tab, setTab] = useState("todosEventos"); // tab por defecto
     const [menuAnchorRect, setMenuAnchorRect] = useState(null);
@@ -71,7 +70,7 @@ const RegistroLogs = () => {
 
         return createPortal(
             <div
-                className="z-[9999] w-36 bg-white border border-gray-200 rounded-lg shadow-2xl"
+                className="z-9999 w-36 bg-white border border-gray-200 rounded-lg shadow-2xl"
                 style={{ position: "fixed", top, left }}
             >
                 <button
@@ -266,7 +265,7 @@ const RegistroLogs = () => {
                             {dateValidationError && (
                                 <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
                                     <div className="flex items-center gap-2">
-                                        <FiAlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                                        <FiAlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
                                         <p className="text-sm text-red-700">{dateValidationError}</p>
                                     </div>
                                 </div>
@@ -511,7 +510,7 @@ const RegistroLogs = () => {
                                 {dateValidationError && (
                                     <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
                                         <div className="flex items-center gap-2">
-                                            <FiAlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                                            <FiAlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
                                             <p className="text-sm text-red-700">{dateValidationError}</p>
                                         </div>
                                     </div>
@@ -592,17 +591,17 @@ const RegistroLogs = () => {
                                                                     </span>
                                                                 ) : col.key === 'DX_Accion' ? (
                                                                     // Para la columna Acción, permitir salto de línea
-                                                                    <span className={`whitespace-normal break-words text-sm text-gray-600 ${col.width || ''}`}>
+                                                                    <span className={`whitespace-normal wrap-break-words text-sm text-gray-600 ${col.width || ''}`}>
                                                                         {String(getNestedValue(record, col.key) || '')}
                                                                     </span>
                                                                 ) : col.key === 'error.DX_Descripcion' ? (
                                                                     // Para la columna Descripción, permitir salto de línea
-                                                                    <span className={`whitespace-normal break-words text-sm text-gray-600 ${col.width || ''}`}>
+                                                                    <span className={`whitespace-normal wrap-break-words text-sm text-gray-600 ${col.width || ''}`}>
                                                                         {String(getNestedValue(record, col.key) || '')}
                                                                     </span>
                                                                 ) : col.key === 'error.DX_Descripcion' ? (
                                                                     // Para la columna Descripción, permitir salto de línea
-                                                                    <span className={`whitespace-normal break-words text-sm text-gray-600 ${col.width || ''}`}>
+                                                                    <span className={`whitespace-normal wrap-break-words text-sm text-gray-600 ${col.width || ''}`}>
                                                                         {String(getNestedValue(record, col.key) || 'Exitoso')}
                                                                     </span>
                                                                 ) : (

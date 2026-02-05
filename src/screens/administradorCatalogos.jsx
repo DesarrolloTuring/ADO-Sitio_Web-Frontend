@@ -431,7 +431,7 @@ const AdministradorCatalogos = () => {
 
     return createPortal(
       <div
-        className="z-[9999] w-36 bg-white border border-gray-200 rounded-lg shadow-2xl"
+        className="z-9999 w-36 bg-white border border-gray-200 rounded-lg shadow-2xl"
         style={{ position: "fixed", top, left }}
       >
         <button
@@ -1212,7 +1212,7 @@ const AdministradorCatalogos = () => {
                   </div>
                 </div>
 
-                <div className="flex-shrink-0">
+                <div className="shrink-0">
                   <button
                     onClick={handleAddRecord}
                     className="px-4 py-3 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
