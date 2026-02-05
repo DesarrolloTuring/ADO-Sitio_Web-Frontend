@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiDatabase,
@@ -7,6 +8,7 @@ import {
   FiEdit3,
   FiTrash2,
   FiChevronDown,
+  FiChevronUp,
   FiX,
 } from "react-icons/fi";
 import Header from "../components/header";
@@ -64,9 +66,32 @@ const AdministradorCatalogos = () => {
     totalPages: 0,
     trigger: false,
   });
+  const [sortConfig, setSortConfig] = useState({
+    key: "",
+    direction: "asc",
+  });
+  const [sortMenuOpen, setSortMenuOpen] = useState(null);
+  const [menuAnchorRect, setMenuAnchorRect] = useState(null);
 
   // Ref para el input de búsqueda
   const searchInputRef = useRef(null);
+  
+  // Ref para mantener la posición del scroll horizontal de la tabla
+  const tableScrollRef = useRef(null);
+  const scrollPositionRef = useRef(0);
+  
+  // Refs para mantener valores actualizados sin causar re-renders
+  const nombreTablaRef = useRef(nombreTabla);
+  const paginationRef = useRef(pagination);
+  
+  // Actualizar refs cuando cambien los valores
+  useEffect(() => {
+    nombreTablaRef.current = nombreTabla;
+  }, [nombreTabla]);
+  
+  useEffect(() => {
+    paginationRef.current = pagination;
+  }, [pagination]);
 
   // Card component similar to other modules
   const Card = (
@@ -226,6 +251,37 @@ const AdministradorCatalogos = () => {
     return filtrados;
   }, [catalogos, searchTerm, searchColumn, metadatos, user]); // Agregada dependencia de user
 
+  // Ordenamiento local - memoizado para evitar re-renders innecesarios
+  const catalogosOrdenados = useMemo(() => {
+    if (!sortConfig.key) return catalogosFiltrados;
+
+    const sorted = [...catalogosFiltrados].sort((a, b) => {
+      const aVal = a[sortConfig.key];
+      const bVal = b[sortConfig.key];
+
+      // Manejar valores nulos/undefined
+      if (aVal === null || aVal === undefined) return 1;
+      if (bVal === null || bVal === undefined) return -1;
+
+      // Comparar números
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortConfig.direction === 'asc' ? aVal - bVal : bVal - aVal;
+      }
+
+      // Comparar strings
+      const aStr = String(aVal).toLowerCase();
+      const bStr = String(bVal).toLowerCase();
+
+      if (sortConfig.direction === 'asc') {
+        return aStr.localeCompare(bStr);
+      } else {
+        return bStr.localeCompare(aStr);
+      }
+    });
+
+    return sorted;
+  }, [catalogosFiltrados, sortConfig]);
+
   // Opciones del selector de columnas - memoizado para evitar re-renders
   const columnOptions = useMemo(() => {
     return metadatos.map((col) => ({
@@ -250,7 +306,10 @@ const AdministradorCatalogos = () => {
 
   // Función para cargar datos de la tabla
   const cargarDatos = useCallback(async () => {
-    if (!nombreTabla) {
+    const tabla = nombreTablaRef.current;
+    const pag = paginationRef.current;
+    
+    if (!tabla) {
       setCatalogos([]);
       return;
     }
@@ -260,13 +319,14 @@ const AdministradorCatalogos = () => {
 
       // Usar la nueva función para obtener datos reales
       const options = {
-        page: pagination.page,
-        limit: pagination.limit,
+        page: pag.page,
+        limit: pag.limit,
         // searchTerm: searchTerm, // Removido - ahora se filtra localmente
         // searchColumn: searchColumn, // Removido - ahora se filtra localmente
+        // orderBy: removido - ahora se ordena localmente
       };
 
-      const response = await obtenerDatosTabla(nombreTabla, options);
+      const response = await obtenerDatosTabla(tabla, options);
 
       if (response && response.success && response.data) {
         setCatalogos(response.data);
@@ -288,7 +348,7 @@ const AdministradorCatalogos = () => {
     } finally {
       setLoading(false);
     }
-  }, [nombreTabla, pagination.page, pagination.limit]);
+  }, []); // Sin dependencias - usa refs para valores actualizados
 
   // Cargar tablas disponibles cuando cambia el tipo
   useEffect(() => {
@@ -327,7 +387,116 @@ const AdministradorCatalogos = () => {
   useEffect(() => {
     setSearchTerm("");
     setSearchColumn("");
+    setSortConfig({ key: "", direction: "asc" });
   }, [nombreTabla]);
+
+  const handleSortMenuToggle = (columnKey, event) => {
+    // Guardar la posición actual del scroll antes de actualizar el estado
+    if (tableScrollRef.current) {
+      scrollPositionRef.current = tableScrollRef.current.scrollLeft;
+    }
+
+    const isOpening = sortMenuOpen !== columnKey;
+    if (isOpening && event?.currentTarget) {
+      setMenuAnchorRect(event.currentTarget.getBoundingClientRect());
+    } else {
+      setMenuAnchorRect(null);
+    }
+
+    setSortMenuOpen(sortMenuOpen === columnKey ? null : columnKey);
+  };
+
+  const closeSortMenu = () => {
+    setMenuAnchorRect(null);
+    setSortMenuOpen(null);
+  };
+
+  const handleSort = (columnKey, direction) => {
+    if (!columnKey) return;
+    setSortConfig({
+      key: columnKey,
+      direction: direction,
+    });
+    closeSortMenu();
+  };
+
+  const renderSortMenu = (columnKey) => {
+    if (sortMenuOpen !== columnKey || !menuAnchorRect) return null;
+
+    const menuWidth = 140;
+    const margin = 8;
+    const maxLeft = Math.max(margin, window.innerWidth - menuWidth - margin);
+    const left = Math.min(menuAnchorRect.left, maxLeft);
+    const top = menuAnchorRect.bottom + 6;
+
+    return createPortal(
+      <div
+        className="z-9999 w-36 bg-white border border-gray-200 rounded-lg shadow-2xl"
+        style={{ position: "fixed", top, left }}
+      >
+        <button
+          type="button"
+          onClick={() => handleSort(columnKey, "asc")}
+          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors ${
+            sortConfig.key === columnKey && sortConfig.direction === "asc"
+              ? "bg-indigo-50 text-indigo-700"
+              : "hover:bg-gray-100 text-gray-700"
+          }`}
+        >
+          <FiChevronUp
+            className={`w-3 h-3 ${
+              sortConfig.key === columnKey && sortConfig.direction === "asc"
+                ? "text-indigo-600"
+                : "text-gray-400"
+            }`}
+          />
+          Ascendente
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSort(columnKey, "desc")}
+          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 border-t border-gray-100 transition-colors ${
+            sortConfig.key === columnKey && sortConfig.direction === "desc"
+              ? "bg-indigo-50 text-indigo-700"
+              : "hover:bg-gray-100 text-gray-700"
+          }`}
+        >
+          <FiChevronDown
+            className={`w-3 h-3 ${
+              sortConfig.key === columnKey && sortConfig.direction === "desc"
+                ? "text-indigo-600"
+                : "text-gray-400"
+            }`}
+          />
+          Descendente
+        </button>
+      </div>,
+      document.body
+    );
+  };
+
+  // Restaurar la posición del scroll cuando sortMenuOpen cambia
+  useEffect(() => {
+    if (tableScrollRef.current && scrollPositionRef.current !== undefined) {
+      tableScrollRef.current.scrollLeft = scrollPositionRef.current;
+    }
+  }, [sortMenuOpen]);
+
+  // Cerrar menú de ordenamiento al hacer clic afuera
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      // Si el click es en un botón del menú de ordenamiento, no cerrar
+      if (event.target.closest('th button') || event.target.closest('th div')) {
+        return;
+      }
+      if (sortMenuOpen) {
+        closeSortMenu();
+      }
+    };
+
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [sortMenuOpen]);
 
   // Mantener foco en el input de búsqueda durante la escritura
   useEffect(() => {
@@ -357,7 +526,7 @@ const AdministradorCatalogos = () => {
     if (nombreTabla) {
       cargarDatos();
     }
-  }, [nombreTabla, cargarDatos]);
+  }, [nombreTabla]); // Removido cargarDatos de las dependencias - se ejecuta solo cuando cambia nombreTabla
   useEffect(() => {
     const cargarMetadatos = async () => {
       if (!nombreTabla) {
@@ -953,7 +1122,7 @@ const AdministradorCatalogos = () => {
                   </label>
                   <div className="relative">
                     <select
-                      className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
+                      className="w-full px-4 h-12 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
                       value={tipoTabla}
                       onChange={(e) => setTipoTabla(e.target.value)}
                     >
@@ -977,7 +1146,7 @@ const AdministradorCatalogos = () => {
                   </label>
                   <div className="relative">
                     <select
-                      className="w-full px-4 py-3 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
+                      className="w-full px-4 h-12 pl-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
                       value={nombreTabla}
                       onChange={(e) => setNombreTabla(e.target.value)}
                       disabled={!tipoTabla || tablasDisponibles.length === 0}
@@ -1003,7 +1172,7 @@ const AdministradorCatalogos = () => {
                   </label>
                   <div className="relative">
                     <select
-                      className="w-full px-4 py-3 pl-10 pr-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
+                      className="w-full px-4 h-12 pl-10 pr-10 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 appearance-none cursor-pointer disabled:bg-gray-50 disabled:cursor-not-allowed"
                       value={searchColumn}
                       onChange={(e) => setSearchColumn(e.target.value)}
                       disabled={metadatos.length === 0}
@@ -1035,7 +1204,7 @@ const AdministradorCatalogos = () => {
                       placeholder="Buscar registros..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
+                      className="w-full pl-10 pr-4 h-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200"
                       autoComplete="off"
                       autoFocus={false}
                       spellCheck={false}
@@ -1043,7 +1212,7 @@ const AdministradorCatalogos = () => {
                   </div>
                 </div>
 
-                <div className="flex-shrink-0">
+                <div className="shrink-0">
                   <button
                     onClick={handleAddRecord}
                     className="px-4 py-3 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-colors duration-200"
@@ -1056,18 +1225,46 @@ const AdministradorCatalogos = () => {
 
               {/* Table */}
               <div className="overflow-hidden border border-gray-200 rounded-lg">
-                <div className="overflow-x-auto max-h-96">
+                <div ref={tableScrollRef} className="overflow-x-auto max-h-96">
                   <table className="w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50 sticky top-0">
                       <tr>
-                        {tableHeaders.map((header) => (
-                          <th
-                            key={header.key}
-                            className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                          >
-                            {header.label}
-                          </th>
-                        ))}
+                        {tableHeaders.map((header) => {
+                          const isActive = sortConfig.key === header.nombre;
+                          const direction = sortConfig.direction;
+                          const isMenuOpen = sortMenuOpen === header.nombre;
+                          return (
+                            <th
+                              key={header.key}
+                              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider relative"
+                            >
+                              <button
+                                type="button"
+                                onClick={(event) => handleSortMenuToggle(header.nombre, event)}
+                                className="flex items-center gap-1 hover:text-gray-700"
+                              >
+                                <span>{header.label}</span>
+                                <span className="flex flex-col">
+                                  <FiChevronUp
+                                    className={`w-3 h-3 ${
+                                      isActive && direction === "asc"
+                                        ? "text-gray-700"
+                                        : "text-gray-300"
+                                    }`}
+                                  />
+                                  <FiChevronDown
+                                    className={`w-3 h-3 -mt-1 ${
+                                      isActive && direction === "desc"
+                                        ? "text-gray-700"
+                                        : "text-gray-300"
+                                    }`}
+                                  />
+                                </span>
+                              </button>
+                              {isMenuOpen && renderSortMenu(header.nombre)}
+                            </th>
+                          );
+                        })}
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Acciones
                         </th>
@@ -1097,7 +1294,7 @@ const AdministradorCatalogos = () => {
                             Seleccione una tabla para ver los registros
                           </td>
                         </tr>
-                      ) : catalogosFiltrados.length === 0 &&
+                      ) : catalogosOrdenados.length === 0 &&
                         !searchTerm.trim() ? (
                         <tr>
                           <td
@@ -1107,7 +1304,7 @@ const AdministradorCatalogos = () => {
                             No hay registros disponibles
                           </td>
                         </tr>
-                      ) : catalogosFiltrados.length === 0 &&
+                      ) : catalogosOrdenados.length === 0 &&
                         searchTerm.trim() ? (
                         <tr>
                           <td
@@ -1129,7 +1326,7 @@ const AdministradorCatalogos = () => {
                           </td>
                         </tr>
                       ) : (
-                        catalogosFiltrados.map((record, index) => {
+                        catalogosOrdenados.map((record, index) => {
                           // Determinar si el registro está inactivo
                           const isInactivo =
                             metadatos.some(
@@ -1139,10 +1336,8 @@ const AdministradorCatalogos = () => {
                               record.DN_ESTATUS_CODIGO === false);
 
                           return (
-                            <motion.tr
+                            <tr
                               key={record[tableHeaders[0]?.key] || index}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
                               className={`transition-colors duration-200 ${
                                 isInactivo
                                   ? "hover:bg-red-50 bg-red-25 opacity-70"
@@ -1201,7 +1396,7 @@ const AdministradorCatalogos = () => {
                                   </button>
                                 </div>
                               </td>
-                            </motion.tr>
+                            </tr>
                           );
                         })
                       )}
