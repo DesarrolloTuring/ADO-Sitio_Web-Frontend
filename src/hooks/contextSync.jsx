@@ -22,6 +22,8 @@ export const SyncProvider = ({ children }) => {
   
   const pollingIntervalRef = useRef(null);
   const alertCheckIntervalRef = useRef(null);
+  const alertProcessedRef = useRef(false); // 🔒 Bandera para evitar procesar la misma alerta múltiples veces
+  const currentSyncTypeRef = useRef(null); // 📋 Tipo de tabla de la sincronización actual
   
   const { isAuthenticated, isLoading, user } = useAuth();
 
@@ -59,6 +61,7 @@ export const SyncProvider = ({ children }) => {
       console.log('🔍 checkForAlerts - Verificando alertas de sincronización...');
       console.log('🔍 Usuario autenticado:', user?.email);
       console.log('🔍 syncInProgress:', syncInProgress);
+      console.log('🔒 alertProcessedRef.current:', alertProcessedRef.current);
       
       // Paso 1: Polling ligero - solo consultar el estado
       const statusResponse = await fetch(`${API_BASE_URL}/api/verificar-estado-sincronizacion-usuario`, {
@@ -76,13 +79,39 @@ export const SyncProvider = ({ children }) => {
         const statusData = await statusResponse.json();
         const { SyncStatus } = statusData;
         
-        // console.log('📊 Estado recibido:', SyncStatus);
+        console.log('📊 Estado recibido:', SyncStatus);
 
-        // Verificar si hay un estado final que requiere alerta (-1, -2, -3, 3)
-        const statusesWithAlert = ['-1', '-2', '-3', '3'];
+        // Si el estado vuelve a '0', resetear la bandera de alerta procesada
+        if (SyncStatus === '0' && alertProcessedRef.current) {
+          console.log('🔄 Estado reseteado a 0 - Permitiendo nuevas alertas');
+          alertProcessedRef.current = false;
+        }
+
+        // Verificar si hay un estado final que requiere alerta (-1, -2, -3, 2, 3)
+        // '2' = Sincronización finalizada con éxito
+        // '3' = Proceso completo finalizado con éxito (incluye procesos de Tableau)
+        const statusesWithAlert = ['-1', '-2', '-3', '2', '3'];
         
         if (statusesWithAlert.includes(SyncStatus)) {
-          // console.log('✅ Estado final detectado:', SyncStatus);
+          console.log('✅ Estado final detectado:', SyncStatus);
+          console.log('📋 Tipo de sincronización actual (tableTypeId):', currentSyncTypeRef.current);
+          
+          // 🔒 PREVENCIÓN DOBLE MODAL: Si ya se procesó una alerta, ignorar
+          if (alertProcessedRef.current) {
+            console.log('⚠️ Alerta ya procesada anteriormente - Ignorando para evitar duplicados');
+            return;
+          }
+          
+          // 📊 LÓGICA ESPECIAL PARA HECHOS:
+          // Para tablas de hechos (ID 310), la sincronización pasa por estado '2' y luego '3'
+          // Solo mostrar modal en estado '3' para evitar doble notificación
+          // Para otras tablas, solo llega al estado '2' y ahí se debe mostrar el modal
+          const isHechos = currentSyncTypeRef.current === 310;
+          
+          if (SyncStatus === '2' && isHechos) {
+            console.log('⏭️ Estado 2 detectado para tablas de hechos - Esperando estado 3 para mostrar modal');
+            return; // No mostrar modal aún, esperar al estado '3'
+          }
           
           // Paso 2: Solo ahora consultar el email del usuario (1 única vez)
           const emailResponse = await fetch(`${API_BASE_URL}/api/obtener-correo-sincronizacion`, {
@@ -94,7 +123,7 @@ export const SyncProvider = ({ children }) => {
             const emailData = await emailResponse.json();
             const { syncUserEmail } = emailData;
             
-            // console.log('📧 Correo recibido:', syncUserEmail);
+            console.log('📧 Correo recibido:', syncUserEmail);
             console.log('🔍 Comparando correos:', { userEmail: user?.email, syncUserEmail });
             
             // Verificar si el usuario autenticado es el mismo que ejecutó la sincronización
@@ -118,25 +147,36 @@ export const SyncProvider = ({ children }) => {
                   alertType = 'error';
                   alertMessage = 'Error en el flujo de Tableau. Se enviará un correo para más detalles.';
                   break;
+                case '2':
+                  alertType = 'success';
+                  alertMessage = 'Sincronización finalizada con éxito.';
+                  break;
                 case '3':
                   alertType = 'success';
                   alertMessage = 'Sincronización finalizada con éxito.';
                   break;
               }
 
-              // Detener el polling de alertas PRIMERO
-              stopAlertPolling();
+              console.log('🎯 Modal a mostrar:', { type: alertType, message: alertMessage, SyncStatus });
 
-              // Mostrar el modal de alerta
+              // 🔒 Marcar que ya se procesó esta alerta
+              alertProcessedRef.current = true;
+              
+              // 🎯 DESBLOQUEO INMEDIATO: Liberar interfaz para mejor UX
+              setSyncInProgress(false);
+              setModalOpenProgress(false);
+              setDisabled(false);
+              
+              // Detener ambos pollings
+              stopAlertPolling();
+              stopSystemPolling();
+
+              // Mostrar el modal de alerta (no bloqueante)
               setAlertModal({ isOpen: true, type: alertType, message: alertMessage });
 
-              // Resetear la variable W_Sincronizacion
-              await fetch(`${API_BASE_URL}/api/resetear-sincronizacion`, {
-                method: 'POST',
-                credentials: 'include',
-              });
+              // NOTA: NO resetear la variable aquí - el backend lo hace automáticamente
               
-              console.log('✅ Polling de alertas detenido');
+              console.log('✅ Alerta procesada, interfaz desbloqueada y pollings detenidos');
             } else {
               console.log('⚠️ Usuario no coincide - Deteniendo polling (no es relevante para este usuario)');
               stopAlertPolling();
@@ -155,7 +195,7 @@ export const SyncProvider = ({ children }) => {
     } catch (error) {
       console.error('Error verificando alertas de sincronización:', error);
     }
-  }, [user, syncInProgress, stopAlertPolling]);
+  }, [user, syncInProgress, stopAlertPolling, stopSystemPolling, setSyncInProgress, setModalOpenProgress, setDisabled, setAlertModal]);
 
   // Función para iniciar polling de alertas
   const startAlertPolling = useCallback((delayStart = false) => {
@@ -348,6 +388,13 @@ export const SyncProvider = ({ children }) => {
 
   const startSync = useCallback(async (syncParams) => {
     console.log("🚀 Iniciando sincronización con parámetros:", syncParams);
+    
+    // 🔄 Resetear bandera de alerta procesada para permitir nueva alerta
+    alertProcessedRef.current = false;
+    
+    // 📋 Guardar el tipo de tabla para saber si es de hechos (y esperar estado '3') o no
+    currentSyncTypeRef.current = syncParams?.tableType?.id || null;
+    console.log('📋 Guardando tipo de tabla:', currentSyncTypeRef.current);
     
     // Mostrar estado de inicio en la UI
     setSyncInProgress(true);
