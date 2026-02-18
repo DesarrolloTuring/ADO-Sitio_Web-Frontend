@@ -59,7 +59,6 @@ const Sincronizacion = () => {
         alertModal,
         setAlertModal,
         startSync,
-        startAlertPolling,
         stopAlertPolling,
     } = useSync();
 
@@ -194,16 +193,15 @@ const Sincronizacion = () => {
         }
     }, [message]);
 
-    // Efecto para iniciar polling de alertas al montar el componente
+    // NOTA: NO iniciar polling de alertas automáticamente al montar el componente
+    // El polling de alertas solo debe iniciarse cuando el usuario ejecuta una sincronización (en startSync)
+    // Esto evita detectar estados finales antiguos al entrar al módulo
     useEffect(() => {
-        // Iniciar polling de alertas cuando el componente se monta
-        startAlertPolling();
-
         // Limpiar polling al desmontar el componente
         return () => {
             stopAlertPolling();
         };
-    }, [startAlertPolling, stopAlertPolling]);
+    }, [stopAlertPolling]);
 
     const toggleLineasFinancierasDropdown = () => {
         setIsLineasFinancierasDropdownOpen(!isLineasFinancierasDropdownOpen);
@@ -696,7 +694,7 @@ const Sincronizacion = () => {
                                         {/* Negocio */}
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                Negocio
+                                                Negocios
                                             </label>
                                             <div className="relative">
                                                 <div
