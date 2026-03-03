@@ -79,7 +79,7 @@ export const SyncProvider = ({ children }) => {
         const statusData = await statusResponse.json();
         const { SyncStatus } = statusData;
         
-        console.log('📊 Estado recibido:', SyncStatus);
+        // console.log('📊 Estado recibido:', SyncStatus);
 
         // Si el estado vuelve a '0', resetear la bandera de alerta procesada
         if (SyncStatus === '0' && alertProcessedRef.current) {
@@ -93,7 +93,7 @@ export const SyncProvider = ({ children }) => {
         const statusesWithAlert = ['-1', '-2', '-3', '2', '3'];
         
         if (statusesWithAlert.includes(SyncStatus)) {
-          console.log('✅ Estado final detectado:', SyncStatus);
+          // console.log('✅ Estado final detectado:', SyncStatus);
           console.log('📋 Tipo de sincronización actual (tableTypeId):', currentSyncTypeRef.current);
           
           // 🔒 PREVENCIÓN DOBLE MODAL: Si ya se procesó una alerta, ignorar
@@ -123,7 +123,7 @@ export const SyncProvider = ({ children }) => {
             const emailData = await emailResponse.json();
             const { syncUserEmail } = emailData;
             
-            console.log('📧 Correo recibido:', syncUserEmail);
+            // console.log('📧 Correo recibido:', syncUserEmail);
             console.log('🔍 Comparando correos:', { userEmail: user?.email, syncUserEmail });
             
             // Verificar si el usuario autenticado es el mismo que ejecutó la sincronización

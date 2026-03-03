@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "dompurify": "^3.3.1",
     "eventsource": "^3.0.5",
     "framer-motion": "^12.4.1",
     "lucide-react": "^0.525.0",
