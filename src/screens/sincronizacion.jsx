@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import Header from "../components/header";
 import Sidebar from "../components/sidebar";
@@ -61,6 +61,10 @@ const Sincronizacion = () => {
         startSync,
         stopAlertPolling,
     } = useSync();
+
+    // Ref para rastrear el mensaje previo y evitar mostrar el modal al montar con un mensaje obsoleto.
+    // Se inicializa con el valor actual de message para ignorar mensajes pre-existentes al entrar al módulo.
+    const prevMessageRef = useRef(message);
 
     // Función para cargar el primer tipo de tabla por defecto
     const cargarPrimerTipoTabla = async (tiposTablas) => {
@@ -185,12 +189,15 @@ const Sincronizacion = () => {
         };
     }, [isPeriodDropdownOpen, isLineasFinancierasDropdownOpen, isBusinessDropdownOpen, isIndicadoresDropdownOpen]);
 
-    // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto
+    // Efecto para gestionar el modal de mensaje cuando cambia el mensaje del contexto.
+    // Solo abre el modal si el mensaje cambió DESPUÉS de montar el componente,
+    // evitando que mensajes obsoletos del contexto re-abran el modal al volver al módulo.
     useEffect(() => {
-        if (message) {
+        if (message && message !== prevMessageRef.current) {
             setLocalMessage(message);
             setModalOpenMessage(true);
         }
+        prevMessageRef.current = message;
     }, [message]);
 
     // NOTA: NO iniciar polling de alertas automáticamente al montar el componente

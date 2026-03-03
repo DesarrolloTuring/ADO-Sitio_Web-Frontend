@@ -3,16 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from "framer-motion";
 import logo from "../assets/images/mobility_ado.png";
 import Header from '../components/header';
-import { div } from 'framer-motion/client';
+import * as DOMPurify from 'dompurify';
 
 const Unauthorized = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    window.history.pushState(null, '', window.location.href);
+    window.history.pushState(null, '', DOMPurify.sanitize(window.location.href));
     window.onpopstate = () => {
-      window.history.pushState(null, '', window.location.href);
-     
+      window.history.pushState(null, '', DOMPurify.sanitize(window.location.href));
     };
     return () => {
       window.onpopstate = null;
