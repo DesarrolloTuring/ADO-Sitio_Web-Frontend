@@ -12,6 +12,23 @@ import Home from "./screens/home";
 import Login from './screens/login';
 import Unauthorized from './screens/errorUnauthorized';
 import ProtectedRoute from './components/protectedRoute';
+import CargaInicio from './screens/cargaDatos/cargaInicio';
+import CargaArchivo from './screens/cargaDatos/cargaArchivo';
+import CargaCorreccion from './screens/cargaDatos/cargaCorreccion';
+import CargaHistorial from './screens/cargaDatos/cargaHistorial';
+import CargaSeguimiento from './screens/cargaDatos/cargaSeguimiento';
+import EdicionRegistros from './screens/edicionDatos/edicionRegistros';
+
+// Módulo de Carga de datos: todas sus pantallas requieren el permiso Cargar_Datos.
+const rutaCarga = (path, element) => ({
+  path,
+  element: <ProtectedRoute requiredPermissions={['Cargar_Datos']}>{element}</ProtectedRoute>,
+});
+
+const rutaEdicion = (path, element) => ({
+  path,
+  element: <ProtectedRoute requiredPermissions={['Editar_Datos']}>{element}</ProtectedRoute>,
+});
 
 const appRoutes = [
   {
@@ -107,7 +124,15 @@ const appRoutes = [
         <AdminPermisos />
       </ProtectedRoute>
     ),
-  }
+  },
+  rutaCarga('/cargaDatos', <CargaInicio />),
+  rutaCarga('/cargaDatos/historial', <CargaHistorial />),
+  rutaCarga('/cargaDatos/archivo/:clave', <CargaArchivo />),
+  rutaCarga('/cargaDatos/correccion/:procesoId', <CargaCorreccion />),
+  rutaCarga('/cargaDatos/seguimiento/:procesoId', <CargaSeguimiento />),
+  // Módulo de Edición (bajas y correcciones puntuales): su propio permiso (Editar_Datos); dar de baja pide además Dar_Baja_Datos.
+  rutaEdicion('/edicionDatos', <EdicionRegistros />),
+  rutaEdicion('/edicionDatos/:clave', <EdicionRegistros />),
 ];
 
 export default appRoutes;

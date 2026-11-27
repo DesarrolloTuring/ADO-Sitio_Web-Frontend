@@ -14,7 +14,8 @@ const ModalMessage = ({
     colorBtn2, 
     disable,
     type = 'info', // 'info', 'success', 'warning', 'error'
-    allowBackgroundClose = true
+    allowBackgroundClose = true,
+    title // opcional: reemplaza el título por defecto del tipo
 }) => {
     if (!isOpen) return null;
 
@@ -74,10 +75,14 @@ const ModalMessage = ({
                         <div className="flex items-center gap-3">
                             {getIcon()}
                             <h3 className="text-lg font-semibold text-gray-900">
-                                {type === 'success' && 'Éxito'}
-                                {type === 'warning' && 'Advertencia'}
-                                {type === 'error' && 'Error'}
-                                {type === 'info' && 'Información'}
+                                {title || (
+                                    <>
+                                        {type === 'success' && 'Éxito'}
+                                        {type === 'warning' && 'Advertencia'}
+                                        {type === 'error' && 'Error'}
+                                        {type === 'info' && 'Información'}
+                                    </>
+                                )}
                             </h3>
                         </div>
                         <button

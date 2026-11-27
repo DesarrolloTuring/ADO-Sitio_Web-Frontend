@@ -10,11 +10,16 @@ import {
     CloudUpload, 
     Settings, 
     Database, 
-    FileText, 
-    Shield
+    FileText,
+    Shield,
+    FileUp,
+    FilePenLine
 } from "lucide-react";
 import logo from '/mobility_ado.png';
 import logo2 from '/logo2.png';
+
+// Carga de datos y Edición de datos: poner en false para ocultarlos del menú (las rutas siguen existiendo).
+const MOSTRAR_CARGA_Y_EDICION = true;
 
 const Sidebar = () => {
     const navigate = useNavigate();
@@ -62,6 +67,20 @@ const Sidebar = () => {
             disabledCondition: processInProgress || ProcessInProgress,
             requiredPermissions: ['Sincronizar']
         },
+        ...(MOSTRAR_CARGA_Y_EDICION ? [{
+            pathString: '/cargaDatos',
+            icon: FileUp,
+            text: 'Carga de datos',
+            checkPathAgainst: '/cargaDatos',
+            requiredPermissions: ['Cargar_Datos']
+        }] : []),
+        ...(MOSTRAR_CARGA_Y_EDICION ? [{
+            pathString: '/edicionDatos',
+            icon: FilePenLine,
+            text: 'Edición de datos',
+            checkPathAgainst: '/edicionDatos',
+            requiredPermissions: ['Editar_Datos']
+        }] : []),
         {
             pathString: '/adminVariables',
             icon: Settings,

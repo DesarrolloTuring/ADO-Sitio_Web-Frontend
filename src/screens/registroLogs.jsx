@@ -8,7 +8,7 @@ import ModalProgress from "../components/modalProgress";
 import CustomSelect from "../components/CustomSelect.jsx";
 import MultiSelect from "../components/MultiSelect";
 import { Card } from "../components/Card.jsx";
-import { useLogs } from "../hooks/useLogs.jsx";
+import { useLogs, LOGS_PESTANA_CARGA } from "../hooks/useLogs.jsx";
 import { TabButton } from "../components/TabButton.jsx";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -164,6 +164,16 @@ const RegistroLogs = () => {
                             >
                                 Admin. Catálogos
                             </TabButton>
+
+                            {LOGS_PESTANA_CARGA && (
+                                <TabButton
+                                    active={tab === "cargaEdicion"}
+                                    onClick={() => setTab("cargaEdicion")}
+                                    icon={Database}
+                                >
+                                    Carga y Edición
+                                </TabButton>
+                            )}
                         </div>
 
                         {tab === "todosEventos" && (                          
@@ -428,9 +438,9 @@ const RegistroLogs = () => {
                             )}
                         </Card>
                         )}
-                        {tab === "adminCatalogos" && (
-                            <Card 
-                                title="Administración de Catálogos" 
+                        {(tab === "adminCatalogos" || tab === "cargaEdicion") && (
+                            <Card
+                                title={tab === "cargaEdicion" ? "Carga y Edición de datos" : "Administración de Catálogos"}
                                 subtitle={`${pagination.total} registros encontrados`} 
                                 icon={FiActivity}
                             >
@@ -451,17 +461,35 @@ const RegistroLogs = () => {
                                             icon={FiActivity}
                                         />
                                     </div>
+                                    {tab === "adminCatalogos" && (
+                                        <div className="min-w-[180px] w-40">
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Fase
+                                            </label>
+                                            <CustomSelect
+                                                value={filters.fase}
+                                                onChange={(e) => handleFilterChange('fase', e.target.value)}
+                                                options={[
+                                                    { id: 'todas', descripcion: 'Todas' },
+                                                    { id: '1', descripcion: 'Fase 1' },
+                                                    { id: '2', descripcion: 'Fase 2' }
+                                                ]}
+                                                placeholder="Seleccionar fase"
+                                                icon={FiActivity}
+                                            />
+                                        </div>
+                                    )}
                                     <div className="min-w-[180px] w-40">
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Fecha Inicio
                                         </label>
-                                        <input 
-                                            type="date" 
-                                            value={filters.fechaInicio} 
-                                            onChange={(e) => handleFilterChange("fechaInicio", e.target.value)} 
+                                        <input
+                                            type="date"
+                                            value={filters.fechaInicio}
+                                            onChange={(e) => handleFilterChange("fechaInicio", e.target.value)}
                                             className={`w-full px-4 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm h-11 ${
-                                                dateValidationError 
-                                                    ? 'border-red-300 focus:border-red-500' 
+                                                dateValidationError
+                                                    ? 'border-red-300 focus:border-red-500'
                                                     : 'border-gray-300 focus:border-indigo-500'
                                             }`}
                                         />
@@ -571,7 +599,7 @@ const RegistroLogs = () => {
                                                         {currentColumns.map(col => (
                                                             <td 
                                                                 key={col.key} 
-                                                                className={`px-6 py-3 text-sm text-gray-600 ${col.width || ''} ${col.key === 'DX_Accion' || col.key === 'error.DX_Descripcion' ? 'whitespace-normal' : 'whitespace-nowrap'}`}
+                                                                className={`px-6 py-3 text-sm text-gray-600 ${col.width || ''} ${col.key === 'DX_Accion' || col.key === 'detalle.accion' || col.key === 'detalle.ubicacion' || col.key === 'error.DX_Descripcion' ? 'whitespace-normal' : 'whitespace-nowrap'}`}
                                                             >
                                                                 {col.isDate ? (
                                                                     formatDate(getNestedValue(record, col.key))

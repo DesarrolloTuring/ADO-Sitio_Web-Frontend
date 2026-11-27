@@ -28,6 +28,44 @@ const formatDate = (dateString) => {
   }
 };
 
+// Pestaña propia de Carga y Edición (se puede ocultar con VITE_LOGS_PESTANA_CARGA=false para verlos solo en "Todos los Eventos").
+export const LOGS_PESTANA_CARGA = import.meta.env.VITE_LOGS_PESTANA_CARGA !== "false";
+
+// Módulos que muestra cada pestaña que filtra por módulo.
+const MODULOS_POR_PESTANA = {
+  adminCatalogos: "Admin. Catalogos",
+  cargaEdicion: "Carga de datos,Edición de datos",
+};
+
+// Acciones que escribe el backend: "Carga X enviada a QA: tablero T, 2026 Octubre, 12 registros" → "T · 2026 Octubre".
+const ubicacionDelTexto = (texto) => {
+  const tablero = texto.match(/tablero (.+?)(?:,|$)/);
+  if (!tablero) return "—";
+  const periodo = texto.match(/\b(\d{4} [A-Za-zÁÉÍÓÚáéíóú]+)/);
+  return periodo ? `${tablero[1]} · ${periodo[1]}` : tablero[1];
+};
+
+// Separa del texto de la acción el grupo, tablero, periodo, ID y ambiente (para la pestaña Carga y Edición).
+const enriquecerEvento = (registro) => {
+  const texto = registro.DX_Accion || "";
+  const m = texto.match(/^(TABLEAU_\w+) · (.+?) · (\d{4} \w+): (.*)$/);
+  const accion = m ? m[4].charAt(0).toUpperCase() + m[4].slice(1) : texto;
+  const ref = (texto.match(/CARGA_WEB_\d+_\d+_\w+/) || texto.match(/ASU-D-S\d+/) || ["—"])[0];
+  const ambiente = /Producción/.test(accion) ? "Producción" : /QA/.test(accion) ? "QA" : "—";
+  return {
+    ...registro,
+    detalle: {
+      ubicacion: m ? `${m[1]} · ${m[2]} · ${m[3]}` : ubicacionDelTexto(texto),
+      accion,
+      ref,
+      ambiente,
+    },
+  };
+};
+
+// Fase de un evento de catálogos: los de fase 2 empiezan con "Fase 2".
+const faseDeEvento = (registro) => (String(registro.DX_Accion || "").startsWith("Fase 2") ? "2" : "1");
+
 export const useLogs = (activeTab = "todosEventos") => {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +92,7 @@ export const useLogs = (activeTab = "todosEventos") => {
     usuario: "",
     modulos: [],
     estado: "todos",
+    fase: "todas",
     limit: 100,
   });
 
@@ -64,6 +103,8 @@ export const useLogs = (activeTab = "todosEventos") => {
     Administración: "Administración",
     "Admin. Catalogos": "Admin. Catalogos",
     Autenticación: "Autenticación",
+    "Carga de datos": "Carga de datos",
+    "Edición de datos": "Edición de datos",
   };
 
   const modulosArray = Object.entries(modulosObject).map(([key, value]) => ({
@@ -77,6 +118,21 @@ export const useLogs = (activeTab = "todosEventos") => {
   };
 
   const getColumnsForState = (estado) => {
+    if (activeTab === "cargaEdicion") {
+      return [
+        { key: "SK_Evento", label: "ID", width: "w-16" },
+        { key: "DD_Fecha", label: "Fecha", isDate: true, width: "w-40" },
+        { key: "DX_Usuario", label: "Usuario", width: "w-32" },
+        { key: "DX_Modulo", label: "Módulo", width: "w-32" },
+        { key: "detalle.ubicacion", label: "Grupo · Tablero · Periodo", width: "w-[280px]" },
+        { key: "detalle.accion", label: "Acción", width: "w-[420px]" },
+        { key: "detalle.ref", label: "ID de carga / registro", width: "w-48" },
+        { key: "detalle.ambiente", label: "Ambiente", width: "w-28" },
+        { key: "error.DX_TipoError", label: "Tipo Error", width: "w-32" },
+        { key: "error.DX_Descripcion", label: "Descripción", width: "w-[360px]" },
+        { key: "DN_Estado", label: "Estado", width: "w-24" },
+      ];
+    }
     if (activeTab === "adminCatalogos") {
       return [
         { key: "SK_Evento", label: "ID", width: "w-20" },
@@ -179,9 +235,12 @@ export const useLogs = (activeTab = "todosEventos") => {
         // Lógica especial para la pestaña "Admin. Catalogos"
         // En useLogs.js - Función fetchLogs modificada para adminCatalogos
 
-        if (activeTab === "adminCatalogos") {
-          const baseFilters = { ...filters, page, modulo: "Admin. Catalogos" };
+        if (activeTab === "adminCatalogos" || activeTab === "cargaEdicion") {
+          const baseFilters = { ...filters, page, modulo: MODULOS_POR_PESTANA[activeTab] };
           delete baseFilters.modulos;
+          delete baseFilters.fase;
+          // En Carga y Edición se separan el grupo, el tablero, el periodo, el ID y el ambiente de cada acción.
+          const prepararRegistros = (lista) => (activeTab === "cargaEdicion" ? lista.map(enriquecerEvento) : lista);
 
           if (filters.estado === "todos") {
             // Caso: Mostrar todos (exitosos y fallidos)
@@ -255,7 +314,7 @@ export const useLogs = (activeTab = "todosEventos") => {
               return event;
             });
 
-            setRecords(mergedRecords);
+            setRecords(prepararRegistros(mergedRecords));
             setPagination((prev) => ({
               ...prev,
               page: eventsResponse.page,
@@ -287,7 +346,7 @@ export const useLogs = (activeTab = "todosEventos") => {
             const eventsResponse = await obtenerLogs(successFilters);
             const successEvents = eventsResponse.logs || [];
 
-            setRecords(successEvents);
+            setRecords(prepararRegistros(successEvents));
             setPagination((prev) => ({
               ...prev,
               page: eventsResponse.page,
@@ -332,7 +391,7 @@ export const useLogs = (activeTab = "todosEventos") => {
               },
             }));
 
-            setRecords(mappedErrors);
+            setRecords(prepararRegistros(mappedErrors));
             setPagination((prev) => ({
               ...prev,
               page: errorsResponse.page,
@@ -353,6 +412,7 @@ export const useLogs = (activeTab = "todosEventos") => {
                 : undefined,
           };
           delete apiFilters.modulos;
+          delete apiFilters.fase;
 
           const orderBy = resolveOrderByForType(sortConfig.key, logType);
           if (orderBy) {
@@ -430,8 +490,9 @@ export const useLogs = (activeTab = "todosEventos") => {
 
       const exportFilters = { ...filters, tipo: logType };
 
-      if (activeTab === "adminCatalogos") {
-        exportFilters.modulo = "Admin. Catalogos";
+      delete exportFilters.fase;
+      if (MODULOS_POR_PESTANA[activeTab]) {
+        exportFilters.modulo = MODULOS_POR_PESTANA[activeTab];
       } else {
         exportFilters.modulo =
           filters.modulos.length > 0 ? filters.modulos.join(",") : undefined;
@@ -473,6 +534,7 @@ export const useLogs = (activeTab = "todosEventos") => {
       usuario: "",
       modulos: [],
       estado: "todos",
+      fase: "todas",
       limit: 100,
     });
     setDateValidationError("");
@@ -502,8 +564,14 @@ export const useLogs = (activeTab = "todosEventos") => {
     setSortMenuOpen(null);
   };
 
+  // Filtro de fase en la pestaña de catálogos (se aplica sobre lo que ya llegó).
+  const recordsFiltrados = useMemo(() => {
+    if (activeTab !== "adminCatalogos" || filters.fase === "todas") return records;
+    return records.filter((r) => faseDeEvento(r) === filters.fase);
+  }, [records, activeTab, filters.fase]);
+
   const sortedRecords = useMemo(() => {
-    if (!sortConfig.key) return records;
+    if (!sortConfig.key) return recordsFiltrados;
 
     const columnMeta = currentColumns.find(
       (col) => col.key === sortConfig.key
@@ -521,7 +589,7 @@ export const useLogs = (activeTab = "todosEventos") => {
       return String(value).toLowerCase();
     };
 
-    return [...records].sort((a, b) => {
+    return [...recordsFiltrados].sort((a, b) => {
       const aVal = normalizeValue(getNestedValue(a, sortConfig.key));
       const bVal = normalizeValue(getNestedValue(b, sortConfig.key));
 
@@ -535,7 +603,7 @@ export const useLogs = (activeTab = "todosEventos") => {
 
       return aVal > bVal ? directionFactor : -directionFactor;
     });
-  }, [records, sortConfig, currentColumns]);
+  }, [recordsFiltrados, sortConfig, currentColumns]);
 
   const closeModal = () => {
     setModalMessage({ isOpen: false, message: "", type: "info" });
@@ -549,7 +617,7 @@ export const useLogs = (activeTab = "todosEventos") => {
     records: sortedRecords,
     loading,
     exporting,
-    pagination,
+    pagination: recordsFiltrados === records ? pagination : { ...pagination, total: recordsFiltrados.length, totalPages: 1, page: 1 },
     modalMessage,
     dateValidationError,
     showExportConfirm,

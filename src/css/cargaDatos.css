@@ -1,0 +1,23 @@
+/* Módulo de Carga de datos: ajustes propios sobre los estilos generales de la app (index.css). */
+
+/* Tablas compactas (estructura del layout, errores, historial). */
+table.tabla-compacta thead th { padding: 8px 10px; font-size: 0.75rem; color: #4b5563; white-space: nowrap; }
+table.tabla-compacta td { padding: 6px 10px; font-size: 0.8125rem; }
+
+/* Punto que late en el estatus "En proceso". */
+@keyframes carga-pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.carga-pulso { animation: carga-pulso 1.6s ease-in-out infinite; }
+
+/* Barra de avance con rayas en movimiento mientras un ambiente está en proceso. */
+@keyframes carga-rayas {
+  from { background-position: 0 0; }
+  to { background-position: 40px 0; }
+}
+.carga-barra-rayas {
+  background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.18) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.18) 50%, rgba(255, 255, 255, 0.18) 75%, transparent 75%, transparent);
+  background-size: 40px 40px;
+  animation: carga-rayas 1s linear infinite;
+}

@@ -25,9 +25,16 @@ import {
   eliminarRegistro,
   obtenerClavesForaneas,
 } from "../api/adminCatalogos";
+import CatalogosFase2 from "../components/catalogosFase2/CatalogosFase2";
+import SelectorFase from "../components/catalogosFase2/SelectorFase";
+
+// Fase 2 de catálogos: se muestra a quien tiene el permiso Ver_CatalogosFase2.
+const PERMISO_FASE2 = "Ver_CatalogosFase2";
 
 const AdministradorCatalogos = () => {
   const { user } = useAuth();
+  const FASE2_VISIBLE = Boolean(user?.permisos?.includes(PERMISO_FASE2));
+  const [fase, setFase] = useState(1);
   const [tipoTabla, setTipoTabla] = useState("");
   const [nombreTabla, setNombreTabla] = useState("");
   const [tablasDisponibles, setTablasDisponibles] = useState([]);
@@ -1106,7 +1113,12 @@ const AdministradorCatalogos = () => {
               </div>
             </div>
 
+            {FASE2_VISIBLE && fase === 2 && (
+              <CatalogosFase2 fase={fase} onCambiarFase={setFase} />
+            )}
+
             {/* Data Management Card */}
+            {(!FASE2_VISIBLE || fase === 1) && (
             <Card
               title={`Búsqueda y Gestión de Catálogos${
                 nombreTabla ? `: ${nombreTabla}` : ""
@@ -1114,6 +1126,10 @@ const AdministradorCatalogos = () => {
               subtitle="Configure los parámetros y administre los registros del catálogo seleccionado"
               icon={FiDatabase}
             >
+              {FASE2_VISIBLE && (
+                <SelectorFase fase={fase} onCambiar={setFase} />
+              )}
+
               {/* Filtros principales */}
               <div className="flex gap-4 mb-6 items-end">
                 <div className="flex-1">
@@ -1405,6 +1421,7 @@ const AdministradorCatalogos = () => {
                 </div>
               </div>
             </Card>
+            )}
           </div>
         </main>
       </div>

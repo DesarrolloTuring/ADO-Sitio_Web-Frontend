@@ -93,8 +93,11 @@ export const customFetch = async (endpoint, options = {}, recurso = "los datos",
         },
     };
 
+    // Con FormData (subida de archivos) el navegador pone el Content-Type con el boundary: no se toca.
+    const esFormData = typeof FormData !== 'undefined' && config.body instanceof FormData;
+
     // Añadir Content-Type: application/json si hay un body y no se especificó otro Content-Type
-    if (config.body && (!config.headers || !config.headers['Content-Type'])) {
+    if (config.body && !esFormData && (!config.headers || !config.headers['Content-Type'])) {
         config.headers = {
             ...config.headers,
             'Content-Type': 'application/json',
