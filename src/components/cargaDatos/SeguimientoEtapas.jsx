@@ -12,24 +12,25 @@ const FilaAmbiente = ({ nombre, ambiente, etapas, ahora, compacto }) => {
     const { estatus } = ambiente;
     const enCurso = estatus === ESTADO.EN_PROCESO;
     const error = estatus === ESTADO.ERROR;
+    // Etapa actual o, si hubo error, la etapa donde falló. Sin dato de etapa, el error se muestra en la primera (lo más común: el destino rechazó el envío).
     const indice = Math.max(0, etapas.findIndex((e) => e.id === ambiente.etapa));
     const transcurrido = enCurso && ambiente.inicio ? ahora - new Date(ambiente.inicio).getTime() : 0;
     const avance = estatus === ESTADO.PENDIENTE ? 0
-        : !enCurso ? 1
+        : error ? (indice + 1) / etapas.length
+            : !enCurso ? 1
             : ambiente.estimadoSegundos ? Math.min(transcurrido / (ambiente.estimadoSegundos * 1000), 0.99) : (indice + 0.5) / etapas.length;
 
     return (
         <div className="grid grid-cols-[110px_1fr] gap-4 items-center">
             <div>
                 <div className="font-bold text-gray-900">{nombre}</div>
-                <div className="mt-1"><EstatusPill estatus={estatus} /></div>
+                <div className="mt-1"><EstatusPill estatus={estatus} enCola={ambiente.enCola} /></div>
             </div>
             <div className="space-y-2">
                 <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${etapas.length}, minmax(0, 1fr))` }}>
                     {etapas.map((etapa, i) => {
-                        const ultima = i === etapas.length - 1;
-                        const fallo = error && ultima;
-                        const hecha = estatus === ESTADO.COMPLETADA || (error && !ultima) || (enCurso && i < indice);
+                        const fallo = error && i === indice;
+                        const hecha = estatus === ESTADO.COMPLETADA || ((error || enCurso) && i < indice);
                         const actual = enCurso && i === indice;
                         return (
                             <div key={etapa.id} className="flex flex-col items-center text-center relative">
@@ -48,8 +49,9 @@ const FilaAmbiente = ({ nombre, ambiente, etapas, ahora, compacto }) => {
                     })}
                 </div>
                 <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full transition-all duration-500 ${error ? 'bg-red-500' : 'bg-purple-700'} ${enCurso ? 'carga-barra-rayas' : ''}`} style={{ width: `${Math.round(avance * 100)}%` }} />
+                    <div className={`h-full rounded-full transition-all duration-500 ${error ? 'bg-red-500' : 'bg-purple-700'} ${enCurso && !ambiente.enCola ? 'carga-barra-rayas' : ''}`} style={{ width: `${Math.round(avance * 100)}%` }} />
                 </div>
+                {enCurso && ambiente.enCola && <div className="text-xs text-slate-600">Tu carga empezará cuando termine la anterior.</div>}
                 {ambiente.error && <div className="text-xs text-red-700">{ambiente.error}</div>}
             </div>
         </div>
@@ -75,14 +77,14 @@ const SeguimientoEtapas = ({ proceso, etapas, compacto = false, onCopiar }) => {
                     </div>
                 </div>
                 <div className="flex items-center gap-6 text-sm">
-                    {activo && (
+                    {activo && !activo.enCola && (
                         <>
                             <div><div className="text-xs text-gray-500">Tiempo transcurrido</div><div className="font-semibold text-gray-900 tabular-nums">{formatDuracion(transcurrido)}</div></div>
                             {estimado && <div><div className="text-xs text-gray-500">Tiempo estimado</div><div className="font-semibold text-gray-900 tabular-nums">≈ {formatDuracion(estimado)}</div></div>}
                             {estimado && <div><div className="text-xs text-gray-500">Tiempo restante</div><div className="font-semibold text-gray-900 tabular-nums">{formatDuracion(Math.max(0, estimado - transcurrido))}</div></div>}
                         </>
                     )}
-                    <EstatusPill estatus={proceso.estatus} />
+                    <EstatusPill estatus={proceso.estatus} enCola={proceso.ambientes[AMBIENTE.QA].enCola} />
                 </div>
             </div>
             <div className="space-y-5">

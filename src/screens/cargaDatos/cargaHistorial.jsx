@@ -1,28 +1,20 @@
-// Carga de datos · Historial: estatus por ambiente y acciones (Pasar a Producción, Descargar, Corregir).
+// Carga de datos · Historial: estatus y acciones (archivo para producción, modificar carga, subir corrección).
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, Clock, Download, FilePenLine, FileSpreadsheet, History, Loader2, RefreshCw, Rocket, RotateCcw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FilePenLine, FileSpreadsheet, History, Loader2, Pencil, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import PantallaCarga, { PestanasCarga, RUTA_CARGA } from '../../components/cargaDatos/PantallaCarga';
-import ModalPasarProduccion from '../../components/cargaDatos/ModalPasarProduccion';
 import { Boton, Encabezado, ErrorCarga, EstatusPill } from '../../components/cargaDatos/ui';
-import { ESTATUS, TIPOS_PROCESO, etiquetaTipo, ESTADO, TIPO, LISTA_AMBIENTES } from '../../components/cargaDatos/constantes';
+import { ESTATUS, TIPOS_PROCESO, etiquetaTipo, ESTADO, TIPO } from '../../components/cargaDatos/constantes';
 import { formatFecha, formatNumero, guardarArchivo, textoError } from '../../components/cargaDatos/formato';
 import { Card } from '../../components/Card';
 import LoadingSpinner from '../../components/loading';
 import ModalMessage from '../../components/modalMessage';
 import { useHistorialCarga, useLayoutsCarga } from '../../hooks/useCargaDatos';
-import { descargarProceso, pasarAProduccion, reintentarProceso } from '../../api/carga';
+import { descargarArchivoProduccion, descargarProceso, reintentarProceso } from '../../api/carga';
 
 const TAMANO = 50;
 const selectClase = 'h-10 px-3 bg-white border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500';
-const ESTATUS_FILTRO = [ESTADO.EN_PROCESO, ESTADO.PENDIENTE_PROD, ESTADO.COMPLETADA, ESTADO.ERROR];
-
-const Ambiente = ({ estatus }) => { // eslint-disable-line react/prop-types
-    if (estatus === ESTADO.EN_PROCESO) return <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700"><Loader2 className="w-3.5 h-3.5 animate-spin" />En proceso</span>;
-    if (estatus === ESTADO.ERROR) return <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700"><X className="w-3.5 h-3.5" />Error</span>;
-    if (estatus === ESTADO.PENDIENTE) return <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Clock className="w-3.5 h-3.5" />Pendiente</span>;
-    return <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700"><Check className="w-3.5 h-3.5" />OK</span>;
-};
+const ESTATUS_FILTRO = [ESTADO.EN_PROCESO, ESTADO.COMPLETADA, ESTADO.ERROR];
 
 const textoRegistros = (p) => {
     const bajas = p.registros.bajas > 0 ? ` · ${formatNumero(p.registros.bajas)} ${p.registros.bajas === 1 ? 'baja' : 'bajas'}` : '';
@@ -38,9 +30,8 @@ const CargaHistorial = () => {
     const [busqueda, setBusqueda] = useState('');
     const [filtros, setFiltros] = useState({ layout: params.get('layout') || '', tipo: '', estatus: '', texto: '', pagina: 1, tamano: TAMANO });
     const { historial, cargando, error, recargar } = useHistorialCarga(filtros);
-    const [aProduccion, setAProduccion] = useState(null);
-    const [enviando, setEnviando] = useState(false);
     const [descargando, setDescargando] = useState(null);
+    const [descargandoProd, setDescargandoProd] = useState(null);
     const [reintentando, setReintentando] = useState(null);
     const [aviso, setAviso] = useState(null);
 
@@ -51,21 +42,6 @@ const CargaHistorial = () => {
 
     const cambiar = (campo, valor) => setFiltros((f) => ({ ...f, [campo]: valor, pagina: 1 }));
     const paginas = Math.max(1, Math.ceil(historial.total / TAMANO));
-
-    const confirmarProduccion = async () => {
-        setEnviando(true);
-        try {
-            const proceso = await pasarAProduccion(aProduccion.id);
-            setAProduccion(null);
-            navigate(`${RUTA_CARGA}/seguimiento/${proceso.id}`);
-        } catch (e) {
-            setAProduccion(null);
-            setAviso(textoError(e));
-            recargar();
-        } finally {
-            setEnviando(false);
-        }
-    };
 
     const reintentar = async (p) => {
         setReintentando(p.id);
@@ -91,12 +67,24 @@ const CargaHistorial = () => {
         }
     };
 
+    /** El archivo de QA sin columna ID, para subirlo a mano en el portal de Producción. */
+    const descargarParaProduccion = async (p) => {
+        setDescargandoProd(p.id);
+        try {
+            guardarArchivo(await descargarArchivoProduccion(p.id), `${p.layout.clave}_${p.periodos[0]?.clave ?? p.id}_produccion.xlsx`);
+        } catch (e) {
+            setAviso(textoError(e));
+        } finally {
+            setDescargandoProd(null);
+        }
+    };
+
     return (
         <PantallaCarga>
-            <Encabezado titulo="Carga de datos" subtitulo="Sube el archivo de cada tablero con su layout. Solo se cargan registros nuevos: primero en QA y después en Producción." />
+            <Encabezado titulo="Carga de datos" subtitulo="Sube el archivo de cada tablero con su layout. Solo se cargan registros nuevos." />
             <PestanasCarga activa="historial" />
 
-            <Card title="Historial de cargas" subtitle="Cargas y correcciones, con su estatus en QA y en Producción" icon={History}>
+            <Card title="Historial de cargas" subtitle="Cargas y correcciones, con su estatus" icon={History}>
                 <div className="flex items-end gap-3 flex-wrap mb-4">
                     <div className="relative flex-1 min-w-[220px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -125,7 +113,7 @@ const CargaHistorial = () => {
                             <table className="tabla-compacta">
                                 <thead>
                                     <tr>
-                                        <th>ID de carga y tipo</th><th>Tablero</th><th>Periodos</th><th>Usuario y fecha</th><th>Registros</th><th>Estatus (QA / PROD)</th>
+                                        <th>ID de carga y tipo</th><th>Tablero</th><th>Periodos</th><th>Usuario y fecha</th><th>Registros</th><th>Estatus</th>
                                         <th className="sticky right-0 z-[2] bg-[#f8fafc] shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.25)]">Acciones</th>
                                     </tr>
                                 </thead>
@@ -157,24 +145,19 @@ const CargaHistorial = () => {
                                             </td>
                                             <td className="whitespace-nowrap text-xs">{textoRegistros(p)}</td>
                                             <td className="whitespace-nowrap">
-                                                <EstatusPill estatus={p.estatus} />
-                                                <div className="flex items-center gap-3 mt-1">
-                                                    {LISTA_AMBIENTES.map((a) => (
-                                                        <span key={a} className="inline-flex items-center gap-1 text-xs"><span className="font-semibold text-gray-500">{a}</span><Ambiente estatus={p.ambientes[a].estatus} /></span>
-                                                    ))}
-                                                </div>
+                                                <EstatusPill estatus={p.estatus} enCola={p.ambientes.QA?.enCola} />
                                             </td>
                                             <td className="sticky right-0 z-[1] bg-inherit shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.25)]" onClick={(e) => e.stopPropagation()}>
                                                 <div className="flex flex-col gap-2">
-                                                    {p.acciones?.pasarAProduccion && (
-                                                        <Boton icon={Rocket} className="!px-3 !py-1.5 text-xs whitespace-nowrap justify-center" onClick={() => setAProduccion(p)}>Pasar a Producción</Boton>
+                                                    {p.acciones?.archivoProduccion && (
+                                                        <Boton icon={descargandoProd === p.id ? Loader2 : Download} disabled={descargandoProd === p.id} className="!px-3 !py-1.5 text-xs whitespace-nowrap justify-center" onClick={() => descargarParaProduccion(p)}>Descargar archivo para producción</Boton>
                                                     )}
                                                     <div className="flex gap-2">
                                                         {p.acciones?.reintentar && (
                                                             <Boton variante="secundario" icon={reintentando === p.id ? Loader2 : RotateCcw} disabled={reintentando === p.id} className="!px-3 !py-1.5 text-xs whitespace-nowrap" onClick={() => reintentar(p)}>Reintentar</Boton>
                                                         )}
                                                         {p.acciones?.descargar && (
-                                                            <Boton variante="secundario" icon={descargando === p.id ? Loader2 : Download} disabled={descargando === p.id} className="!px-3 !py-1.5 text-xs whitespace-nowrap" onClick={() => descargar(p)}>Descargar</Boton>
+                                                            <Boton variante="secundario" icon={descargando === p.id ? Loader2 : Pencil} disabled={descargando === p.id} className="!px-3 !py-1.5 text-xs whitespace-nowrap" onClick={() => descargar(p)}>Modificar carga</Boton>
                                                         )}
                                                         {p.acciones?.corregir && (
                                                             <Boton variante="secundario" icon={FilePenLine} className="!px-3 !py-1.5 text-xs whitespace-nowrap" onClick={() => navigate(`${RUTA_CARGA}/correccion/${p.id}`)}>Subir corrección</Boton>
@@ -204,7 +187,6 @@ const CargaHistorial = () => {
                 )}
             </Card>
 
-            <ModalPasarProduccion proceso={aProduccion} enviando={enviando} onCancelar={() => setAProduccion(null)} onConfirmar={confirmarProduccion} />
             <ModalMessage isOpen={Boolean(aviso)} message={aviso} type="error" textBtn1="Aceptar" btn1={() => setAviso(null)} onClose={() => setAviso(null)} />
         </PantallaCarga>
     );

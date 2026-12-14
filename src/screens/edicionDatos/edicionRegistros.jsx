@@ -81,7 +81,6 @@ const TarjetasTablero = ({ tableros, limite, pend, onElegir }) => (
                     </div>
                     <div className="flex gap-1.5 mt-3 flex-wrap min-h-[22px]">
                         {t.procesoActivo && <Chip color="morado"><Lock className="w-3 h-3" /> En proceso</Chip>}
-                        {!t.procesoActivo && t.pendienteProduccion && <Chip color="indigo">Pendiente de Producción</Chip>}
                         {pendientes > 0 && <Chip color="morado">{pendientes} de {limite} cambios pendientes</Chip>}
                     </div>
                 </button>

@@ -34,7 +34,7 @@ const TarjetaLayout = ({ layout, onDescargarPlantilla, descargando }) => {
                         </div>
                     </div>
                 </div>
-                {procesoActivo && <EstatusPill estatus={procesoActivo.estatus} />}
+                {procesoActivo && <EstatusPill estatus={procesoActivo.estatus} enCola={procesoActivo.enCola} />}
             </div>
 
             {hojas.length > 1 && (

@@ -42,6 +42,8 @@ export const reintentarProceso = async (id) => ok(await customFetch(ruta('proces
 
 export const descargarProceso = async (id) => ok(await customFetch(ruta('procesos', id, 'descarga'), { method: 'GET' }, 'la descarga', 'blob'));
 
+export const descargarArchivoProduccion = async (id) => ok(await customFetch(ruta('procesos', id, 'archivo-produccion'), { method: 'GET' }, 'la descarga del archivo para producción', 'blob'));
+
 export const prevalidarCorreccion = async (id, archivo) => ok(await customFetch(ruta('procesos', id, 'correcciones', 'prevalidar'), { method: 'POST', body: formulario(archivo) }, 'la prevalidación'));
 
 export const enviarCorreccion = async (id, archivo) => ok(await customFetch(ruta('procesos', id, 'correcciones'), { method: 'POST', body: formulario(archivo) }, 'la corrección')).proceso;

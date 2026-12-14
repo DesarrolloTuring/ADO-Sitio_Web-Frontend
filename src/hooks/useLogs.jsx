@@ -50,7 +50,7 @@ const enriquecerEvento = (registro) => {
   const texto = registro.DX_Accion || "";
   const m = texto.match(/^(TABLEAU_\w+) · (.+?) · (\d{4} \w+): (.*)$/);
   const accion = m ? m[4].charAt(0).toUpperCase() + m[4].slice(1) : texto;
-  const ref = (texto.match(/CARGA_WEB_\d+_\d+_\w+/) || texto.match(/ASU-D-S\d+/) || ["—"])[0];
+  const ref = (texto.match(/MOV_\d{8}_\d{6}_[0-9a-fA-F]{32}/) || texto.match(/ASU-D-S\d+/) || ["—"])[0];
   const ambiente = /Producción/.test(accion) ? "Producción" : /QA/.test(accion) ? "QA" : "—";
   return {
     ...registro,

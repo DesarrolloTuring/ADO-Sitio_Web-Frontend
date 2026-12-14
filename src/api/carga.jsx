@@ -35,6 +35,9 @@ export const reintentarProceso = delegar('reintentarProceso');
 /** Datos ya cargados de un proceso, con columna ID. → Blob */
 export const descargarProceso = delegar('descargarProceso');
 
+/** El archivo validado en QA, tal como se subió (sin columna ID), para subirlo en el portal de Producción. → Blob */
+export const descargarArchivoProduccion = delegar('descargarArchivoProduccion');
+
 /** Prevalidación del archivo corregido (con columna ID). → Prevalidacion */
 export const prevalidarCorreccion = delegar('prevalidarCorreccion');
 

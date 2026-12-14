@@ -11,12 +11,16 @@ export const TIPO = Object.freeze({ CARGA: 'CARGA', CORRECCION: 'CORRECCION' });
 export const AMBIENTE = Object.freeze({ QA: 'QA', PROD: 'PROD' });
 export const LISTA_AMBIENTES = Object.freeze([AMBIENTE.QA, AMBIENTE.PROD]);
 
+/** Solo de pantalla (no viene de la API): una carga EN_PROCESO que espera su turno se muestra como "En cola". */
+export const VISTA_EN_COLA = 'EN_COLA';
+
 export const ESTATUS = {
     [ESTADO.EN_PROCESO]: { texto: 'En proceso', clase: 'bg-blue-100 text-blue-800' },
     [ESTADO.PENDIENTE_PROD]: { texto: 'Pendiente de Producción', clase: 'bg-amber-100 text-amber-800' },
     [ESTADO.PENDIENTE]: { texto: 'Pendiente', clase: 'bg-gray-100 text-gray-600' },
     [ESTADO.COMPLETADA]: { texto: 'Completada', clase: 'bg-green-100 text-green-800' },
     [ESTADO.ERROR]: { texto: 'Error', clase: 'bg-red-100 text-red-800' },
+    [VISTA_EN_COLA]: { texto: 'En cola', clase: 'bg-slate-100 text-slate-700' },
 };
 
 export const TIPOS_PROCESO = { [TIPO.CARGA]: 'Carga', [TIPO.CORRECCION]: 'Corrección' };

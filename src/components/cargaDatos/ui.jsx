@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ESTADO } from './constantes';
 import { X, AlertTriangle, RefreshCw } from 'lucide-react';
-import { ESTATUS } from './constantes';
+import { ESTATUS, VISTA_EN_COLA } from './constantes';
 
 export const Encabezado = ({ titulo, subtitulo, children }) => (
     <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -33,11 +33,12 @@ export const Boton = ({ variante = 'primario', icon: Icono, children, className 
     );
 };
 
-export const EstatusPill = ({ estatus }) => {
-    const e = ESTATUS[estatus] || { texto: estatus, clase: 'bg-gray-100 text-gray-700' };
+export const EstatusPill = ({ estatus, enCola = false }) => {
+    const vista = enCola && estatus === ESTADO.EN_PROCESO ? VISTA_EN_COLA : estatus; // en cola = EN_PROCESO que espera su turno
+    const e = ESTATUS[vista] || { texto: estatus, clase: 'bg-gray-100 text-gray-700' };
     return (
         <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${e.clase}`}>
-            {estatus === ESTADO.EN_PROCESO && <span className="w-1.5 h-1.5 rounded-full bg-blue-600 carga-pulso" />}
+            {vista === ESTADO.EN_PROCESO && <span className="w-1.5 h-1.5 rounded-full bg-blue-600 carga-pulso" />}
             {e.texto}
         </span>
     );
