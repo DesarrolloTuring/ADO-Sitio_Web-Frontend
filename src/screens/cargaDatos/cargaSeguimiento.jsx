@@ -1,4 +1,4 @@
-// Carga de datos · Seguimiento de una carga o corrección: etapas en QA y Producción, detalle y registros.
+// Carga de datos · Seguimiento de una carga o corrección: etapas, detalle y registros.
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, AlertTriangle, ArrowLeft, CheckCircle2, History, Info, Lock, RotateCcw, Upload } from 'lucide-react';
@@ -75,25 +75,12 @@ const CargaSeguimiento = () => {
                 </div>
             )}
 
-            {proceso.estatus === ESTADO.PENDIENTE_PROD && (
-                <div className="flex items-start justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 flex-wrap">
-                    <div className="flex items-start gap-3 text-sm text-amber-900">
-                        <CheckCircle2 className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                        <div>
-                            <div className="font-semibold">{edicion ? 'Cambios aplicados en QA' : correccion ? 'Corrección aplicada en QA' : 'Carga completada en QA'} · pendiente de pasar a Producción</div>
-                            <div>Revisa la información en QA. Cuando esté bien, pásala a Producción desde el historial de cargas.</div>
-                        </div>
-                    </div>
-                    <Boton icon={History} onClick={() => navigate(historial)}>Ir al historial de cargas</Boton>
-                </div>
-            )}
-
             {proceso.estatus === ESTADO.COMPLETADA && (
                 <div className="flex items-start justify-between gap-4 rounded-xl border border-green-200 bg-green-50 px-5 py-4 flex-wrap">
                     <div className="flex items-start gap-3 text-sm text-green-900">
                         <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
                         <div>
-                            <div className="font-semibold">{edicion ? 'Cambios aplicados' : correccion ? 'Corrección aplicada' : 'Carga completada'} en QA y Producción</div>
+                            <div className="font-semibold">{edicion ? 'Cambios aplicados' : correccion ? 'Corrección aplicada' : 'Carga completada'}</div>
                             <div>La información ya está disponible para el tablero.</div>
                         </div>
                     </div>
@@ -109,7 +96,7 @@ const CargaSeguimiento = () => {
                     <div className="flex items-start gap-3">
                         <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                         <div>
-                            <div className="font-semibold">Uno de los ambientes terminó con error. Revisa el detalle de cada ambiente.</div>
+                            <div className="font-semibold">La carga terminó con error.</div>
                             {errorReintento && <div className="mt-1">{errorReintento}</div>}
                         </div>
                     </div>
@@ -117,7 +104,7 @@ const CargaSeguimiento = () => {
                 </div>
             )}
 
-            <Card title="Etapas por ambiente" subtitle={copiado ? 'ID de carga copiado' : 'Avance del procesamiento en QA y en Producción'} icon={Activity}>
+            <Card title="Etapas de la carga" subtitle={copiado ? 'ID de carga copiado' : 'Avance del procesamiento'} icon={Activity}>
                 <SeguimientoEtapas proceso={proceso} etapas={etapas} onCopiar={copiar} />
             </Card>
 

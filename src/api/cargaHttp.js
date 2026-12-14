@@ -36,8 +36,6 @@ export const obtenerHistorial = async (filtros) => ok(await customFetch(`${ruta(
 
 export const obtenerProceso = async (id) => ok(await customFetch(ruta('procesos', id), { method: 'GET' }, 'el seguimiento'));
 
-export const pasarAProduccion = async (id) => ok(await customFetch(ruta('procesos', id, 'produccion'), { method: 'POST', body: {} }, 'el paso a Producción')).proceso;
-
 export const reintentarProceso = async (id) => ok(await customFetch(ruta('procesos', id, 'reintentar'), { method: 'POST', body: {} }, 'el reintento')).proceso;
 
 export const descargarProceso = async (id) => ok(await customFetch(ruta('procesos', id, 'descarga'), { method: 'GET' }, 'la descarga', 'blob'));

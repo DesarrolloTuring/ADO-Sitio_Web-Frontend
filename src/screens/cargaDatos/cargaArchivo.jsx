@@ -1,8 +1,8 @@
-// Carga de datos · Carga de archivo: selección, prevalidación y envío a QA (después se pasa a Producción desde el historial).
+// Carga de datos · Carga de archivo: selección, prevalidación y envío.
 import { useEffect, useState } from 'react';
 import { ESTADO } from '../../components/cargaDatos/constantes';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Columns3, Download, Eye, FileSpreadsheet, Info, Loader2, Server, Upload } from 'lucide-react';
+import { ArrowLeft, Columns3, Download, Eye, FileSpreadsheet, Info, Loader2, Upload } from 'lucide-react';
 import PantallaCarga, { RUTA_CARGA } from '../../components/cargaDatos/PantallaCarga';
 import SeleccionArchivo from '../../components/cargaDatos/SeleccionArchivo';
 import TablaEstructura from '../../components/cargaDatos/TablaEstructura';
@@ -44,7 +44,7 @@ const CargaArchivo = () => {
         );
     }
 
-    // Solo bloquea una carga que se está procesando; con una pendiente de Producción se puede seguir subiendo información.
+    // Solo bloquea una carga que se está procesando.
     const bloqueo = layout.procesoActivo?.estatus === ESTADO.EN_PROCESO ? layout.procesoActivo : null;
     const totalColumnas = layout.hojas.reduce((s, h) => s + h.columnas.length, 0);
 
@@ -92,9 +92,6 @@ const CargaArchivo = () => {
                 <Encabezado titulo={layout.tablero.nombre} subtitulo={`Carga de archivo · ${layout.hojas.length === 1 ? '1 pestaña' : `${layout.hojas.length} pestañas`} · ${totalColumnas} columnas · solo se agregan registros nuevos`}>
                     <Boton variante="secundario" icon={Download} onClick={plantilla}>Descargar layout</Boton>
                 </Encabezado>
-                <div className="flex items-center gap-1.5 flex-wrap mt-3 text-sm text-gray-500">
-                    <Server className="w-3.5 h-3.5" /> Se carga primero en QA y después en Producción
-                </div>
             </div>
 
             {bloqueo && (
@@ -135,13 +132,13 @@ const CargaArchivo = () => {
                 <ResumenExito resultado={resultado}>
                     {noElegidas.length > 0 && <div className="text-sm text-amber-700">{noElegidas.join(', ')} no se cargará en esta ocasión.</div>}
                     <div className="text-sm text-gray-600">
-                        Se cargarán <strong>{formatNumero(resultado.conteo.registros)} registros</strong> en QA; después se pasan a Producción desde el historial.
+                        Se cargarán <strong>{formatNumero(resultado.conteo.registros)} registros</strong>.
                     </div>
                     <DetallePrevalidacion resultado={resultado} />
                     <div className="flex gap-3 justify-end">
                         <Boton variante="secundario" onClick={reiniciar} disabled={paso === 'enviando'}>Cancelar</Boton>
                         <Boton icon={paso === 'enviando' ? Loader2 : Upload} onClick={confirmar} disabled={paso === 'enviando'} className="px-8">
-                            {paso === 'enviando' ? 'Enviando…' : 'Cargar en QA'}
+                            {paso === 'enviando' ? 'Enviando…' : 'Cargar'}
                         </Boton>
                     </div>
                 </ResumenExito>

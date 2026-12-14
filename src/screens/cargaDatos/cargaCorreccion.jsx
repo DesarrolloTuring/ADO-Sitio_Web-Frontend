@@ -34,7 +34,7 @@ const CargaCorreccion = () => {
         return (
             <PantallaCarga>
                 {volver}
-                <ErrorCarga mensaje="Esta carga no se puede corregir ahora: debe haber terminado en QA y el tablero no debe tener otra carga en proceso." />
+                <ErrorCarga mensaje="Esta carga no se puede corregir ahora: debe haber terminado de procesarse y el tablero no debe tener otra carga en proceso." />
             </PantallaCarga>
         );
     }
@@ -113,7 +113,7 @@ const CargaCorreccion = () => {
                     <div className="flex gap-3 justify-end">
                         <Boton variante="secundario" onClick={reiniciar} disabled={paso === 'enviando'}>Cancelar</Boton>
                         <Boton icon={paso === 'enviando' ? Loader2 : Upload} onClick={confirmar} disabled={!confirmado || paso === 'enviando'} className="px-8">
-                            {paso === 'enviando' ? 'Enviando…' : 'Aplicar en QA'}
+                            {paso === 'enviando' ? 'Enviando…' : 'Aplicar cambios'}
                         </Boton>
                     </div>
                 </ResumenExito>

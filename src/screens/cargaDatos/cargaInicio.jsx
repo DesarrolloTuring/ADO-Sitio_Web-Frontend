@@ -41,11 +41,10 @@ const CargaInicio = () => {
     };
 
     const enProceso = layouts.filter((l) => l.procesoActivo?.estatus === ESTADO.EN_PROCESO).length;
-    const pendientesProd = layouts.filter((l) => l.procesoActivo?.estatus === ESTADO.PENDIENTE_PROD).length;
 
     return (
         <PantallaCarga>
-            <Encabezado titulo="Carga de datos" subtitulo="Sube el archivo de cada tablero con su layout. Solo se cargan registros nuevos: primero en QA y después en Producción." />
+            <Encabezado titulo="Carga de datos" subtitulo="Sube el archivo de cada tablero con su layout. Solo se cargan registros nuevos." />
             <PestanasCarga activa="disponibles" />
 
             {cargando && <LoadingSpinner />}
@@ -64,10 +63,9 @@ const CargaInicio = () => {
                                 />
                             </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <Kpi etiqueta="Tableros disponibles" valor={layouts.length} />
                             <Kpi etiqueta="En proceso" valor={enProceso} color="text-blue-700" fondo="bg-blue-50" />
-                            <Kpi etiqueta="Pendientes de Producción" valor={pendientesProd} color="text-amber-700" fondo="bg-amber-50" />
                         </div>
                     </div>
 

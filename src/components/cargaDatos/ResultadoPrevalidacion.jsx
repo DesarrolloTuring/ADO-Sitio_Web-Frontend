@@ -90,7 +90,7 @@ export const ResultadoError = ({ resultado, ejemploNombre, onDescargarPlantilla,
             <div>
                 <div className="text-lg font-bold text-red-900">{resultado.tipoError === 'DUPLICADOS_EXISTENTES' && resultado.periodos?.length ? `El archivo trae registros que ya existen en ${textoPeriodos(resultado.periodos)}` : (TITULOS_ERROR[resultado.tipoError] || 'No se puede cargar este archivo: no tiene la estructura necesaria.')}</div>
                 {resultado.resumen && <div className="text-sm text-red-800 mt-1">{resultado.resumen}</div>}
-                <div className="text-xs text-red-700/80 mt-2">Archivo: <span className="font-semibold">{resultado.archivo?.nombre}</span> · No se envió nada a QA ni a Producción.</div>
+                <div className="text-xs text-red-700/80 mt-2">Archivo: <span className="font-semibold">{resultado.archivo?.nombre}</span> · No se envió nada.</div>
             </div>
         </div>
         <div className="p-6 space-y-5">

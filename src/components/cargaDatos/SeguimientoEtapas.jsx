@@ -1,12 +1,10 @@
 /* eslint-disable react/prop-types */
-// Avance por etapas en QA y en Producción. Las etapas las define el backend (dependen del proceso real en BigQuery).
+// Avance por etapas de la carga en QA. Las etapas las define el backend (dependen del proceso real en BigQuery).
 import { Check, Copy, Loader2, X } from 'lucide-react';
-import { ESTADO, AMBIENTE, LISTA_AMBIENTES } from './constantes';
+import { ESTADO, AMBIENTE } from './constantes';
 import { EstatusPill } from './ui';
 import { formatDuracion } from './formato';
 import { useAhora } from '../../hooks/useCargaDatos';
-
-const AMBIENTES = [[AMBIENTE.QA, 'QA'], [AMBIENTE.PROD, 'Producción']];
 
 const FilaAmbiente = ({ nombre, ambiente, etapas, ahora, compacto }) => {
     const { estatus } = ambiente;
@@ -61,10 +59,10 @@ const FilaAmbiente = ({ nombre, ambiente, etapas, ahora, compacto }) => {
 const SeguimientoEtapas = ({ proceso, etapas, compacto = false, onCopiar }) => {
     const enCurso = proceso.estatus === ESTADO.EN_PROCESO;
     const ahora = useAhora(enCurso);
-    const activo = LISTA_AMBIENTES.map((a) => proceso.ambientes[a]).find((a) => a.estatus === ESTADO.EN_PROCESO);
+    const qa = proceso.ambientes[AMBIENTE.QA];
+    const activo = qa.estatus === ESTADO.EN_PROCESO ? qa : null;
     const transcurrido = activo?.inicio ? ahora - new Date(activo.inicio).getTime() : null;
     const estimado = activo?.estimadoSegundos ? activo.estimadoSegundos * 1000 : null;
-    const soloQA = enCurso && proceso.ambientes[AMBIENTE.PROD].estatus === ESTADO.PENDIENTE;
 
     return (
         <div className={compacto ? 'space-y-4' : 'space-y-6'}>
@@ -84,15 +82,12 @@ const SeguimientoEtapas = ({ proceso, etapas, compacto = false, onCopiar }) => {
                             {estimado && <div><div className="text-xs text-gray-500">Tiempo restante</div><div className="font-semibold text-gray-900 tabular-nums">{formatDuracion(Math.max(0, estimado - transcurrido))}</div></div>}
                         </>
                     )}
-                    <EstatusPill estatus={proceso.estatus} enCola={proceso.ambientes[AMBIENTE.QA].enCola} />
+                    <EstatusPill estatus={proceso.estatus} enCola={qa.enCola} />
                 </div>
             </div>
             <div className="space-y-5">
-                {AMBIENTES.map(([clave, nombre]) => (
-                    <FilaAmbiente key={clave} nombre={nombre} ambiente={proceso.ambientes[clave]} etapas={etapas} ahora={ahora} compacto={compacto} />
-                ))}
+                <FilaAmbiente nombre="Carga" ambiente={qa} etapas={etapas} ahora={ahora} compacto={compacto} />
             </div>
-            {soloQA && <div className="text-xs text-gray-500">Al terminar QA, la carga se pasa a Producción desde el historial.</div>}
         </div>
     );
 };

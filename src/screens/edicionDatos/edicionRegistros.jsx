@@ -326,7 +326,7 @@ const EdicionRegistros = () => {
                     </label>
                     <div className="flex gap-2">
                         <Boton variante="secundario" onClick={() => setPaso('editar')} disabled={aplicando}>Volver a editar</Boton>
-                        <Boton icon={aplicando ? Loader2 : Send} disabled={!confirmado || aplicando} onClick={aplicar}>{aplicando ? 'Enviando…' : 'Aplicar en QA'}</Boton>
+                        <Boton icon={aplicando ? Loader2 : Send} disabled={!confirmado || aplicando} onClick={aplicar}>{aplicando ? 'Enviando…' : 'Aplicar cambios'}</Boton>
                     </div>
                 </div>
                 {modal}

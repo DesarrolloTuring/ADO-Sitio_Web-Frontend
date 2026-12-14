@@ -63,7 +63,7 @@ const PasosPrevalidacion = ({ modo = 'CARGA', resultado = null, onTerminar }) =>
     }, [paso, destino, conError]);
 
     return (
-        <Card title="Prevalidando el archivo" subtitle="Se revisa antes de enviar nada a QA" icon={Loader2}>
+        <Card title="Prevalidando el archivo" subtitle="Se revisa antes de enviar nada" icon={Loader2}>
             <div className="space-y-3 py-2">
                 {pasos.map(({ texto }, i) => {
                     const falla = conError && i === destino && paso === destino;

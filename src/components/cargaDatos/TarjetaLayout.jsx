@@ -16,7 +16,6 @@ const TarjetaLayout = ({ layout, onDescargarPlantilla, descargando }) => {
     if (procesoActivo?.estatus === ESTADO.EN_PROCESO) {
         accion = <Boton variante="suave" icon={Eye} className="flex-1" onClick={() => navigate(`${RUTA_CARGA}/seguimiento/${procesoActivo.id}`)}>Ver seguimiento</Boton>;
     } else {
-        // Con una carga pendiente de Producción también se puede subir más información; pasarla a Producción es desde el historial.
         accion = <Boton icon={Upload} className="flex-1" onClick={() => navigate(`${RUTA_CARGA}/archivo/${layout.clave}`)}>Cargar archivo</Boton>;
     }
 

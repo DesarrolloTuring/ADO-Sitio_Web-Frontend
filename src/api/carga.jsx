@@ -26,9 +26,6 @@ export const obtenerHistorial = delegar('obtenerHistorial');
 /** Seguimiento de un proceso. → { proceso, etapas } */
 export const obtenerProceso = delegar('obtenerProceso');
 
-/** Pasa a Producción una carga que ya está en QA. → Proceso */
-export const pasarAProduccion = delegar('pasarAProduccion');
-
 /** Retoma una carga que terminó con error (modo "reanudar" del orquestador, solo con el ID de lote). → Proceso */
 export const reintentarProceso = delegar('reintentarProceso');
 
