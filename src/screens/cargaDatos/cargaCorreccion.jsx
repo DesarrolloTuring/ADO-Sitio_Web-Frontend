@@ -80,7 +80,7 @@ const CargaCorreccion = () => {
 
             <Card title="Carga a corregir" subtitle="Los registros se comparan por su ID" icon={History}>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-                    <Dato etiqueta="ID de carga"><span className="font-mono text-xs">{original.id}</span></Dato>
+                    <Dato etiqueta="ID de carga"><span className="font-mono text-xs break-all">{original.id}</span></Dato>
                     <Dato etiqueta="Archivo"><span className="break-all">{original.archivo.nombre}</span></Dato>
                     <Dato etiqueta="Periodos">{textoPeriodos(original.periodos)}</Dato>
                     <Dato etiqueta="Registros">{formatNumero(original.registros.recibidos)}</Dato>

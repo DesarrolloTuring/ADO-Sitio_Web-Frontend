@@ -55,7 +55,7 @@ const CargaSeguimiento = () => {
                 <Encabezado titulo={edicion ? 'Seguimiento de la edición' : correccion ? 'Seguimiento de la corrección' : 'Seguimiento de la carga'} subtitulo={`${proceso.layout.tablero} · ${proceso.pestanas.join(', ')}`} />
             </div>
 
-            {agregado && (
+            {agregado && proceso.estatus !== ESTADO.ERROR && (
                 <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-900">
                     <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
                     <div>
@@ -120,7 +120,7 @@ const CargaSeguimiento = () => {
                                 : textoPeriodos(proceso.periodos)}
                         </Dato>
                         {!edicion && <Dato etiqueta="Archivo"><span className="break-all">{proceso.archivo.nombre}</span> <span className="text-gray-400">· {formatTamano(proceso.archivo.tamano)}</span></Dato>}
-                        {correccion && proceso.corrigeA && <Dato etiqueta="Corrige a"><span className="font-mono text-xs">{proceso.corrigeA}</span></Dato>}
+                        {correccion && proceso.corrigeA && <Dato etiqueta="Corrige a"><span className="font-mono text-xs break-all">{proceso.corrigeA}</span></Dato>}
                         <Dato etiqueta="Usuario">{proceso.usuario}</Dato>
                         <Dato etiqueta={edicion ? 'Fecha y hora' : 'Fecha y hora de envío'}>{formatFecha(proceso.fecha)}</Dato>
                     </div>
