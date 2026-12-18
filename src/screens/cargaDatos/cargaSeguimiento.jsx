@@ -30,6 +30,8 @@ const CargaSeguimiento = () => {
     const enCurso = proceso.estatus === ESTADO.EN_PROCESO;
     const valor = (n) => (enCurso && proceso.ambientes[AMBIENTE.QA].estatus === ESTADO.EN_PROCESO ? '—' : formatNumero(n));
     const historial = `${RUTA_CARGA}/historial?layout=${proceso.layout.clave}`;
+    // Los datos ya están guardados pero falló la actualización de los tableros: la carga sigue en proceso y se reintenta solo esa parte.
+    const fallaronTableros = proceso.estatus !== ESTADO.ERROR && proceso.ambientes[AMBIENTE.QA].estatus === ESTADO.ERROR;
 
     const reintentar = async () => {
         setReintentando(true);
@@ -91,12 +93,12 @@ const CargaSeguimiento = () => {
                 </div>
             )}
 
-            {proceso.estatus === ESTADO.ERROR && (
+            {(proceso.estatus === ESTADO.ERROR || fallaronTableros) && (
                 <div className="flex items-start justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900 flex-wrap">
                     <div className="flex items-start gap-3">
                         <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                         <div>
-                            <div className="font-semibold">La carga terminó con error.</div>
+                            <div className="font-semibold">{fallaronTableros ? 'Los datos ya se guardaron, pero no se pudieron actualizar los tableros.' : 'La carga terminó con error.'}</div>
                             {errorReintento && <div className="mt-1">{errorReintento}</div>}
                         </div>
                     </div>
