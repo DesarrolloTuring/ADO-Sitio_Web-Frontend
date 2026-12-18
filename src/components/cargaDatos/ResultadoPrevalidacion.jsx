@@ -16,6 +16,9 @@ const TITULOS_ERROR = {
     DUPLICADOS: 'No se puede cargar este archivo: hay registros repetidos.',
     ARCHIVO_REPETIDO: 'No se puede cargar este archivo: ya se cargó antes.',
     PERIODOS: 'No se puede cargar este archivo: debe traer un solo periodo.',
+    PERIODO_NO_VIGENTE: 'No se puede cargar este archivo: el periodo no es el vigente.',
+    REGLA_NO_CUMPLIDA: 'No se puede cargar este archivo: hay valores que no cumplen las reglas del portal.',
+    REGLA_MAL_CONFIGURADA: 'No se puede cargar este archivo: hay una regla del portal mal configurada.',
     ID_BORRADO: 'No se puede cargar esta corrección: hay registros que ya existen y vienen sin su ID.',
     SIN_ID: 'No se puede cargar esta corrección: el archivo no trae la columna ID.',
     ID_INVALIDO: 'No se puede cargar esta corrección: hay registros que no son de esta carga.',
@@ -120,7 +123,7 @@ export const ResultadoError = ({ resultado, ejemploNombre, onDescargarPlantilla,
                 </div>
             )}
             <div className="flex gap-3 justify-end">
-                {onDescargarPlantilla && resultado.tipoError !== 'DUPLICADOS_EXISTENTES' && <Boton variante="secundario" icon={Download} onClick={onDescargarPlantilla}>Descargar layout</Boton>}
+                {onDescargarPlantilla && !['DUPLICADOS_EXISTENTES', 'PERIODO_NO_VIGENTE', 'REGLA_MAL_CONFIGURADA'].includes(resultado.tipoError) && <Boton variante="secundario" icon={Download} onClick={onDescargarPlantilla}>Descargar layout</Boton>}
                 <Boton icon={Upload} onClick={onElegirOtro}>Elegir otro archivo</Boton>
             </div>
         </div>

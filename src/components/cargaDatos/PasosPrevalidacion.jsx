@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { Card } from '../Card';
 
-// reglas: códigos de resultado.reglasFallidas que corresponden al paso.
+// reglas: códigos de resultado.reglasFallidas que corresponden al paso. tipos: tipoError que lo marcan (para las reglas que se agregan desde la base de datos,
+// cuya clave no se conoce de antemano).
 const PASOS = {
     CARGA: [
         { texto: 'Nombre del archivo y archivo no cargado antes', reglas: ['NOMBRE', 'REPETIDO'] },
@@ -17,6 +18,8 @@ const PASOS = {
         { texto: 'Números donde corresponde', reglas: ['TIPO'] },
         { texto: 'Valores dados de alta en los catálogos', reglas: ['CATALOGO'] },
         { texto: 'Un solo periodo en el archivo', reglas: ['PERIODO'] },
+        { texto: 'Periodo igual al vigente del portal', reglas: ['PERIODO_VIGENTE'] },
+        { texto: 'Reglas de validación del portal', reglas: [], tipos: ['REGLA_NO_CUMPLIDA', 'REGLA_MAL_CONFIGURADA'] },
         { texto: 'Sin registros repetidos dentro del archivo', reglas: ['REPETIDOS'] },
         { texto: 'Sin registros que ya existan en el periodo cargado', reglas: ['EXISTENTES'] },
     ],
@@ -36,7 +39,7 @@ const MS_PAUSA_OK = 500;
 /** Índice del paso donde se detiene el avance, o la cantidad de pasos si el archivo es válido. */
 const pasoDestino = (pasos, resultado) => {
     if (resultado.ok) return pasos.length;
-    const i = pasos.findIndex((p) => p.reglas.some((r) => (resultado.reglasFallidas || []).includes(r)));
+    const i = pasos.findIndex((p) => p.reglas.some((r) => (resultado.reglasFallidas || []).includes(r)) || p.tipos?.includes(resultado.tipoError));
     return i >= 0 ? i : 0;
 };
 
