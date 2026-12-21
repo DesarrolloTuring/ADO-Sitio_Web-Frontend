@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from "framer-motion";
 import logo from "../assets/images/mobility_ado.png";
 import Header from '../components/header';
-import * as DOMPurify from 'dompurify';
+import DOMPurify from 'dompurify';
 
 const Unauthorized = () => {
   const navigate = useNavigate();
