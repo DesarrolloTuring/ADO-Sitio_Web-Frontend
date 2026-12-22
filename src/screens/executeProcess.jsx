@@ -119,7 +119,7 @@ const FilterDropdown = React.memo(({
 
     useEffect(() => {
         if (isOpen && selectedDimension && dimensionFilters.length === 0 && !loadingCache.current.filters.has(selectedDimension.nameDimension)) {
-            console.log("🔄 Cargando filtros al abrir dropdown para:", selectedDimension.nameDimension);
+            console.log("🔄 Cargando filtros al abrir dropdown para:", JSON.stringify(selectedDimension.nameDimension));
             loadFilters(selectedDimension.nameDimension);
         }
     }, [isOpen, selectedDimension, dimensionFilters.length, loadFilters, loadingCache]);

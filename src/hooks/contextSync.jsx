@@ -60,7 +60,7 @@ export const SyncProvider = ({ children }) => {
     try {
       console.log('🔍 checkForAlerts - Verificando alertas de sincronización...');
       console.log('🔍 Usuario autenticado:', user?.email);
-      console.log('🔍 syncInProgress:', syncInProgress);
+      console.log('🔍 syncInProgress:', JSON.stringify(syncInProgress));
       console.log('🔒 alertProcessedRef.current:', alertProcessedRef.current);
       
       // Paso 1: Polling ligero - solo consultar el estado
