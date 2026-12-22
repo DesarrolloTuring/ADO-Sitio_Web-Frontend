@@ -48,15 +48,16 @@ export const letraColumna = (indice) => {
 
 export const TIPOS_DATO = { TEXTO: 'Texto', NUMERO: 'Número', ENTERO: 'Entero', FECHA: 'Fecha' };
 
-/** Guarda en el equipo un archivo recibido de la API. */
+/** Nombre de archivo seguro para descargar: letras, números, punto, guion, guion bajo, paréntesis y espacio; lo demás (barras, comillas, <, >…) se cambia por "_". */
+export const nombreDeArchivoSeguro = (nombre) => String(nombre ?? '').replace(/[^\p{L}\p{N}._() -]/gu, '_').replace(/^\.+/, '_') || 'archivo';
+
+/** Guarda en el equipo un archivo recibido de la API (el enlace es temporal y no lleva contenido: solo dispara la descarga). */
 export const guardarArchivo = (blob, nombre) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = nombre;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    a.download = nombreDeArchivoSeguro(nombre);
+    a.click(); // el enlace no necesita estar en la página para descargar
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
